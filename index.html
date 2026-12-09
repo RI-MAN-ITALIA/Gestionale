@@ -965,10 +965,10 @@ function calcolaPrezziSuggeriti() {
   const mq = moduli * 2.4;
 
   // Formula corretta:
-  // - Prezzo all'ora: 1 minuto a pannello -> (moduli / 60) ore * 180 €/h = moduli * 3 €
+  // - Prezzo all'ora: (1 minuto a pannello + 1 ora fissa aggiuntiva) * 180 €/h = ((moduli / 60) + 1) * 180
   // - Prezzo al kW: 10 € * kW + 100 € fisso
   // - Prezzo al mq: 2 € * mq + 100 € fisso
-  const quotaOre = (moduli / 60) * 180;
+  const quotaOre = ((moduli / 60) + 1) * 180;
   const quotaKw = (kw * 10) + 100;
   const quotaMq = (mq * 2) + 100;
   const stimato = (quotaOre + quotaKw + quotaMq) / 3;

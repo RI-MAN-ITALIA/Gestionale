@@ -30,14 +30,35 @@
     header {
       background: var(--primary);
       color: #fff;
-      padding: 14px 20px;
+      padding: 12px 20px;
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
       justify-content: space-between;
     }
-    header h1 { margin: 0; font-size: 1.15rem; }
+    .header-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.12rem; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .nav-tab.active-tab {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     button {
       cursor: pointer;
@@ -46,7 +67,7 @@
       color: var(--text);
       padding: 7px 12px;
       border-radius: 6px;
-      font-size: 0.88rem;
+      font-size: 0.86rem;
       font-weight: 600;
     }
     button:hover { filter: brightness(0.97); }
@@ -68,16 +89,8 @@
       padding: 24px;
       box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
     }
-    .auth-card h2 {
-      margin: 0 0 6px;
-      font-size: 1.2rem;
-      color: var(--primary);
-    }
-    .auth-sub {
-      margin: 0 0 18px;
-      font-size: 0.86rem;
-      color: var(--muted);
-    }
+    .auth-card h2 { margin: 0 0 6px; font-size: 1.2rem; color: var(--primary); }
+    .auth-sub { margin: 0 0 18px; font-size: 0.86rem; color: var(--muted); }
     .auth-error {
       background: #fee2e2;
       color: #991b1b;
@@ -89,7 +102,7 @@
       display: none;
     }
 
-    .container { max-width: 1380px; margin: 16px auto; padding: 0 16px 40px; }
+    .container { max-width: 1480px; margin: 16px auto; padding: 0 16px 40px; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -103,16 +116,16 @@
       margin: 18px 0;
     }
     .section-title {
-      font-size: 0.95rem;
+      font-size: 0.92rem;
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.04em;
       color: #334155;
       margin: 0 0 12px;
     }
-    .filter-bar { display: flex; flex-direction: column; gap: 12px; }
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .filter-label { font-weight: 700; font-size: 0.85rem; color: var(--muted); min-width: 150px; }
+    .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 145px; }
 
     /* Colorazione pulsanti e selettore Stato */
     .stato-btn[data-stato="TUTTI"] { background: #e2e8f0; border-color: #94a3b8; color: #0f172a; }
@@ -122,16 +135,31 @@
     .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select.stato-PREVENTIVI\ IN\ ATTESA { background: #facc15; border-color: #ca8a04; color: #1e293b; }
     .stato-btn[data-stato="RIFIUTATI"], select.stato-RIFIUTATI { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
 
-    .grid-2 { display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; }
-    @media (max-width: 980px) { .grid-2 { grid-template-columns: 1fr; } }
+    /* Layout principale: Elenco a sinistra, Dettaglio scheda a destra */
+    .split-layout {
+      display: grid;
+      grid-template-columns: 420px 1fr;
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1080px) {
+      .split-layout { grid-template-columns: 1fr; }
+    }
+    .list-column {
+      position: sticky;
+      top: 14px;
+    }
+    @media (max-width: 1080px) {
+      .list-column { position: static; }
+    }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
-    th, td { padding: 8px 10px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
     th { background: #f8fafc; font-weight: 700; }
     tr.selected-row { background: #eff6ff; }
     tr:hover { background: #f8fafc; cursor: pointer; }
 
-    #map { height: 420px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+    #map { height: 620px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
@@ -187,7 +215,7 @@
       padding-top: 14px;
       border-top: 1px solid #e2e8f0;
     }
-    .status-banner { font-size: 0.84rem; color: #e2e8f0; }
+    .status-banner { font-size: 0.82rem; color: #e2e8f0; }
 
     .storico-box {
       background: #f8fafc;
@@ -210,7 +238,13 @@
 </head>
 <body>
 <header>
-  <h1>Gestionale Pulizia Fotovoltaico</h1>
+  <div class="header-left">
+    <h1>Gestionale Pulizia Fotovoltaico</h1>
+    <div class="nav-tabs" id="navTabs" style="display:none;">
+      <button type="button" class="nav-tab active-tab" data-page="clienti">Schede Clienti</button>
+      <button type="button" class="nav-tab" data-page="mappa">Mappa</button>
+    </div>
+  </div>
   <div class="header-actions">
     <button class="primary" id="btnNuovaScheda" style="display:none;">+ Nuova Scheda</button>
     <button id="btnConfigDb">Configura Supabase</button>
@@ -219,7 +253,7 @@
   </div>
 </header>
 
-<!-- Pannello Configurazione Supabase (sempre apribile) -->
+<!-- Configurazione Supabase -->
 <div class="container" id="configContainer" style="display:none; padding-bottom: 0;">
   <div class="panel">
     <h2 class="section-title">Connessione Supabase</h2>
@@ -262,20 +296,29 @@
   </div>
 </div>
 
-<!-- Applicazione Principale (visibile solo dopo il login) -->
+<!-- Applicazione Principale -->
 <div class="container" id="appView" style="display:none;">
-  <!-- Filtri Principali e Mappa -->
+  <!-- Barra Filtri -->
   <div class="panel filter-bar">
     <div class="filter-row">
       <span class="filter-label">Tipologia Intervento</span>
-      <select id="filtroTipologia" style="max-width: 260px;">
+      <select id="filtroTipologia" style="max-width: 240px;">
         <option value="TUTTI">TUTTI</option>
         <option value="INDUSTRIALI">INDUSTRIALI</option>
         <option value="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</option>
         <option value="PARCHI">PARCHI</option>
         <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
       </select>
-      <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 300px;" />
+      <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 290px;" />
+      <select id="filtroAdmin" style="max-width: 260px;">
+        <option value="TUTTI">Amministrativo: TUTTI</option>
+        <option value="DA_FATTURARE">DA FATTURARE</option>
+        <option value="DA_PAGARE">DA PAGARE</option>
+        <option value="PAGATO">PAGATO</option>
+        <option value="ORDINE_SI">ORDINE spuntato</option>
+        <option value="PIN_SI">PIN spuntato</option>
+        <option value="WAPP_SI">WAPP spuntato</option>
+      </select>
     </div>
 
     <div class="filter-row">
@@ -288,7 +331,7 @@
       <button class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
     </div>
 
-    <div class="filter-row">
+    <div class="filter-row" id="mappaFilterRow" style="display:none;">
       <span class="filter-label">Filtro Mappa</span>
       <button class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
       <button class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
@@ -297,35 +340,20 @@
       <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
       <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
     </div>
-
-    <div class="filter-row">
-      <span class="filter-label">Stato Amministrativo</span>
-      <select id="filtroAdmin" style="max-width: 280px;">
-        <option value="TUTTI">TUTTI</option>
-        <option value="DA_FATTURARE">DA FATTURARE (Fatturato non spuntato)</option>
-        <option value="DA_PAGARE">DA PAGARE (Fatturato spuntato, Pagato no)</option>
-        <option value="PAGATO">PAGATO (Pagato spuntato)</option>
-        <option value="ORDINE_SI">ORDINE spuntato</option>
-        <option value="PIN_SI">PIN spuntato</option>
-        <option value="WAPP_SI">WAPP spuntato</option>
-      </select>
-    </div>
   </div>
 
-  <!-- Lista e Mappa -->
-  <div class="grid-2">
-    <div class="panel">
-      <h2 class="section-title">Elenco Schede (<span id="conteggioSchede">0</span>)</h2>
-      <div style="max-height: 420px; overflow-y: auto;">
+  <!-- PAGINA 1: SCHEDE CLIENTI (Elenco a sinistra, Dettaglio a destra) -->
+  <div id="pageClienti" class="split-layout">
+    <div class="panel list-column">
+      <h2 class="section-title">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
+      <div style="max-height: 760px; overflow-y: auto;">
         <table>
           <thead>
             <tr>
               <th>Codice</th>
-              <th>Nome</th>
-              <th>Comune</th>
+              <th>Nome / Comune</th>
               <th>Stato</th>
-              <th>Fat. / Pag.</th>
-              <th>Definitivo €</th>
+              <th>€</th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -333,1026 +361,169 @@
       </div>
     </div>
 
-    <div class="panel">
-      <h2 class="section-title">Mappa Interventi (Sede: Druento)</h2>
-      <div id="map"></div>
-    </div>
-  </div>
+    <div class="panel" id="schedaPanel">
+      <h2 class="section-title" id="titoloScheda">Scheda Cliente / Intervento</h2>
 
-  <!-- Scheda Cliente / Intervento -->
-  <div class="panel" id="schedaPanel">
-    <h2 class="section-title" id="titoloScheda">Scheda Cliente / Intervento</h2>
-
-    <!-- Riga 1: Stato - Tipologia - Mappa -->
-    <div class="form-grid-3">
-      <div class="field">
-        <label for="stato">Stato</label>
-        <select id="stato" class="stato-PREVENTIVI\ IN\ ATTESA">
-          <option value="ESEGUITI">ESEGUITI</option>
-          <option value="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</option>
-          <option value="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</option>
-          <option value="PREVENTIVI IN ATTESA" selected>PREVENTIVI IN ATTESA</option>
-          <option value="RIFIUTATI">RIFIUTATI</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="tipologia_intervento">Tipologia</label>
-        <select id="tipologia_intervento">
-          <option value="INDUSTRIALI">INDUSTRIALI</option>
-          <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
-          <option value="PARCHI">PARCHI</option>
-          <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="categoria_mappa">Mappa</label>
-        <select id="categoria_mappa">
-          <option value="INDUSTRIALI">INDUSTRIALI</option>
-          <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
-          <option value="PARCHI">PARCHI</option>
-          <option value="SOPRALLUOGHI">SOPRALLUOGHI</option>
-          <option value="DISSUASORI">DISSUASORI</option>
-        </select>
-      </div>
-    </div>
-
-    <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
-    <div class="form-grid-3">
-      <div class="field">
-        <label for="codice_cliente">Codice Cliente (progressivo automatico, modificabile)</label>
-        <input type="text" id="codice_cliente" placeholder="PRV-001" />
-      </div>
-      <div class="field">
-        <label for="provenienza">Provenienza</label>
-        <input type="text" id="provenienza" placeholder="Es. Passaparola, Sito, Google..." />
-      </div>
-      <div class="field">
-        <label for="nome">Nome</label>
-        <input type="text" id="nome" placeholder="Nome cliente o azienda" />
-      </div>
-    </div>
-
-    <!-- Riga 3: Telefono - Email -->
-    <div class="form-grid-2">
-      <div class="field">
-        <label for="telefono">Telefono</label>
-        <input type="text" id="telefono" placeholder="+39 ..." />
-      </div>
-      <div class="field">
-        <label for="email">Email</label>
-        <input type="email" id="email" placeholder="email@esempio.it" />
-      </div>
-    </div>
-
-    <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
-    <div class="form-grid-4">
-      <div class="field">
-        <label for="comune">Comune (autocompilante)</label>
-        <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
-        <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
-      </div>
-      <div class="field">
-        <label for="cap">CAP</label>
-        <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
-      </div>
-      <div class="field">
-        <label for="indirizzo">Indirizzo</label>
-        <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
-      </div>
-      <div class="field">
-        <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
-        <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
-        <div class="inline-btn-row">
-          <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
-          <span class="small-note" id="geoStatus"></span>
+      <!-- Riga 1: Stato - Tipologia - Mappa -->
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="stato">Stato</label>
+          <select id="stato" class="stato-PREVENTIVI\ IN\ ATTESA">
+            <option value="ESEGUITI">ESEGUITI</option>
+            <option value="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</option>
+            <option value="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</option>
+            <option value="PREVENTIVI IN ATTESA" selected>PREVENTIVI IN ATTESA</option>
+            <option value="RIFIUTATI">RIFIUTATI</option>
+          </select>
         </div>
-      </div>
-    </div>
-
-    <hr class="section-divider" />
-    <h2 class="section-title">Dati Tecnici Impianto</h2>
-
-    <!-- Riga Tecnica 1 -->
-    <div class="form-grid-4">
-      <div class="field">
-        <label for="n_moduli">N. Moduli</label>
-        <input type="number" id="n_moduli" min="0" step="1" value="0" />
-      </div>
-      <div class="field">
-        <label for="kw_totali">kW Totali</label>
-        <input type="number" id="kw_totali" min="0" step="0.01" value="0" />
-      </div>
-      <div class="field">
-        <label for="kw_pannello">kW/Pannello (kW / Moduli)</label>
-        <input type="text" id="kw_pannello" readonly value="0.000" />
-      </div>
-      <div class="field">
-        <label for="mq_totali">Mq Totali (Moduli × 2,4)</label>
-        <input type="text" id="mq_totali" readonly value="0.00" />
-      </div>
-    </div>
-
-    <!-- Riga Tecnica 2: Checkbox -->
-    <div class="checkbox-row">
-      <label class="checkbox-item"><input type="checkbox" id="disponibilita_acqua" /> Disponibilità Acqua</label>
-      <label class="checkbox-item"><input type="checkbox" id="disponibilita_corrente" /> Disponibilità Corrente</label>
-      <label class="checkbox-item"><input type="checkbox" id="presenza_linea_vita" /> Presenza Linea Vita</label>
-    </div>
-
-    <!-- Riga Tecnica 3: Accesso - Criticità - Note -->
-    <div class="form-grid-3">
-      <div class="field">
-        <label for="modalita_accesso">Modalità di accesso</label>
-        <select id="modalita_accesso">
-          <option value="Velux/Botola">Velux/Botola</option>
-          <option value="Abbaino/Finestra">Abbaino/Finestra</option>
-          <option value="Terrazzo/Balcone">Terrazzo/Balcone</option>
-          <option value="Scala Terra" selected>Scala Terra</option>
-          <option value="Doppia Scala">Doppia Scala</option>
-          <option value="Scala 6M">Scala 6M</option>
-          <option value="PLE">PLE</option>
-          <option value="Stegolatura">Stegolatura</option>
-        </select>
-      </div>
-      <div class="field">
-        <label for="criticita">Criticità</label>
-        <input type="text" id="criticita" placeholder="Ostacoli, pendenze, permessi..." />
-      </div>
-      <div class="field">
-        <label for="note_tecniche">Note (Tecniche)</label>
-        <input type="text" id="note_tecniche" placeholder="Dettagli tecnici aggiuntivi..." />
-      </div>
-    </div>
-
-    <hr class="section-divider" />
-    <h2 class="section-title">Costi Trasferta A/R (Sede: Druento)</h2>
-
-    <div class="form-grid-4">
-      <div class="field">
-        <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore)</label>
-        <input type="number" id="tempo_tragitto_ore" min="0" step="0.01" value="0" />
-      </div>
-      <div class="field">
-        <label for="costo_tempo_tragitto">Costo tempo tragitto (€ 30/h)</label>
-        <input type="number" id="costo_tempo_tragitto" min="0" step="0.01" value="0" />
-      </div>
-      <div class="field">
-        <label for="km_tragitto">Km tragitto A/R</label>
-        <input type="number" id="km_tragitto" min="0" step="0.1" value="0" />
-      </div>
-      <div class="field">
-        <label for="costo_km_usura">Costo km/usura (€ 0,25/km)</label>
-        <input type="number" id="costo_km_usura" min="0" step="0.01" value="0" />
-      </div>
-    </div>
-
-    <div class="form-grid-3">
-      <div class="field">
-        <label for="prezzo_diesel_litro">Prezzo Diesel (€/L — consumo 15 km/L)</label>
-        <input type="number" id="prezzo_diesel_litro" min="0" step="0.001" value="1.750" />
-      </div>
-      <div class="field">
-        <label for="costo_carburante">Carburante A/R (€)</label>
-        <input type="number" id="costo_carburante" min="0" step="0.01" value="0" />
-      </div>
-      <div class="field">
-        <label for="pedaggi">Pedaggi A/R (€ — stima autostrada, modificabile)</label>
-        <input type="number" id="pedaggi" min="0" step="0.01" value="0" />
-      </div>
-    </div>
-
-    <hr class="section-divider" />
-    <h2 class="section-title">Preventivo e Controllo Operativo / Amministrativo</h2>
-
-    <div class="form-grid-2">
-      <div class="field">
-        <label for="prezzo_ipotetico">Prezzo Ipotetico (€)</label>
-        <input type="number" id="prezzo_ipotetico" min="0" step="0.01" value="0" />
-        <div class="inline-btn-row">
-          <button type="button" id="btnApplicaIpotetico">APPLICA IPOTETICO</button>
-          <span class="small-note" id="dettaglioIpotetico"></span>
+        <div class="field">
+          <label for="tipologia_intervento">Tipologia</label>
+          <select id="tipologia_intervento">
+            <option value="INDUSTRIALI">INDUSTRIALI</option>
+            <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
+            <option value="PARCHI">PARCHI</option>
+            <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="categoria_mappa">Mappa</label>
+          <select id="categoria_mappa">
+            <option value="INDUSTRIALI">INDUSTRIALI</option>
+            <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
+            <option value="PARCHI">PARCHI</option>
+            <option value="SOPRALLUOGHI">SOPRALLUOGHI</option>
+            <option value="DISSUASORI">DISSUASORI</option>
+          </select>
         </div>
       </div>
 
-      <div class="field">
-        <label for="prezzo_equilibrato">Prezzo Equilibrato (€ — da ESEGUITI simili)</label>
-        <input type="number" id="prezzo_equilibrato" min="0" step="0.01" value="0" />
-        <div class="inline-btn-row">
-          <button type="button" id="btnApplicaEquilibrato">APPLICA EQUILIBRATO</button>
-          <span class="small-note" id="dettaglioEquilibrato"></span>
+      <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="codice_cliente">Codice Cliente (progressivo automatico, modificabile)</label>
+          <input type="text" id="codice_cliente" placeholder="PRV-001" />
+        </div>
+        <div class="field">
+          <label for="provenienza">Provenienza</label>
+          <input type="text" id="provenienza" placeholder="Es. Passaparola, Sito, Google..." />
+        </div>
+        <div class="field">
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" placeholder="Nome cliente o azienda" />
         </div>
       </div>
-    </div>
 
-    <div class="form-grid-2">
-      <div class="field">
-        <label for="sconto_arrotondamento">Sconto / Arrotondamento (€ sommato al definitivo)</label>
-        <input type="number" id="sconto_arrotondamento" step="0.01" value="0" />
-      </div>
-      <div class="field">
-        <label for="prezzo_definitivo">Prezzo Definitivo (€ — modificabile manualmente)</label>
-        <input type="number" id="prezzo_definitivo" step="0.01" value="0" />
-      </div>
-    </div>
-
-    <div class="checkbox-row">
-      <label class="checkbox-item"><input type="checkbox" id="flag_ordine" /> Ordine</label>
-      <label class="checkbox-item"><input type="checkbox" id="flag_pin" /> Pin</label>
-      <label class="checkbox-item"><input type="checkbox" id="flag_wapp" /> Wapp</label>
-      <label class="checkbox-item"><input type="checkbox" id="flag_fatturato" /> Fatturato</label>
-      <label class="checkbox-item"><input type="checkbox" id="flag_pagato" /> Pagato</label>
-    </div>
-
-    <div class="field">
-      <label for="note">Note Generali</label>
-      <textarea id="note" placeholder="Appunti generali, riferimenti, accordi..."></textarea>
-    </div>
-
-    <!-- Sezione Storico Cliente a Parte -->
-    <hr class="section-divider" />
-    <div class="storico-box">
-      <h2 class="section-title">Storico Cliente (Interventi Eseguiti & Scadenze Richieste)</h2>
-
+      <!-- Riga 3: Telefono - Email -->
       <div class="form-grid-2">
         <div class="field">
-          <label for="prossimo_intervento_richiesto">Prossimo Intervento (solo se richiesto dal cliente)</label>
-          <input type="date" id="prossimo_intervento_richiesto" />
+          <label for="telefono">Telefono</label>
+          <input type="text" id="telefono" placeholder="+39 ..." />
         </div>
-        <div class="field" style="justify-content: flex-end;">
-          <button type="button" id="btnRegistraInterventoCorrente">Registra intervento/prezzo attuale nello storico</button>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="email@esempio.it" />
         </div>
       </div>
 
-      <div class="storico-add-grid">
+      <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
+      <div class="form-grid-4">
         <div class="field">
-          <label for="storicoData">Data Esecuzione</label>
-          <input type="date" id="storicoData" />
+          <label for="comune">Comune (autocompilante)</label>
+          <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
+          <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
         </div>
         <div class="field">
-          <label for="storicoPrezzo">Prezzo Applicato (€)</label>
-          <input type="number" id="storicoPrezzo" step="0.01" min="0" placeholder="0.00" />
+          <label for="cap">CAP</label>
+          <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
         </div>
         <div class="field">
-          <label for="storicoDettaglio">Dettaglio / Nota intervento</label>
-          <input type="text" id="storicoDettaglio" placeholder="Es. Pulizia annuale impianto" />
+          <label for="indirizzo">Indirizzo</label>
+          <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
         </div>
-        <button type="button" id="btnAggiungiStorico">+ Aggiungi allo storico</button>
+        <div class="field">
+          <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
+          <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
+          <div class="inline-btn-row">
+            <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
+            <span class="small-note" id="geoStatus"></span>
+          </div>
+        </div>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>Data Esecuzione</th>
-            <th>Prezzo Applicato</th>
-            <th>Dettaglio</th>
-            <th>Azione</th>
-          </tr>
-        </thead>
-        <tbody id="storicoBody"></tbody>
-      </table>
-    </div>
+      <hr class="section-divider" />
+      <h2 class="section-title">Dati Tecnici Impianto</h2>
 
-    <div class="card-footer-bar">
-      <div class="inline-btn-row">
-        <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
-        <button type="button" id="btnResetForm">Pulisci / Nuova</button>
+      <div class="form-grid-4">
+        <div class="field">
+          <label for="n_moduli">N. Moduli</label>
+          <input type="number" id="n_moduli" min="0" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label for="kw_totali">kW Totali</label>
+          <input type="number" id="kw_totali" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="kw_pannello">kW/Pannello (kW / Moduli)</label>
+          <input type="text" id="kw_pannello" readonly value="0.000" />
+        </div>
+        <div class="field">
+          <label for="mq_totali">Mq Totali (Moduli × 2,4)</label>
+          <input type="text" id="mq_totali" readonly value="0.00" />
+        </div>
       </div>
-      <button type="button" class="danger" id="btnEliminaScheda">Elimina scheda</button>
-    </div>
-  </div>
-</div>
 
-<script>
-const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
-const PREFIX_MAP = {
-  'INDUSTRIALI': 'IND',
-  'PRIVATI-CONDOMINI': 'PRV',
-  'PARCHI': 'PAR',
-  'ALTRI INTERVENTI': 'XTR'
-};
-
-let supabaseClient = null;
-let currentUser = null;
-let interventi = [];
-let selectedId = null;
-let filtroStato = 'TUTTI';
-let filtroMappa = 'TUTTI';
-let storicoCorrente = [];
-let comuniItaliani = [];
-let map = null, markersLayer = null;
-
-function aggiornaStileSelectStato() {
-  const sel = document.getElementById('stato');
-  sel.className = `stato-${sel.value}`;
-}
-
-function initMap() {
-  if (map) {
-    setTimeout(() => map.invalidateSize(), 150);
-    return;
-  }
-  map = L.map('map').setView([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], 9);
-  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-    attribution: '&copy; OpenStreetMap'
-  }).addTo(map);
-  L.circleMarker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], {
-    radius: 8, color: '#0f172a', fillColor: '#2563eb', fillOpacity: 0.9
-  }).addTo(map).bindPopup('<b>Sede Operativa: Druento</b>');
-  markersLayer = L.layerGroup().addTo(map);
-}
-
-async function loadComuni() {
-  const fallback = [
-    { nome: 'Druento', cap: '10040', provincia: 'TO' },
-    { nome: 'Torino', cap: '10121', provincia: 'TO' },
-    { nome: 'Venaria Reale', cap: '10078', provincia: 'TO' },
-    { nome: 'Collegno', cap: '10093', provincia: 'TO' },
-    { nome: 'Rivoli', cap: '10098', provincia: 'TO' },
-    { nome: 'Chivasso', cap: '10034', provincia: 'TO' },
-    { nome: 'Ivrea', cap: '10015', provincia: 'TO' },
-    { nome: 'Pinerolo', cap: '10064', provincia: 'TO' },
-    { nome: 'Ciriè', cap: '10073', provincia: 'TO' },
-    { nome: 'Moncalieri', cap: '10024', provincia: 'TO' },
-    { nome: 'Asti', cap: '14100', provincia: 'AT' },
-    { nome: 'Cuneo', cap: '12100', provincia: 'CN' },
-    { nome: 'Alessandria', cap: '15121', provincia: 'AL' },
-    { nome: 'Novara', cap: '28100', provincia: 'NO' },
-    { nome: 'Milano', cap: '20121', provincia: 'MI' }
-  ];
-  try {
-    const res = await fetch('https://raw.githubusercontent.com/matteocontrini/comuni-json/master/comuni.json');
-    if (res.ok) {
-      const data = await res.json();
-      comuniItaliani = data.map(c => ({
-        nome: c.nome,
-        cap: (c.cap && c.cap[0]) || '',
-        provincia: c.sigla || ''
-      }));
-      return;
-    }
-  } catch (_) {}
-  comuniItaliani = fallback;
-}
-
-function initSupabaseFromStorage() {
-  const url = localStorage.getItem('sb_url') || '';
-  const key = localStorage.getItem('sb_key') || '';
-  document.getElementById('sbUrl').value = url;
-  document.getElementById('sbKey').value = key;
-  if (url && key && window.supabase) {
-    supabaseClient = window.supabase.createClient(url, key);
-  } else {
-    supabaseClient = null;
-    document.getElementById('configContainer').style.display = 'block';
-  }
-}
-
-function updateAuthUI() {
-  const loggedIn = !!currentUser;
-  document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
-  document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
-  document.getElementById('btnNuovaScheda').style.display = loggedIn ? 'inline-block' : 'none';
-  document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
-  document.getElementById('dbStatus').textContent = loggedIn
-    ? `Utente: ${currentUser.email}`
-    : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
-
-  if (loggedIn) {
-    initMap();
-  }
-}
-
-async function checkSession() {
-  if (!supabaseClient) {
-    currentUser = null;
-    updateAuthUI();
-    return;
-  }
-  const { data } = await supabaseClient.auth.getSession();
-  currentUser = data?.session?.user || null;
-  updateAuthUI();
-  if (currentUser) {
-    await fetchInterventi();
-    fillForm(null);
-  }
-}
-
-async function fetchInterventi() {
-  if (!supabaseClient || !currentUser) return;
-  const { data, error } = await supabaseClient
-    .from('interventi')
-    .select('*')
-    .order('created_at', { ascending: false });
-  if (error) {
-    alert('Errore caricamento dati: ' + error.message);
-    return;
-  }
-  interventi = Array.isArray(data) ? data : [];
-  renderAll();
-}
-
-function generaCodiceProgressivo(tipologia) {
-  const prefix = PREFIX_MAP[tipologia] || 'XTR';
-  let maxNum = 0;
-  for (const item of interventi) {
-    const code = (item.codice_cliente || '').trim().toUpperCase();
-    const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
-    if (match) {
-      const n = parseInt(match[1], 10);
-      if (n > maxNum) maxNum = n;
-    }
-  }
-  return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
-}
-
-function ricalcolaTecnica() {
-  const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
-  const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
-  const kwPannello = moduli > 0 ? (kw / moduli) : 0;
-  const mqTotali = moduli * 2.4;
-
-  document.getElementById('kw_pannello').value = kwPannello.toFixed(3);
-  document.getElementById('mq_totali').value = mqTotali.toFixed(2);
-  calcolaPrezziSuggeriti();
-}
-
-function ricalcolaCostiDaTragitto(tempoOre, kmAr, highwayKmAr = null) {
-  const t = Math.max(0, Number(tempoOre) || 0);
-  const km = Math.max(0, Number(kmAr) || 0);
-  const dieselLitro = Math.max(0, parseFloat(document.getElementById('prezzo_diesel_litro').value) || 0);
-
-  document.getElementById('tempo_tragitto_ore').value = t.toFixed(2);
-  document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
-  document.getElementById('km_tragitto').value = km.toFixed(1);
-  document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
-  document.getElementById('costo_carburante').value = ((km / 15) * dieselLitro).toFixed(2);
-
-  if (highwayKmAr !== null) {
-    document.getElementById('pedaggi').value = (Math.max(0, highwayKmAr) * 0.08).toFixed(2);
-  }
-}
-
-function aggiornaDaModificaManualeCosti() {
-  const t = Math.max(0, parseFloat(document.getElementById('tempo_tragitto_ore').value) || 0);
-  const km = Math.max(0, parseFloat(document.getElementById('km_tragitto').value) || 0);
-  const diesel = Math.max(0, parseFloat(document.getElementById('prezzo_diesel_litro').value) || 0);
-
-  document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
-  document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
-  document.getElementById('costo_carburante').value = ((km / 15) * diesel).toFixed(2);
-}
-
-async function geocodeAndRoute(forceFromAddress = true) {
-  const statusEl = document.getElementById('geoStatus');
-  const comune = document.getElementById('comune').value.trim();
-  const cap = document.getElementById('cap').value.trim();
-  const indirizzo = document.getElementById('indirizzo').value.trim();
-  const gpsRaw = document.getElementById('coordinate_gps').value.trim();
-
-  let lat = null, lon = null;
-
-  if (forceFromAddress && (indirizzo || comune || cap)) {
-    statusEl.textContent = 'Ricerca coordinate...';
-    const q = encodeURIComponent(`${indirizzo}, ${cap} ${comune}, Italia`);
-    try {
-      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
-        headers: { 'Accept': 'application/json' }
-      });
-      const results = await res.json();
-      if (results && results[0]) {
-        lat = parseFloat(results[0].lat);
-        lon = parseFloat(results[0].lon);
-        document.getElementById('coordinate_gps').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-      }
-    } catch (_) {}
-  }
-
-  if (lat === null || lon === null) {
-    const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
-    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
-      lat = parts[0];
-      lon = parts[1];
-    }
-  }
-
-  if (lat === null || lon === null) {
-    statusEl.textContent = 'Coordinate non trovate';
-    return;
-  }
-
-  statusEl.textContent = 'Calcolo tragitto A/R...';
-  try {
-    const url = `https://router.project-osrm.org/route/v1/driving/${SEDE_DRUENTO.lon},${SEDE_DRUENTO.lat};${lon},${lat}?overview=false&steps=true`;
-    const r = await fetch(url);
-    const json = await r.json();
-    if (json.routes && json.routes[0]) {
-      const route = json.routes[0];
-      const kmAr = (route.distance / 1000) * 2;
-      const oreAr = (route.duration / 3600) * 2;
-
-      let highwayMeters = 0;
-      for (const leg of route.legs || []) {
-        for (const step of leg.steps || []) {
-          const ref = (step.ref || '').toUpperCase();
-          if (ref.startsWith('A') || (step.name || '').toLowerCase().includes('autostrada')) {
-            highwayMeters += step.distance || 0;
-          }
-        }
-      }
-      const highwayKmAr = (highwayMeters / 1000) * 2;
-
-      ricalcolaCostiDaTragitto(oreAr, kmAr, highwayKmAr);
-      calcolaPrezziSuggeriti();
-      statusEl.textContent = `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`;
-    } else {
-      statusEl.textContent = 'Percorso non disponibile';
-    }
-  } catch (_) {
-    statusEl.textContent = 'Errore calcolo percorso';
-  }
-}
-
-function calcolaPrezziSuggeriti() {
-  const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
-  const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
-  const mq = moduli * 2.4;
-
-  const quotaOre = ((moduli / 60) + 1) * 30;
-  const quotaMq = mq * 2;
-  const quotaKw = kw * 3;
-  const ipotetico = (quotaOre + quotaMq + quotaKw) / 3;
-
-  document.getElementById('prezzo_ipotetico').value = ipotetico.toFixed(2);
-  document.getElementById('dettaglioIpotetico').textContent =
-    `Media: Tempo €${quotaOre.toFixed(2)} | Mq €${quotaMq.toFixed(2)} | kW €${quotaKw.toFixed(2)}`;
-
-  const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
-  const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
-
-  if (eseguiti.length === 0) {
-    document.getElementById('prezzo_equilibrato').value = ipotetico.toFixed(2);
-    document.getElementById('dettaglioEquilibrato').textContent = 'Nessun ESEGUITO storico: allineato a Ipotetico';
-    return;
-  }
-
-  let pesoTotale = 0;
-  let sommaPesata = 0;
-  for (const s of eseguiti) {
-    const sMod = Number(s.n_moduli) || 1;
-    const sKw = Number(s.kw_totali) || 1;
-    const sKm = Number(s.km_tragitto) || 0;
-    const distDiff =
-      Math.abs(moduli - sMod) / Math.max(moduli, sMod, 1) +
-      Math.abs(kw - sKw) / Math.max(kw, sKw, 1) +
-      Math.abs(kmAttuali - sKm) / Math.max(kmAttuali, sKm, 10);
-    const peso = 1 / (0.25 + distDiff);
-    pesoTotale += peso;
-    sommaPesata += (Number(s.prezzo_definitivo) || 0) * peso;
-  }
-
-  const equilibrato = sommaPesata / pesoTotale;
-  document.getElementById('prezzo_equilibrato').value = equilibrato.toFixed(2);
-  document.getElementById('dettaglioEquilibrato').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
-}
-
-function aggiornaPrezzoDefinitivoDaSconto() {
-  const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
-  const scontoArr = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-  document.getElementById('prezzo_definitivo').value = (base + scontoArr).toFixed(2);
-}
-
-function renderStorico() {
-  const tbody = document.getElementById('storicoBody');
-  tbody.innerHTML = '';
-  if (!storicoCorrente.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
-    return;
-  }
-  storicoCorrente.forEach((row, idx) => {
-    const tr = document.createElement('tr');
-    tr.innerHTML = `
-      <td>${row.data || ''}</td>
-      <td>€ ${(Number(row.prezzo) || 0).toFixed(2)}</td>
-      <td>${row.dettaglio || ''}</td>
-      <td><button type="button" data-idx="${idx}" class="btn-del-storico">Rimuovi</button></td>
-    `;
-    tr.querySelector('.btn-del-storico').addEventListener('click', (e) => {
-      e.stopPropagation();
-      storicoCorrente.splice(idx, 1);
-      renderStorico();
-    });
-    tbody.appendChild(tr);
-  });
-}
-
-function getFormData() {
-  const gpsRaw = document.getElementById('coordinate_gps').value.trim();
-  const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
-  const lat = (parts.length === 2 && !Number.isNaN(parts[0])) ? parts[0] : null;
-  const lon = (parts.length === 2 && !Number.isNaN(parts[1])) ? parts[1] : null;
-
-  return {
-    id: selectedId || undefined,
-    stato: document.getElementById('stato').value,
-    tipologia_intervento: document.getElementById('tipologia_intervento').value,
-    categoria_mappa: document.getElementById('categoria_mappa').value,
-    codice_cliente: document.getElementById('codice_cliente').value.trim(),
-    provenienza: document.getElementById('provenienza').value.trim(),
-    nome: document.getElementById('nome').value.trim(),
-    telefono: document.getElementById('telefono').value.trim(),
-    email: document.getElementById('email').value.trim(),
-    comune: document.getElementById('comune').value.trim(),
-    cap: document.getElementById('cap').value.trim(),
-    indirizzo: document.getElementById('indirizzo').value.trim(),
-    coordinate_gps: gpsRaw,
-    latitudine: lat,
-    longitudine: lon,
-    n_moduli: parseInt(document.getElementById('n_moduli').value, 10) || 0,
-    kw_totali: parseFloat(document.getElementById('kw_totali').value) || 0,
-    disponibilita_acqua: document.getElementById('disponibilita_acqua').checked,
-    disponibilita_corrente: document.getElementById('disponibilita_corrente').checked,
-    presenza_linea_vita: document.getElementById('presenza_linea_vita').checked,
-    modalita_accesso: document.getElementById('modalita_accesso').value,
-    criticita: document.getElementById('criticita').value.trim(),
-    note_tecniche: document.getElementById('note_tecniche').value.trim(),
-    tempo_tragitto_ore: parseFloat(document.getElementById('tempo_tragitto_ore').value) || 0,
-    costo_tempo_tragitto: parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0,
-    km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
-    costo_km_usura: parseFloat(document.getElementById('costo_km_usura').value) || 0,
-    prezzo_diesel_litro: parseFloat(document.getElementById('prezzo_diesel_litro').value) || 1.75,
-    costo_carburante: parseFloat(document.getElementById('costo_carburante').value) || 0,
-    pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
-    prezzo_ipotetico: parseFloat(document.getElementById('prezzo_ipotetico').value) || 0,
-    prezzo_equilibrato: parseFloat(document.getElementById('prezzo_equilibrato').value) || 0,
-    sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
-    prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
-    flag_ordine: document.getElementById('flag_ordine').checked,
-    flag_pin: document.getElementById('flag_pin').checked,
-    flag_wapp: document.getElementById('flag_wapp').checked,
-    flag_fatturato: document.getElementById('flag_fatturato').checked,
-    flag_pagato: document.getElementById('flag_pagato').checked,
-    storico_eseguiti: storicoCorrente,
-    prossimo_intervento_richiesto: document.getElementById('prossimo_intervento_richiesto').value || null,
-    note: document.getElementById('note').value.trim(),
-    updated_at: new Date().toISOString()
-  };
-}
-
-function fillForm(item) {
-  selectedId = item ? item.id : null;
-  document.getElementById('titoloScheda').textContent = item
-    ? `Scheda: ${item.codice_cliente || 'Senza codice'} — ${item.nome || ''}`
-    : 'Nuova Scheda Cliente / Intervento';
-
-  const tip = item?.tipologia_intervento || 'PRIVATI-CONDOMINI';
-  document.getElementById('stato').value = item?.stato || 'PREVENTIVI IN ATTESA';
-  aggiornaStileSelectStato();
-  document.getElementById('tipologia_intervento').value = tip;
-  document.getElementById('categoria_mappa').value = item?.categoria_mappa || 'PRIVATI-CONDOMINI';
-  document.getElementById('codice_cliente').value = item?.codice_cliente || generaCodiceProgressivo(tip);
-  document.getElementById('provenienza').value = item?.provenienza || '';
-  document.getElementById('nome').value = item?.nome || '';
-  document.getElementById('telefono').value = item?.telefono || '';
-  document.getElementById('email').value = item?.email || '';
-  document.getElementById('comune').value = item?.comune || '';
-  document.getElementById('cap').value = item?.cap || '';
-  document.getElementById('indirizzo').value = item?.indirizzo || '';
-  document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
-
-  document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
-  document.getElementById('kw_totali').value = item?.kw_totali ?? 0;
-  document.getElementById('disponibilita_acqua').checked = !!item?.disponibilita_acqua;
-  document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
-  document.getElementById('presenza_linea_vita').checked = !!item?.presenza_linea_vita;
-  document.getElementById('modalita_accesso').value = item?.modalita_accesso || 'Scala Terra';
-  document.getElementById('criticita').value = item?.criticita || '';
-  document.getElementById('note_tecniche').value = item?.note_tecniche || '';
-
-  document.getElementById('tempo_tragitto_ore').value = item?.tempo_tragitto_ore ?? 0;
-  document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
-  document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
-  document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
-  document.getElementById('prezzo_diesel_litro').value = item?.prezzo_diesel_litro ?? 1.75;
-  document.getElementById('costo_carburante').value = item?.costo_carburante ?? 0;
-  document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
-
-  document.getElementById('prezzo_ipotetico').value = item?.prezzo_ipotetico ?? 0;
-  document.getElementById('prezzo_equilibrato').value = item?.prezzo_equilibrato ?? 0;
-  document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
-  const defVal = item?.prezzo_definitivo ?? 0;
-  const scontoVal = item?.sconto_arrotondamento ?? 0;
-  document.getElementById('prezzo_definitivo').value = defVal;
-  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - scontoVal).toFixed(2);
-
-  document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
-  document.getElementById('flag_pin').checked = !!item?.flag_pin;
-  document.getElementById('flag_wapp').checked = !!item?.flag_wapp;
-  document.getElementById('flag_fatturato').checked = !!item?.flag_fatturato;
-  document.getElementById('flag_pagato').checked = !!item?.flag_pagato;
-
-  storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
-  renderStorico();
-  document.getElementById('prossimo_intervento_richiesto').value = item?.prossimo_intervento_richiesto || '';
-  document.getElementById('note').value = item?.note || '';
-
-  ricalcolaTecnica();
-}
-
-async function salvaScheda() {
-  if (!supabaseClient || !currentUser) return;
-  const payload = getFormData();
-  if (!payload.codice_cliente) {
-    payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
-  }
-
-  const query = payload.id
-    ? supabaseClient.from('interventi').update(payload).eq('id', payload.id).select().single()
-    : supabaseClient.from('interventi').insert([payload]).select().single();
-  const { data, error } = await query;
-  if (error) {
-    alert('Errore salvataggio Supabase: ' + error.message);
-    return;
-  }
-  selectedId = data.id;
-  await fetchInterventi();
-  const saved = interventi.find(x => x.id === selectedId);
-  if (saved) fillForm(saved);
-  alert('Scheda salvata.');
-}
-
-async function eliminaScheda() {
-  if (!supabaseClient || !currentUser) return;
-  if (!selectedId) {
-    alert('Seleziona prima una scheda da eliminare.');
-    return;
-  }
-  const item = interventi.find(x => x.id === selectedId);
-  const label = item ? `${item.codice_cliente} - ${item.nome}` : selectedId;
-  if (!confirm(`Confermi l'eliminazione definitiva della scheda "${label}"?`)) return;
-
-  const { error } = await supabaseClient.from('interventi').delete().eq('id', selectedId);
-  if (error) {
-    alert('Errore eliminazione su Supabase: ' + error.message);
-    return;
-  }
-  selectedId = null;
-  fillForm(null);
-  await fetchInterventi();
-  alert('Scheda eliminata.');
-}
-
-function getFilteredList() {
-  const tipFilter = document.getElementById('filtroTipologia').value;
-  const adminFilter = document.getElementById('filtroAdmin').value;
-  const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
-
-  return interventi.filter(item => {
-    if (tipFilter !== 'TUTTI' && item.tipologia_intervento !== tipFilter) return false;
-    if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
-    if (filtroMappa !== 'TUTTI' && item.categoria_mappa !== filtroMappa) return false;
-
-    if (adminFilter === 'DA_FATTURARE' && item.flag_fatturato) return false;
-    if (adminFilter === 'DA_PAGARE' && (!item.flag_fatturato || item.flag_pagato)) return false;
-    if (adminFilter === 'PAGATO' && !item.flag_pagato) return false;
-    if (adminFilter === 'ORDINE_SI' && !item.flag_ordine) return false;
-    if (adminFilter === 'PIN_SI' && !item.flag_pin) return false;
-    if (adminFilter === 'WAPP_SI' && !item.flag_wapp) return false;
-
-    if (search) {
-      const hay = `${item.codice_cliente} ${item.nome} ${item.comune} ${item.indirizzo} ${item.provenienza}`.toLowerCase();
-      if (!hay.includes(search)) return false;
-    }
-    return true;
-  });
-}
-
-function renderAll() {
-  const list = getFilteredList();
-  document.getElementById('conteggioSchede').textContent = list.length;
-
-  const tbody = document.getElementById('tabellaBody');
-  tbody.innerHTML = '';
-  if (markersLayer) markersLayer.clearLayers();
-
-  for (const item of list) {
-    const tr = document.createElement('tr');
-    if (item.id === selectedId) tr.classList.add('selected-row');
-    const fatPag = `${item.flag_fatturato ? 'F✓' : 'F—'} / ${item.flag_pagato ? 'P✓' : 'P—'}`;
-    tr.innerHTML = `
-      <td><b>${item.codice_cliente || ''}</b></td>
-      <td>${item.nome || ''}</td>
-      <td>${item.comune || ''}</td>
-      <td>${item.stato || ''}</td>
-      <td>${fatPag}</td>
-      <td>€ ${(Number(item.prezzo_definitivo) || 0).toFixed(2)}</td>
-    `;
-    tr.addEventListener('click', () => {
-      fillForm(item);
-      renderAll();
-      document.getElementById('schedaPanel').scrollIntoView({ behavior: 'smooth' });
-    });
-    tbody.appendChild(tr);
-
-    if (markersLayer && item.latitudine && item.longitudine) {
-      const marker = L.marker([item.latitudine, item.longitudine]).addTo(markersLayer);
-      marker.bindPopup(`<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Stato: ${item.stato}`);
-      marker.on('click', () => {
-        fillForm(item);
-        renderAll();
-      });
-    }
-  }
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  initSupabaseFromStorage();
-  await loadComuni();
-  await checkSession();
-
-  // Configurazione Supabase
-  document.getElementById('btnConfigDb').addEventListener('click', () => {
-    const p = document.getElementById('configContainer');
-    p.style.display = p.style.display === 'none' ? 'block' : 'none';
-  });
-  document.getElementById('btnChiudiConfig').addEventListener('click', () => {
-    document.getElementById('configContainer').style.display = 'none';
-  });
-  document.getElementById('btnSalvaConfig').addEventListener('click', async () => {
-    localStorage.setItem('sb_url', document.getElementById('sbUrl').value.trim());
-    localStorage.setItem('sb_key', document.getElementById('sbKey').value.trim());
-    initSupabaseFromStorage();
-    document.getElementById('configContainer').style.display = 'none';
-    await checkSession();
-  });
-
-  // Login & Logout
-  document.getElementById('loginForm').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errBox = document.getElementById('loginError');
-    errBox.style.display = 'none';
-
-    if (!supabaseClient) {
-      errBox.textContent = 'Configura prima Supabase URL e Key cliccando su "Configura Supabase" in alto.';
-      errBox.style.display = 'block';
-      document.getElementById('configContainer').style.display = 'block';
-      return;
-    }
-
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-
-    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
-    if (error) {
-      errBox.textContent = 'Accesso negato: ' + error.message;
-      errBox.style.display = 'block';
-      return;
-    }
-
-    currentUser = data.user;
-    document.getElementById('loginPassword').value = '';
-    updateAuthUI();
-    await fetchInterventi();
-    fillForm(null);
-  });
-
-  document.getElementById('btnLogout').addEventListener('click', async () => {
-    if (supabaseClient) await supabaseClient.auth.signOut();
-    currentUser = null;
-    interventi = [];
-    selectedId = null;
-    updateAuthUI();
-  });
-
-  document.getElementById('stato').addEventListener('change', aggiornaStileSelectStato);
-  document.getElementById('btnNuovaScheda').addEventListener('click', () => fillForm(null));
-  document.getElementById('btnResetForm').addEventListener('click', () => fillForm(null));
-  document.getElementById('btnSalvaScheda').addEventListener('click', salvaScheda);
-  document.getElementById('btnEliminaScheda').addEventListener('click', eliminaScheda);
-
-  document.getElementById('tipologia_intervento').addEventListener('change', (e) => {
-    if (!selectedId) {
-      document.getElementById('codice_cliente').value = generaCodiceProgressivo(e.target.value);
-    }
-  });
-
-  const comuneInput = document.getElementById('comune');
-  const sugBox = document.getElementById('comuneSuggestions');
-  comuneInput.addEventListener('input', () => {
-    const q = comuneInput.value.trim().toLowerCase();
-    if (q.length < 2) {
-      sugBox.style.display = 'none';
-      return;
-    }
-    const matches = comuniItaliani.filter(c => c.nome.toLowerCase().startsWith(q)).slice(0, 10);
-    if (!matches.length) {
-      sugBox.style.display = 'none';
-      return;
-    }
-    sugBox.innerHTML = matches.map(m =>
-      `<div class="autocomplete-item" data-nome="${m.nome}" data-cap="${m.cap}">${m.nome} (${m.provincia}) — CAP ${m.cap}</div>`
-    ).join('');
-    sugBox.style.display = 'block';
-  });
-
-  sugBox.addEventListener('click', (e) => {
-    const item = e.target.closest('.autocomplete-item');
-    if (!item) return;
-    comuneInput.value = item.dataset.nome;
-    if (item.dataset.cap) document.getElementById('cap').value = item.dataset.cap;
-    sugBox.style.display = 'none';
-    geocodeAndRoute(true);
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#comune') && !e.target.closest('#comuneSuggestions')) {
-      sugBox.style.display = 'none';
-    }
-  });
-
-  document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
-  document.getElementById('cap').addEventListener('change', () => geocodeAndRoute(true));
-  document.getElementById('coordinate_gps').addEventListener('change', () => geocodeAndRoute(false));
-  document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(true));
-
-  document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);
-  document.getElementById('kw_totali').addEventListener('input', ricalcolaTecnica);
-
-  ['tempo_tragitto_ore', 'km_tragitto', 'prezzo_diesel_litro'].forEach(id => {
-    document.getElementById(id).addEventListener('input', () => {
-      aggiornaDaModificaManualeCosti();
-      calcolaPrezziSuggeriti();
-    });
-  });
-
-  document.getElementById('btnApplicaIpotetico').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_ipotetico').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
-    aggiornaPrezzoDefinitivoDaSconto();
-  });
-
-  document.getElementById('btnApplicaEquilibrato').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_equilibrato').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
-    aggiornaPrezzoDefinitivoDaSconto();
-  });
-
-  document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
-  document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
-    const defVal = parseFloat(e.target.value) || 0;
-    const sconto = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-    e.target.dataset.basePrice = (defVal - sconto).toFixed(2);
-  });
-
-  document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
-    const dataVal = document.getElementById('storicoData').value;
-    const prezzoVal = parseFloat(document.getElementById('storicoPrezzo').value) || 0;
-    const dettaglioVal = document.getElementById('storicoDettaglio').value.trim();
-    if (!dataVal) {
-      alert('Inserisci la data di esecuzione.');
-      return;
-    }
-    storicoCorrente.unshift({ data: dataVal, prezzo: prezzoVal, dettaglio: dettaglioVal });
-    document.getElementById('storicoData').value = '';
-    document.getElementById('storicoPrezzo').value = '';
-    document.getElementById('storicoDettaglio').value = '';
-    renderStorico();
-  });
-
-  document.getElementById('btnRegistraInterventoCorrente').addEventListener('click', () => {
-    const oggi = new Date().toISOString().slice(0, 10);
-    const prezzoDef = parseFloat(document.getElementById('prezzo_definitivo').value) || 0;
-    const mod = document.getElementById('n_moduli').value;
-    const kw = document.getElementById('kw_totali').value;
-    storicoCorrente.unshift({
-      data: oggi,
-      prezzo: prezzoDef,
-      dettaglio: `Intervento (${mod} moduli, ${kw} kW)`
-    });
-    renderStorico();
-  });
-
-  document.getElementById('filtroTipologia').addEventListener('change', renderAll);
-  document.getElementById('filtroAdmin').addEventListener('change', renderAll);
-  document.getElementById('filtroRicerca').addEventListener('input', renderAll);
-
-  document.querySelectorAll('.stato-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.stato-btn').forEach(b => b.classList.remove('active-filter'));
-      btn.classList.add('active-filter');
-      filtroStato = btn.dataset.stato;
-      renderAll();
-    });
-  });
-
-  document.querySelectorAll('.mappa-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.mappa-btn').forEach(b => b.classList.remove('active-filter'));
-      btn.classList.add('active-filter');
-      filtroMappa = btn.dataset.mappa;
-      renderAll();
-    });
-  });
-});
-</script>
-</body>
-</html>
+      <div class="checkbox-row">
+        <label class="checkbox-item"><input type="checkbox" id="disponibilita_acqua" /> Disponibilità Acqua</label>
+        <label class="checkbox-item"><input type="checkbox" id="disponibilita_corrente" /> Disponibilità Corrente</label>
+        <label class="checkbox-item"><input type="checkbox" id="presenza_linea_vita" /> Presenza Linea Vita</label>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="modalita_accesso">Modalità di accesso</label>
+          <select id="modalita_accesso">
+            <option value="Velux/Botola">Velux/Botola</option>
+            <option value="Abbaino/Finestra">Abbaino/Finestra</option>
+            <option value="Terrazzo/Balcone">Terrazzo/Balcone</option>
+            <option value="Scala Terra" selected>Scala Terra</option>
+            <option value="Doppia Scala">Doppia Scala</option>
+            <option value="Scala 6M">Scala 6M</option>
+            <option value="PLE">PLE</option>
+            <option value="Stegolatura">Stegolatura</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="criticita">Criticità</label>
+          <input type="text" id="criticita" placeholder="Ostacoli, pendenze, permessi..." />
+        </div>
+        <div class="field">
+          <label for="note_tecniche">Note (Tecniche)</label>
+          <input type="text" id="note_tecniche" placeholder="Dettagli tecnici aggiuntivi..." />
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+      <h2 class="section-title">Costi Trasferta A/R (Sede: Druento)</h2>
+
+      <div class="form-grid-4">
+        <div class="field">
+          <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore)</label>
+          <input type="number" id="tempo_tragitto_ore" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="costo_tempo_tragitto">Costo tempo tragitto (€ 30/h)</label>
+          <input type="number" id="costo_tempo_tragitto" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="km_tragitto">Km tragitto A/R</label>
+          <input type="number" id="km_tragitto" min="0" step="0.1" value="0" />
+        </div>
+        <div class="field">
+          <label for="costo_km_usura">Costo km/usura (€ 0,25/km)</label>
+          <input type="number" id="costo_km_usura" min="0" step="0.01" value="0" />
+        </div>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="pre

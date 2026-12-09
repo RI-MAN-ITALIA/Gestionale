@@ -254,13 +254,26 @@
     }
     .storico-add-grid {
       display: grid;
-      grid-template-columns: 160px 150px 1fr auto;
+      grid-template-columns: 155px 140px 1fr;
+      gap: 10px;
+      align-items: end;
+      margin-bottom: 10px;
+    }
+    .storico-tempi-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr) auto;
       gap: 10px;
       align-items: end;
       margin-bottom: 12px;
     }
+    .storico-totale-tempo {
+      background: #eff6ff !important;
+      border-color: #93c5fd !important;
+      color: #1e3a8a !important;
+      font-weight: 700 !important;
+    }
     @media (max-width: 780px) {
-      .storico-add-grid { grid-template-columns: 1fr; }
+      .storico-add-grid, .storico-tempi-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -343,9 +356,9 @@
         <option value="DA_FATTURARE">DA FATTURARE</option>
         <option value="DA_PAGARE">DA PAGARE</option>
         <option value="PAGATO">PAGATO</option>
-        <option value="ORDINE_SI">ORDINE spuntato</option>
-        <option value="PIN_SI">PIN spuntato</option>
-        <option value="WAPP_SI">WAPP spuntato</option>
+        <option value="ORDINE_SI">ORDINE</option>
+        <option value="PIN_SI">PIN</option>
+        <option value="WAPP_SI">WAPP</option>
       </select>
     </div>
 
@@ -665,6 +678,21 @@
             <label for="storicoDettaglio">Dettaglio / Nota intervento</label>
             <input type="text" id="storicoDettaglio" placeholder="Es. Pulizia annuale impianto" />
           </div>
+        </div>
+
+        <div class="storico-tempi-grid">
+          <div class="field">
+            <label for="storicoAllestimento">Allestimento (ore:min)</label>
+            <input type="text" id="storicoAllestimento" inputmode="numeric" placeholder="0:00" value="0:00" />
+          </div>
+          <div class="field">
+            <label for="storicoLavaggio">Lavaggio (ore:min)</label>
+            <input type="text" id="storicoLavaggio" inputmode="numeric" placeholder="0:00" value="0:00" />
+          </div>
+          <div class="field">
+            <label for="storicoTotaleTempo">Totale Tempo (ore:min)</label>
+            <input type="text" id="storicoTotaleTempo" class="storico-totale-tempo" readonly value="0:00" />
+          </div>
           <button type="button" id="btnAggiungiStorico">+ Aggiungi allo storico</button>
         </div>
 
@@ -674,6 +702,7 @@
               <th>Data Esecuzione</th>
               <th>Prezzo Applicato</th>
               <th>Dettaglio</th>
+              <th>Tempo Impiegato</th>
               <th>Azione</th>
             </tr>
           </thead>
@@ -1073,11 +1102,43 @@ function aggiornaPrezzoDefinitivoDaSconto() {
   document.getElementById('prezzo_definitivo').value = (base + scontoArr).toFixed(2);
 }
 
+function aggiornaTotaleStoricoTempo(formattaCampi = false) {
+  const allInput = document.getElementById('storicoAllestimento');
+  const lavInput = document.getElementById('storicoLavaggio');
+  if (!allInput || !lavInput) return;
+
+  const allOre = formatoOrarioAOreDecimali(allInput.value);
+  const lavOre = formatoOrarioAOreDecimali(lavInput.value);
+
+  if (formattaCampi) {
+    allInput.value = oreDecimaliAFormatoOrario(allOre);
+    lavInput.value = oreDecimaliAFormatoOrario(lavOre);
+  }
+
+  document.getElementById('storicoTotaleTempo').value = oreDecimaliAFormatoOrario(allOre + lavOre);
+}
+
+function formattaRiepilogoTempiStorico(row) {
+  const allOre = Number(row.tempo_allestimento_ore) || 0;
+  const lavOre = Number(row.tempo_lavaggio_ore) || 0;
+  const totOre = (row.tempo_totale_ore !== undefined && row.tempo_totale_ore !== null)
+    ? (Number(row.tempo_totale_ore) || 0)
+    : (allOre + lavOre);
+
+  if (allOre === 0 && lavOre === 0 && totOre === 0) {
+    return '<span class="small-note">—</span>';
+  }
+  return `
+    <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
+    <div class="small-note">Allestimento: ${oreDecimaliAFormatoOrario(allOre)} · Lavaggio: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+  `;
+}
+
 function renderStorico() {
   const tbody = document.getElementById('storicoBody');
   tbody.innerHTML = '';
   if (!storicoCorrente.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="5" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
     return;
   }
   storicoCorrente.forEach((row, idx) => {
@@ -1086,6 +1147,7 @@ function renderStorico() {
       <td>${row.data || ''}</td>
       <td>€ ${(Number(row.prezzo) || 0).toFixed(2)}</td>
       <td>${row.dettaglio || ''}</td>
+      <td>${formattaRiepilogoTempiStorico(row)}</td>
       <td><button type="button" data-idx="${idx}" class="btn-del-storico">Rimuovi</button></td>
     `;
     tr.querySelector('.btn-del-storico').addEventListener('click', (e) => {
@@ -1500,18 +1562,37 @@ document.addEventListener('DOMContentLoaded', async () => {
     e.target.dataset.basePrice = (defVal - sconto).toFixed(2);
   });
 
+  ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => aggiornaTotaleStoricoTempo(false));
+    document.getElementById(id).addEventListener('change', () => aggiornaTotaleStoricoTempo(true));
+  });
+
   document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
     const dataVal = document.getElementById('storicoData').value;
     const prezzoVal = parseFloat(document.getElementById('storicoPrezzo').value) || 0;
     const dettaglioVal = document.getElementById('storicoDettaglio').value.trim();
+    const allOre = formatoOrarioAOreDecimali(document.getElementById('storicoAllestimento').value);
+    const lavOre = formatoOrarioAOreDecimali(document.getElementById('storicoLavaggio').value);
+    const totOre = allOre + lavOre;
+
     if (!dataVal) {
       alert('Inserisci la data di esecuzione.');
       return;
     }
-    storicoCorrente.unshift({ data: dataVal, prezzo: prezzoVal, dettaglio: dettaglioVal });
+    storicoCorrente.unshift({
+      data: dataVal,
+      prezzo: prezzoVal,
+      dettaglio: dettaglioVal,
+      tempo_allestimento_ore: allOre,
+      tempo_lavaggio_ore: lavOre,
+      tempo_totale_ore: totOre
+    });
     document.getElementById('storicoData').value = '';
     document.getElementById('storicoPrezzo').value = '';
     document.getElementById('storicoDettaglio').value = '';
+    document.getElementById('storicoAllestimento').value = '0:00';
+    document.getElementById('storicoLavaggio').value = '0:00';
+    document.getElementById('storicoTotaleTempo').value = '0:00';
     renderStorico();
   });
 
@@ -1520,10 +1601,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const prezzoDef = parseFloat(document.getElementById('prezzo_definitivo').value) || 0;
     const mod = document.getElementById('n_moduli').value;
     const kw = document.getElementById('kw_totali').value;
+    const allOre = formatoOrarioAOreDecimali(document.getElementById('storicoAllestimento').value);
+    const lavOre = formatoOrarioAOreDecimali(document.getElementById('storicoLavaggio').value);
+    const totOre = allOre + lavOre;
+
     storicoCorrente.unshift({
       data: oggi,
       prezzo: prezzoDef,
-      dettaglio: `Intervento (${mod} moduli, ${kw} kW)`
+      dettaglio: `Intervento (${mod} moduli, ${kw} kW)`,
+      tempo_allestimento_ore: allOre,
+      tempo_lavaggio_ore: lavOre,
+      tempo_totale_ore: totOre
     });
     renderStorico();
   });

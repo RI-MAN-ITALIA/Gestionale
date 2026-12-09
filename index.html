@@ -180,6 +180,22 @@
       color: var(--text);
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
+    .euro-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .euro-prefix {
+      position: absolute;
+      left: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    .euro-input {
+      padding-left: 24px !important;
+    }
     .costo-euro-wrap {
       position: relative;
       display: flex;
@@ -205,6 +221,16 @@
       background: #fef2f2 !important;
       border-color: #fca5a5 !important;
       color: #b91c1c !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    .prezzo-definitivo-wrap .euro-prefix {
+      color: #15803d;
+    }
+    .prezzo-definitivo-input {
+      background: #f0fdf4 !important;
+      border-color: #86efac !important;
+      color: #15803d !important;
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
@@ -609,7 +635,10 @@
       <div class="form-grid-2">
         <div class="field">
           <label for="prezzo_stimato">Prezzo Stimato</label>
-          <input type="number" id="prezzo_stimato" min="0" step="0.01" value="0" />
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" />
+          </div>
           <div class="inline-btn-row">
             <button type="button" id="btnApplicaStimato">APPLICA STIMATO</button>
             <span class="small-note" id="dettaglioStimato"></span>
@@ -618,7 +647,10 @@
 
         <div class="field">
           <label for="prezzo_equilibrato">Prezzo Equilibrato (ESEGUITI simili)</label>
-          <input type="number" id="prezzo_equilibrato" min="0" step="0.01" value="0" />
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_equilibrato" class="euro-input" min="0" step="0.01" value="0" />
+          </div>
           <div class="inline-btn-row">
             <button type="button" id="btnApplicaEquilibrato">APPLICA EQUILIBRATO</button>
             <span class="small-note" id="dettaglioEquilibrato"></span>
@@ -629,11 +661,17 @@
       <div class="form-grid-2">
         <div class="field">
           <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
-          <input type="number" id="sconto_arrotondamento" step="0.01" value="0" />
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="sconto_arrotondamento" class="euro-input" step="0.01" value="0" />
+          </div>
         </div>
         <div class="field">
           <label for="prezzo_definitivo">Prezzo Definitivo (€ i.e.)</label>
-          <input type="number" id="prezzo_definitivo" step="0.01" value="0" />
+          <div class="euro-input-wrap prezzo-definitivo-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_definitivo" class="euro-input prezzo-definitivo-input" step="0.01" value="0" />
+          </div>
         </div>
       </div>
 
@@ -1635,6 +1673,34 @@ document.addEventListener('DOMContentLoaded', async () => {
       btn.classList.add('active-filter');
       filtroMappa = btn.dataset.mappa;
       renderMapMarkers();
+    });
+  });
+
+  // Rimuove automaticamente lo "0" (o "0:00" / "0.00") precompilato quando l'utente entra o digita in un campo
+  const isZeroPlaceholder = (val) => {
+    const trimmed = String(val ?? '').trim();
+    if (!trimmed) return false;
+    if (/^0(:0{1,2})?$/.test(trimmed)) return true;
+    const num = Number(trimmed.replace(',', '.'));
+    return !Number.isNaN(num) && num === 0;
+  };
+
+  document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
+    if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password') return;
+    el.addEventListener('focus', () => {
+      if (isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
+    });
+    el.addEventListener('pointerdown', () => {
+      if (document.activeElement === el && isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
     });
   });
 });

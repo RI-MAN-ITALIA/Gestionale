@@ -1205,8 +1205,14 @@ function getFormData() {
   const prezzoCarburante = parseFloat(document.getElementById('prezzo_carburante_litro').value) || DEFAULT_PREZZO_CARBURANTE;
   const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
 
+  const generatedId = selectedId || (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  }));
+
   return {
-    id: selectedId || undefined,
+    id: generatedId,
     stato: document.getElementById('stato').value,
     tipologia_intervento: document.getElementById('tipologia_intervento').value,
     categoria_mappa: document.getElementById('categoria_mappa').value,

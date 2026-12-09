@@ -404,7 +404,7 @@
       <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
       <div class="form-grid-3">
         <div class="field">
-          <label for="codice_cliente">Codice Cliente (progressivo automatico, modificabile)</label>
+          <label for="codice_cliente">Codice Cliente</label>
           <input type="text" id="codice_cliente" placeholder="PRV-001" />
         </div>
         <div class="field">
@@ -432,7 +432,7 @@
       <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
       <div class="form-grid-4">
         <div class="field">
-          <label for="comune">Comune (autocompilante)</label>
+          <label for="comune">Comune</label>
           <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
           <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
         </div>
@@ -467,11 +467,11 @@
           <input type="number" id="kw_totali" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="kw_pannello">kW/Pannello (kW / Moduli)</label>
+          <label for="kw_pannello">kW/Modulo</label>
           <input type="text" id="kw_pannello" readonly value="0.000" />
         </div>
         <div class="field">
-          <label for="mq_totali">Mq Totali (Moduli × 2,4)</label>
+          <label for="mq_totali">Mq Totali (2,4mq/Modulo)</label>
           <input type="text" id="mq_totali" readonly value="0.00" />
         </div>
       </div>
@@ -501,13 +501,13 @@
           <input type="text" id="criticita" placeholder="Ostacoli, pendenze, permessi..." />
         </div>
         <div class="field">
-          <label for="note_tecniche">Note (Tecniche)</label>
+          <label for="note_tecniche">Note</label>
           <input type="text" id="note_tecniche" placeholder="Dettagli tecnici aggiuntivi..." />
         </div>
       </div>
 
       <hr class="section-divider" />
-      <h2 class="section-title">Costi Trasferta A/R (Sede: Druento)</h2>
+      <h2 class="section-title">Costi Spostamento</h2>
 
       <div class="form-grid-4">
         <div class="field">
@@ -515,7 +515,7 @@
           <input type="number" id="tempo_tragitto_ore" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="costo_tempo_tragitto">Costo tempo tragitto (€ 30/h)</label>
+          <label for="costo_tempo_tragitto">Costo tempo (€30/h)</label>
           <input type="number" id="costo_tempo_tragitto" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
@@ -523,22 +523,22 @@
           <input type="number" id="km_tragitto" min="0" step="0.1" value="0" />
         </div>
         <div class="field">
-          <label for="costo_km_usura">Costo km/usura (€ 0,25/km)</label>
+          <label for="costo_km_usura">Costo km (€0,25/km)</label>
           <input type="number" id="costo_km_usura" min="0" step="0.01" value="0" />
         </div>
       </div>
 
       <div class="form-grid-3">
         <div class="field">
-          <label for="prezzo_diesel_litro">Prezzo Diesel (€/L — consumo 15 km/L)</label>
-          <input type="number" id="prezzo_diesel_litro" min="0" step="0.001" value="1.750" />
+          <label for="prezzo_diesel_litro">Prezzo Carburante (€/L)</label>
+          <input type="number" id="prezzo_diesel_litro" min="0" step="0.001" value="2.20" />
         </div>
         <div class="field">
-          <label for="costo_carburante">Carburante A/R (€)</label>
+          <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
           <input type="number" id="costo_carburante" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="pedaggi">Pedaggi A/R (€ — stima autostrada, modificabile)</label>
+          <label for="pedaggi">Pedaggi A/R</label>
           <input type="number" id="pedaggi" min="0" step="0.01" value="0" />
         </div>
       </div>
@@ -548,16 +548,16 @@
 
       <div class="form-grid-2">
         <div class="field">
-          <label for="prezzo_ipotetico">Prezzo Ipotetico (€)</label>
+          <label for="prezzo_ipotetico">Prezzo Stimato</label>
           <input type="number" id="prezzo_ipotetico" min="0" step="0.01" value="0" />
           <div class="inline-btn-row">
-            <button type="button" id="btnApplicaIpotetico">APPLICA IPOTETICO</button>
+            <button type="button" id="btnApplicaIpotetico">APPLICA STIMATO</button>
             <span class="small-note" id="dettaglioIpotetico"></span>
           </div>
         </div>
 
         <div class="field">
-          <label for="prezzo_equilibrato">Prezzo Equilibrato (€ — da ESEGUITI simili)</label>
+          <label for="prezzo_equilibrato">Prezzo Equilibrato (ESEGUITI simili)</label>
           <input type="number" id="prezzo_equilibrato" min="0" step="0.01" value="0" />
           <div class="inline-btn-row">
             <button type="button" id="btnApplicaEquilibrato">APPLICA EQUILIBRATO</button>
@@ -568,11 +568,11 @@
 
       <div class="form-grid-2">
         <div class="field">
-          <label for="sconto_arrotondamento">Sconto / Arrotondamento (€ sommato al definitivo)</label>
+          <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
           <input type="number" id="sconto_arrotondamento" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="prezzo_definitivo">Prezzo Definitivo (€ — modificabile manualmente)</label>
+          <label for="prezzo_definitivo">Prezzo Definitivo (€ i.e.)</label>
           <input type="number" id="prezzo_definitivo" step="0.01" value="0" />
         </div>
       </div>
@@ -647,7 +647,7 @@
   <!-- PAGINA 2: MAPPA DEDICATA -->
   <div id="pageMappa" style="display:none;">
     <div class="panel">
-      <h2 class="section-title">Mappa Interventi — Confermati Anno in Corso (Sede: Druento)</h2>
+      <h2 class="section-title">Mappa Interventi — Confermati Anno in Corso</h2>
       <div id="map"></div>
     </div>
   </div>

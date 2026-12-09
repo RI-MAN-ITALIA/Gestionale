@@ -180,6 +180,13 @@
       color: var(--text);
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
+    .costo-voce-input { color: var(--danger); font-weight: 700; }
+    .totale-costi-input {
+      background: #fef2f2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+      font-weight: 700;
+    }
     textarea { min-height: 76px; resize: vertical; }
 
     .checkbox-row { display: flex; flex-wrap: wrap; gap: 20px; align-items: center; margin-bottom: 12px; }
@@ -259,11 +266,11 @@
     <h2 class="section-title">Connessione Supabase</h2>
     <div class="form-grid-2">
       <div class="field">
-        <label>Supabase Project URL</label>
+        <label for="sbUrl">Supabase Project URL</label>
         <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
       </div>
       <div class="field">
-        <label>Supabase Anon / Publishable Key</label>
+        <label for="sbKey">Supabase Anon / Publishable Key</label>
         <input type="text" id="sbKey" placeholder="eyJ..." />
       </div>
     </div>
@@ -467,8 +474,8 @@
           <input type="number" id="kw_totali" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
-          <label for="kw_pannello">kW/Modulo</label>
-          <input type="text" id="kw_pannello" readonly value="0.000" />
+          <label for="kw_modulo">kW/Modulo</label>
+          <input type="text" id="kw_modulo" readonly value="0.000" />
         </div>
         <div class="field">
           <label for="mq_totali">Mq Totali (2,4mq/Modulo)</label>
@@ -516,7 +523,7 @@
         </div>
         <div class="field">
           <label for="costo_tempo_tragitto">Costo tempo (€30/h)</label>
-          <input type="number" id="costo_tempo_tragitto" min="0" step="0.01" value="0" />
+          <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
           <label for="km_tragitto">Km tragitto A/R</label>
@@ -524,22 +531,26 @@
         </div>
         <div class="field">
           <label for="costo_km_usura">Costo km (€0,25/km)</label>
-          <input type="number" id="costo_km_usura" min="0" step="0.01" value="0" />
+          <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0" />
         </div>
       </div>
 
-      <div class="form-grid-3">
+      <div class="form-grid-4">
         <div class="field">
-          <label for="prezzo_diesel_litro">Prezzo Carburante (€/L)</label>
-          <input type="number" id="prezzo_diesel_litro" min="0" step="0.001" value="2.20" />
+          <label for="prezzo_carburante_litro">Prezzo Carburante (€/L)</label>
+          <input type="number" id="prezzo_carburante_litro" min="0" step="0.001" value="2.20" />
         </div>
         <div class="field">
           <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
-          <input type="number" id="costo_carburante" min="0" step="0.01" value="0" />
+          <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0" />
         </div>
         <div class="field">
           <label for="pedaggi">Pedaggi A/R</label>
-          <input type="number" id="pedaggi" min="0" step="0.01" value="0" />
+          <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="totale_costi_spostamento">Totale Costi Spostamento</label>
+          <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
         </div>
       </div>
 
@@ -548,11 +559,11 @@
 
       <div class="form-grid-2">
         <div class="field">
-          <label for="prezzo_ipotetico">Prezzo Stimato</label>
-          <input type="number" id="prezzo_ipotetico" min="0" step="0.01" value="0" />
+          <label for="prezzo_stimato">Prezzo Stimato</label>
+          <input type="number" id="prezzo_stimato" min="0" step="0.01" value="0" />
           <div class="inline-btn-row">
-            <button type="button" id="btnApplicaIpotetico">APPLICA STIMATO</button>
-            <span class="small-note" id="dettaglioIpotetico"></span>
+            <button type="button" id="btnApplicaStimato">APPLICA STIMATO</button>
+            <span class="small-note" id="dettaglioStimato"></span>
           </div>
         </div>
 
@@ -655,6 +666,7 @@
 
 <script>
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
+const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const PREFIX_MAP = {
   'INDUSTRIALI': 'IND',
   'PRIVATI-CONDOMINI': 'PRV',
@@ -823,38 +835,58 @@ function generaCodiceProgressivo(tipologia) {
 function ricalcolaTecnica() {
   const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
-  const kwPannello = moduli > 0 ? (kw / moduli) : 0;
+  const kwModulo = moduli > 0 ? (kw / moduli) : 0;
   const mqTotali = moduli * 2.4;
 
-  document.getElementById('kw_pannello').value = kwPannello.toFixed(3);
+  document.getElementById('kw_modulo').value = kwModulo.toFixed(3);
   document.getElementById('mq_totali').value = mqTotali.toFixed(2);
   calcolaPrezziSuggeriti();
+}
+
+function aggiornaEtichettaCarburante(prezzoLitro) {
+  const lbl = document.querySelector('label[for="costo_carburante"]');
+  if (lbl) {
+    lbl.textContent = `Costo Carburante (15km/l * €${prezzoLitro.toFixed(2).replace('.', ',')}/l)`;
+  }
+}
+
+function aggiornaTotaleCostiSpostamento() {
+  const costoTempo = parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0;
+  const costoKm = parseFloat(document.getElementById('costo_km_usura').value) || 0;
+  const costoCarburante = parseFloat(document.getElementById('costo_carburante').value) || 0;
+  const pedaggi = parseFloat(document.getElementById('pedaggi').value) || 0;
+  const totale = costoTempo + costoKm + costoCarburante + pedaggi;
+  document.getElementById('totale_costi_spostamento').value = totale.toFixed(2);
 }
 
 function ricalcolaCostiDaTragitto(tempoOre, kmAr, highwayKmAr = null) {
   const t = Math.max(0, Number(tempoOre) || 0);
   const km = Math.max(0, Number(kmAr) || 0);
-  const dieselLitro = Math.max(0, parseFloat(document.getElementById('prezzo_diesel_litro').value) || 0);
+  const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
 
+  aggiornaEtichettaCarburante(carburanteLitro);
   document.getElementById('tempo_tragitto_ore').value = t.toFixed(2);
   document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
   document.getElementById('km_tragitto').value = km.toFixed(1);
   document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
-  document.getElementById('costo_carburante').value = ((km / 15) * dieselLitro).toFixed(2);
+  document.getElementById('costo_carburante').value = ((km / 15) * carburanteLitro).toFixed(2);
 
   if (highwayKmAr !== null) {
     document.getElementById('pedaggi').value = (Math.max(0, highwayKmAr) * 0.08).toFixed(2);
   }
+  aggiornaTotaleCostiSpostamento();
 }
 
 function aggiornaDaModificaManualeCosti() {
   const t = Math.max(0, parseFloat(document.getElementById('tempo_tragitto_ore').value) || 0);
   const km = Math.max(0, parseFloat(document.getElementById('km_tragitto').value) || 0);
-  const diesel = Math.max(0, parseFloat(document.getElementById('prezzo_diesel_litro').value) || 0);
+  const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
 
+  aggiornaEtichettaCarburante(carburanteLitro);
   document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
   document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
-  document.getElementById('costo_carburante').value = ((km / 15) * diesel).toFixed(2);
+  document.getElementById('costo_carburante').value = ((km / 15) * carburanteLitro).toFixed(2);
+  aggiornaTotaleCostiSpostamento();
 }
 
 async function geocodeAndRoute(forceFromAddress = true) {
@@ -932,21 +964,25 @@ function calcolaPrezziSuggeriti() {
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
   const mq = moduli * 2.4;
 
-  const quotaOre = ((moduli / 60) + 1) * 30;
-  const quotaMq = mq * 2;
-  const quotaKw = kw * 3;
-  const ipotetico = (quotaOre + quotaMq + quotaKw) / 3;
+  // Formula corretta:
+  // - Prezzo all'ora: 1 minuto a pannello -> (moduli / 60) ore * 180 €/h = moduli * 3 €
+  // - Prezzo al kW: 10 € * kW + 100 € fisso
+  // - Prezzo al mq: 2 € * mq + 100 € fisso
+  const quotaOre = (moduli / 60) * 180;
+  const quotaKw = (kw * 10) + 100;
+  const quotaMq = (mq * 2) + 100;
+  const stimato = (quotaOre + quotaKw + quotaMq) / 3;
 
-  document.getElementById('prezzo_ipotetico').value = ipotetico.toFixed(2);
-  document.getElementById('dettaglioIpotetico').textContent =
-    `Media: Tempo €${quotaOre.toFixed(2)} | Mq €${quotaMq.toFixed(2)} | kW €${quotaKw.toFixed(2)}`;
+  document.getElementById('prezzo_stimato').value = stimato.toFixed(2);
+  document.getElementById('dettaglioStimato').textContent =
+    `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
   const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
   const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
 
   if (eseguiti.length === 0) {
-    document.getElementById('prezzo_equilibrato').value = ipotetico.toFixed(2);
-    document.getElementById('dettaglioEquilibrato').textContent = 'Nessun ESEGUITO storico: allineato a Ipotetico';
+    document.getElementById('prezzo_equilibrato').value = stimato.toFixed(2);
+    document.getElementById('dettaglioEquilibrato').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
     return;
   }
 
@@ -1005,6 +1041,8 @@ function getFormData() {
   const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
   const lat = (parts.length === 2 && !Number.isNaN(parts[0])) ? parts[0] : null;
   const lon = (parts.length === 2 && !Number.isNaN(parts[1])) ? parts[1] : null;
+  const prezzoCarburante = parseFloat(document.getElementById('prezzo_carburante_litro').value) || DEFAULT_PREZZO_CARBURANTE;
+  const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
 
   return {
     id: selectedId || undefined,
@@ -1034,10 +1072,10 @@ function getFormData() {
     costo_tempo_tragitto: parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0,
     km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
     costo_km_usura: parseFloat(document.getElementById('costo_km_usura').value) || 0,
-    prezzo_diesel_litro: parseFloat(document.getElementById('prezzo_diesel_litro').value) || 1.75,
+    prezzo_diesel_litro: prezzoCarburante,
     costo_carburante: parseFloat(document.getElementById('costo_carburante').value) || 0,
     pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
-    prezzo_ipotetico: parseFloat(document.getElementById('prezzo_ipotetico').value) || 0,
+    prezzo_ipotetico: prezzoStimato,
     prezzo_equilibrato: parseFloat(document.getElementById('prezzo_equilibrato').value) || 0,
     sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
     prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
@@ -1083,15 +1121,18 @@ function fillForm(item) {
   document.getElementById('criticita').value = item?.criticita || '';
   document.getElementById('note_tecniche').value = item?.note_tecniche || '';
 
+  const prezzoCarburanteVal = item?.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE;
   document.getElementById('tempo_tragitto_ore').value = item?.tempo_tragitto_ore ?? 0;
   document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
   document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
   document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
-  document.getElementById('prezzo_diesel_litro').value = item?.prezzo_diesel_litro ?? 1.75;
+  document.getElementById('prezzo_carburante_litro').value = prezzoCarburanteVal;
+  aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = item?.costo_carburante ?? 0;
   document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
+  aggiornaTotaleCostiSpostamento();
 
-  document.getElementById('prezzo_ipotetico').value = item?.prezzo_ipotetico ?? 0;
+  document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
   document.getElementById('prezzo_equilibrato').value = item?.prezzo_equilibrato ?? 0;
   document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
   const defVal = item?.prezzo_definitivo ?? 0;
@@ -1359,15 +1400,19 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);
   document.getElementById('kw_totali').addEventListener('input', ricalcolaTecnica);
 
-  ['tempo_tragitto_ore', 'km_tragitto', 'prezzo_diesel_litro'].forEach(id => {
+  ['tempo_tragitto_ore', 'km_tragitto', 'prezzo_carburante_litro'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
       aggiornaDaModificaManualeCosti();
       calcolaPrezziSuggeriti();
     });
   });
 
-  document.getElementById('btnApplicaIpotetico').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_ipotetico').value) || 0;
+  ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
+    document.getElementById(id).addEventListener('input', aggiornaTotaleCostiSpostamento);
+  });
+
+  document.getElementById('btnApplicaStimato').addEventListener('click', () => {
+    const val = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
     document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
     aggiornaPrezzoDefinitivoDaSconto();
   });

@@ -180,12 +180,33 @@
       color: var(--text);
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
-    .costo-voce-input { color: var(--danger); font-weight: 700; }
+    .costo-euro-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .costo-euro-prefix {
+      position: absolute;
+      left: 10px;
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    .costo-voce-input {
+      color: var(--danger) !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    .totale-costi-wrap .costo-euro-prefix {
+      color: #b91c1c;
+    }
     .totale-costi-input {
       background: #fef2f2 !important;
       border-color: #fca5a5 !important;
       color: #b91c1c !important;
-      font-weight: 700;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
     }
     textarea { min-height: 76px; resize: vertical; }
 
@@ -518,12 +539,15 @@
 
       <div class="form-grid-4">
         <div class="field">
-          <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore)</label>
-          <input type="number" id="tempo_tragitto_ore" min="0" step="0.01" value="0" />
+          <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore:min)</label>
+          <input type="text" id="tempo_tragitto_ore" inputmode="numeric" placeholder="0:00" value="0:00" />
         </div>
         <div class="field">
           <label for="costo_tempo_tragitto">Costo tempo (€30/h)</label>
-          <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0" />
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
         </div>
         <div class="field">
           <label for="km_tragitto">Km tragitto A/R</label>
@@ -531,7 +555,10 @@
         </div>
         <div class="field">
           <label for="costo_km_usura">Costo km (€0,25/km)</label>
-          <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0" />
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
         </div>
       </div>
 
@@ -542,15 +569,24 @@
         </div>
         <div class="field">
           <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
-          <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0" />
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
         </div>
         <div class="field">
           <label for="pedaggi">Pedaggi A/R</label>
-          <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0" />
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
         </div>
         <div class="field">
           <label for="totale_costi_spostamento">Totale Costi Spostamento</label>
-          <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
+          <div class="costo-euro-wrap totale-costi-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
+          </div>
         </div>
       </div>
 
@@ -859,13 +895,34 @@ function aggiornaTotaleCostiSpostamento() {
   document.getElementById('totale_costi_spostamento').value = totale.toFixed(2);
 }
 
+function oreDecimaliAFormatoOrario(oreDecimali) {
+  const totMinuti = Math.max(0, Math.round((Number(oreDecimali) || 0) * 60));
+  const ore = Math.floor(totMinuti / 60);
+  const minuti = totMinuti % 60;
+  return `${ore}:${String(minuti).padStart(2, '0')}`;
+}
+
+function formatoOrarioAOreDecimali(valoreOrario) {
+  const raw = String(valoreOrario || '').trim();
+  if (!raw) return 0;
+  if (raw.includes(':')) {
+    const [hStr, mStr = '0'] = raw.split(':');
+    const h = Math.max(0, parseInt(hStr, 10) || 0);
+    const m = Math.max(0, parseInt(mStr, 10) || 0);
+    return h + (m / 60);
+  }
+  const normalized = raw.replace(',', '.');
+  const num = parseFloat(normalized);
+  return Number.isNaN(num) ? 0 : Math.max(0, num);
+}
+
 function ricalcolaCostiDaTragitto(tempoOre, kmAr, highwayKmAr = null) {
   const t = Math.max(0, Number(tempoOre) || 0);
   const km = Math.max(0, Number(kmAr) || 0);
   const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
 
   aggiornaEtichettaCarburante(carburanteLitro);
-  document.getElementById('tempo_tragitto_ore').value = t.toFixed(2);
+  document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(t);
   document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
   document.getElementById('km_tragitto').value = km.toFixed(1);
   document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
@@ -877,8 +934,12 @@ function ricalcolaCostiDaTragitto(tempoOre, kmAr, highwayKmAr = null) {
   aggiornaTotaleCostiSpostamento();
 }
 
-function aggiornaDaModificaManualeCosti() {
-  const t = Math.max(0, parseFloat(document.getElementById('tempo_tragitto_ore').value) || 0);
+function aggiornaDaModificaManualeCosti(formattaTempo = false) {
+  const tempoInput = document.getElementById('tempo_tragitto_ore');
+  const t = formatoOrarioAOreDecimali(tempoInput.value);
+  if (formattaTempo) {
+    tempoInput.value = oreDecimaliAFormatoOrario(t);
+  }
   const km = Math.max(0, parseFloat(document.getElementById('km_tragitto').value) || 0);
   const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
 
@@ -1068,7 +1129,7 @@ function getFormData() {
     modalita_accesso: document.getElementById('modalita_accesso').value,
     criticita: document.getElementById('criticita').value.trim(),
     note_tecniche: document.getElementById('note_tecniche').value.trim(),
-    tempo_tragitto_ore: parseFloat(document.getElementById('tempo_tragitto_ore').value) || 0,
+    tempo_tragitto_ore: formatoOrarioAOreDecimali(document.getElementById('tempo_tragitto_ore').value),
     costo_tempo_tragitto: parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0,
     km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
     costo_km_usura: parseFloat(document.getElementById('costo_km_usura').value) || 0,
@@ -1122,7 +1183,7 @@ function fillForm(item) {
   document.getElementById('note_tecniche').value = item?.note_tecniche || '';
 
   const prezzoCarburanteVal = item?.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE;
-  document.getElementById('tempo_tragitto_ore').value = item?.tempo_tragitto_ore ?? 0;
+  document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(item?.tempo_tragitto_ore ?? 0);
   document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
   document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
   document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
@@ -1400,9 +1461,18 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);
   document.getElementById('kw_totali').addEventListener('input', ricalcolaTecnica);
 
-  ['tempo_tragitto_ore', 'km_tragitto', 'prezzo_carburante_litro'].forEach(id => {
+  document.getElementById('tempo_tragitto_ore').addEventListener('input', () => {
+    aggiornaDaModificaManualeCosti(false);
+    calcolaPrezziSuggeriti();
+  });
+  document.getElementById('tempo_tragitto_ore').addEventListener('change', () => {
+    aggiornaDaModificaManualeCosti(true);
+    calcolaPrezziSuggeriti();
+  });
+
+  ['km_tragitto', 'prezzo_carburante_litro'].forEach(id => {
     document.getElementById(id).addEventListener('input', () => {
-      aggiornaDaModificaManualeCosti();
+      aggiornaDaModificaManualeCosti(false);
       calcolaPrezziSuggeriti();
     });
   });

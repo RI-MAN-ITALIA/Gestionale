@@ -280,7 +280,7 @@
     }
     .storico-add-grid {
       display: grid;
-      grid-template-columns: 155px 140px 1fr;
+      grid-template-columns: 1fr 1fr;
       gap: 10px;
       align-items: end;
       margin-bottom: 10px;
@@ -712,10 +712,6 @@
             <label for="storicoPrezzo">Prezzo Applicato (€)</label>
             <input type="number" id="storicoPrezzo" step="0.01" min="0" placeholder="0.00" />
           </div>
-          <div class="field">
-            <label for="storicoDettaglio">Dettaglio / Nota intervento</label>
-            <input type="text" id="storicoDettaglio" placeholder="Es. Pulizia annuale impianto" />
-          </div>
         </div>
 
         <div class="storico-tempi-grid">
@@ -739,7 +735,6 @@
             <tr>
               <th>Data Esecuzione</th>
               <th>Prezzo Applicato</th>
-              <th>Dettaglio</th>
               <th>Tempo Impiegato</th>
               <th>Azione</th>
             </tr>
@@ -1176,7 +1171,7 @@ function renderStorico() {
   const tbody = document.getElementById('storicoBody');
   tbody.innerHTML = '';
   if (!storicoCorrente.length) {
-    tbody.innerHTML = '<tr><td colspan="5" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="4" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
     return;
   }
   storicoCorrente.forEach((row, idx) => {
@@ -1184,7 +1179,6 @@ function renderStorico() {
     tr.innerHTML = `
       <td>${row.data || ''}</td>
       <td>€ ${(Number(row.prezzo) || 0).toFixed(2)}</td>
-      <td>${row.dettaglio || ''}</td>
       <td>${formattaRiepilogoTempiStorico(row)}</td>
       <td><button type="button" data-idx="${idx}" class="btn-del-storico">Rimuovi</button></td>
     `;
@@ -1321,26 +1315,81 @@ function fillForm(item) {
   ricalcolaTecnica();
 }
 
-async function salvaScheda() {
-  if (!supabaseClient || !currentUser) return;
-  const payload = getFormData();
-  if (!payload.codice_cliente) {
-    payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
-  }
+let isSavingScheda = false;
 
-  const query = payload.id
-    ? supabaseClient.from('interventi').update(payload).eq('id', payload.id).select().single()
-    : supabaseClient.from('interventi').insert([payload]).select().single();
-  const { data, error } = await query;
-  if (error) {
-    alert('Errore salvataggio Supabase: ' + error.message);
-    return;
+function codiceClienteEsiste(codice, excludeId = null) {
+  const target = String(codice || '').trim().toUpperCase();
+  if (!target) return false;
+  return interventi.some(item =>
+    item.id !== excludeId && String(item.codice_cliente || '').trim().toUpperCase() === target
+  );
+}
+
+async function salvaScheda() {
+  if (!supabaseClient || !currentUser || isSavingScheda) return;
+  const btnSalva = document.getElementById('btnSalvaScheda');
+  isSavingScheda = true;
+  if (btnSalva) btnSalva.disabled = true;
+
+  try {
+    const payload = getFormData();
+    const isUpdate = !!selectedId;
+
+    if (!payload.codice_cliente) {
+      payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
+    } else if (!isUpdate && codiceClienteEsiste(payload.codice_cliente)) {
+      const suggerito = generaCodiceProgressivo(payload.tipologia_intervento);
+      const usaSuggerito = confirm(
+        `Il codice "${payload.codice_cliente}" è già presente in elenco. Vuoi salvarla con il codice progressivo "${suggerito}"?`
+      );
+      if (usaSuggerito) {
+        payload.codice_cliente = suggerito;
+      }
+    }
+
+    if (isUpdate) {
+      const { data, error } = await supabaseClient
+        .from('interventi')
+        .update(payload)
+        .eq('id', payload.id)
+        .select();
+
+      if (error) {
+        alert('Errore aggiornamento Supabase: ' + error.message);
+        return;
+      }
+
+      const updatedRow = Array.isArray(data) ? data[0] : data;
+      if (!updatedRow) {
+        alert(
+          'Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l\'aggiornamento.'
+        );
+        return;
+      }
+      selectedId = updatedRow.id || payload.id;
+    } else {
+      const { data, error } = await supabaseClient
+        .from('interventi')
+        .insert([payload])
+        .select();
+
+      if (error) {
+        alert('Errore inserimento Supabase: ' + error.message);
+        return;
+      }
+
+      const insertedRow = Array.isArray(data) ? data[0] : data;
+      selectedId = insertedRow?.id || payload.id;
+    }
+
+    await fetchInterventi();
+    const saved = interventi.find(x => x.id === selectedId);
+    if (saved) fillForm(saved);
+    alert('Scheda salvata.');
+  } finally {
+    isSavingScheda = false;
+    if (btnSalva) btnSalva.disabled = false;
   }
-  selectedId = data.id;
-  await fetchInterventi();
-  const saved = interventi.find(x => x.id === selectedId);
-  if (saved) fillForm(saved);
-  alert('Scheda salvata.');
 }
 
 async function eliminaScheda() {
@@ -1614,7 +1663,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
     const dataVal = document.getElementById('storicoData').value;
     const prezzoVal = parseFloat(document.getElementById('storicoPrezzo').value) || 0;
-    const dettaglioVal = document.getElementById('storicoDettaglio').value.trim();
     const allOre = formatoOrarioAOreDecimali(document.getElementById('storicoAllestimento').value);
     const lavOre = formatoOrarioAOreDecimali(document.getElementById('storicoLavaggio').value);
     const totOre = allOre + lavOre;
@@ -1626,14 +1674,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     storicoCorrente.unshift({
       data: dataVal,
       prezzo: prezzoVal,
-      dettaglio: dettaglioVal,
       tempo_allestimento_ore: allOre,
       tempo_lavaggio_ore: lavOre,
       tempo_totale_ore: totOre
     });
     document.getElementById('storicoData').value = '';
     document.getElementById('storicoPrezzo').value = '';
-    document.getElementById('storicoDettaglio').value = '';
     document.getElementById('storicoAllestimento').value = '0:00';
     document.getElementById('storicoLavaggio').value = '0:00';
     document.getElementById('storicoTotaleTempo').value = '0:00';

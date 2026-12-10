@@ -65,10 +65,21 @@
       border: 1px solid var(--border);
       background: #fff;
       color: var(--text);
-      padding: 7px 12px;
+      height: 36px;
+      padding: 0 12px;
       border-radius: 6px;
-      font-size: 0.86rem;
+      font-size: 0.85rem;
       font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+    }
+    table button {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.78rem;
     }
     button:hover { filter: brightness(0.97); }
     button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -126,14 +137,26 @@
     .filter-bar { display: flex; flex-direction: column; gap: 10px; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 145px; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
+    .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
 
-    /* Colorazione pulsanti e selettore Stato */
+    /* Colorazione pulsanti, selettore e badge Stato */
     .stato-btn[data-stato="TUTTI"] { background: #e2e8f0; border-color: #94a3b8; color: #0f172a; }
-    .stato-btn[data-stato="ESEGUITI"], select.stato-ESEGUITI { background: #22c55e; border-color: #15803d; color: #ffffff; }
-    .stato-btn[data-stato="CONFERMATI ANNO IN CORSO"], select.stato-CONFERMATI\ ANNO\ IN\ CORSO { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
-    .stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"], select.stato-CONFERMATI\ ANNO\ SUCCESSIVO { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
-    .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select.stato-PREVENTIVI\ IN\ ATTESA { background: #facc15; border-color: #ca8a04; color: #1e293b; }
-    .stato-btn[data-stato="RIFIUTATI"], select.stato-RIFIUTATI { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
+    .stato-btn[data-stato="ESEGUITI"], select.stato-ESEGUITI, .stato-pill-ESEGUITI { background: #22c55e; border-color: #15803d; color: #ffffff; }
+    .stato-btn[data-stato="CONFERMATI ANNO IN CORSO"], select.stato-CONFERMATI\ ANNO\ IN\ CORSO, .stato-pill-CONFERMATI\ ANNO\ IN\ CORSO { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
+    .stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"], select.stato-CONFERMATI\ ANNO\ SUCCESSIVO, .stato-pill-CONFERMATI\ ANNO\ SUCCESSIVO { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
+    .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select.stato-PREVENTIVI\ IN\ ATTESA, .stato-pill-PREVENTIVI\ IN\ ATTESA { background: #facc15; border-color: #ca8a04; color: #1e293b; }
+    .stato-btn[data-stato="RIFIUTATI"], select.stato-RIFIUTATI, .stato-pill-RIFIUTATI { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
+    .stato-pill {
+      display: inline-block;
+      padding: 1px 7px;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 700;
+      border: 1px solid transparent;
+      vertical-align: middle;
+    }
 
     /* Layout principale: Elenco a sinistra ampio, Dettaglio scheda a destra */
     .split-layout {
@@ -166,27 +189,22 @@
       font-size: 0.72rem;
       color: var(--accent);
     }
-    .flag-filter-chip {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      padding: 4px 8px;
+    .quick-filter-btn {
+      height: 36px;
+      padding: 0 11px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #fff;
-      font-size: 0.78rem;
+      color: var(--text);
+      font-size: 0.82rem;
       font-weight: 700;
       cursor: pointer;
     }
-    .flag-filter-chip.state-yes {
-      background: #dcfce7;
-      border-color: #86efac;
-      color: #166534;
-    }
-    .flag-filter-chip.state-no {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #991b1b;
+    .quick-filter-btn.is-active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+      outline: 2px solid #2563eb;
     }
     table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th, td { padding: 8px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
@@ -223,23 +241,29 @@
 
     #map { height: 620px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
-    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; }
-    .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; }
-    .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     @media (max-width: 780px) {
       .form-grid-3, .form-grid-4, .form-grid-2 { grid-template-columns: 1fr; }
     }
     .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
-    .field label { font-size: 0.78rem; font-weight: 700; color: #475569; }
+    .field label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     input, select, textarea {
       width: 100%;
-      padding: 8px 10px;
+      padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
-      font-size: 0.9rem;
+      font-size: 0.88rem;
       background: #fff;
       color: var(--text);
+    }
+    input:not([type="checkbox"]):not([type="radio"]), select {
+      height: 36px;
+    }
+    textarea {
+      padding: 8px 10px;
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
     .euro-input-wrap {
@@ -438,47 +462,45 @@
         <option value="PARCHI">PARCHI</option>
         <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
       </select>
-      <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 290px;" />
-      <select id="filtroAdmin" style="max-width: 260px;">
-        <option value="TUTTI">Amministrativo: TUTTI</option>
-        <option value="DA_FATTURARE">DA FATTURARE</option>
-        <option value="DA_PAGARE">DA PAGARE</option>
-        <option value="PAGATO">PAGATO</option>
-        <option value="ORDINE_SI">ORDINE</option>
-        <option value="PIN_SI">PIN</option>
-        <option value="WAPP_SI">WAPP</option>
-      </select>
+      <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 320px;" />
     </div>
 
     <div class="filter-row">
       <span class="filter-label">Stato</span>
-      <button class="stato-btn active-filter" data-stato="TUTTI">TUTTI</button>
-      <button class="stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
-      <button class="stato-btn" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</button>
-      <button class="stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</button>
-      <button class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
-      <button class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
+      <button type="button" class="stato-btn active-filter" data-stato="TUTTI">TUTTI</button>
+      <button type="button" class="stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
+      <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</button>
+      <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</button>
+      <button type="button" class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
+      <button type="button" class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
     </div>
 
     <div class="filter-row">
-      <span class="filter-label">Filtri Riga & Sigle</span>
-      <input type="text" id="filtroPaese" placeholder="Filtra paese..." style="max-width: 165px;" />
-      <select id="filtroUltimoIntervento" style="max-width: 185px;">
-        <option value="TUTTI">Ultimo Intervento: TUTTI</option>
-        <option value="CON_DATA">Con data ultimo</option>
-        <option value="SENZA_DATA">Senza data ultimo</option>
-      </select>
-      <select id="filtroProssimoIntervento" style="max-width: 190px;">
-        <option value="TUTTI">Prossimo Intervento: TUTTI</option>
-        <option value="CON_DATA">Con data prossimo</option>
-        <option value="SENZA_DATA">Senza data prossimo</option>
-      </select>
-      <button type="button" class="flag-filter-chip" data-flag="flag_ordine">ORD: Tutti</button>
-      <button type="button" class="flag-filter-chip" data-flag="flag_pin">PIN: Tutti</button>
-      <button type="button" class="flag-filter-chip" data-flag="flag_wapp">WAPP: Tutti</button>
-      <button type="button" class="flag-filter-chip" data-flag="flag_fatturato">FATT: Tutti</button>
-      <button type="button" class="flag-filter-chip" data-flag="flag_pagato">PAG: Tutti</button>
-      <button type="button" id="btnResetFiltriRiga" class="small-note">Reset filtri riga</button>
+      <span class="filter-label">Ordina & Filtra</span>
+      <div class="filter-group">
+        <span class="filter-sub-label">Ordina:</span>
+        <select id="sortSelect" style="width: 215px;">
+          <option value="">Predefinito</option>
+          <option value="paese">COMUNE</option>
+          <option value="ultimo_data">ULTIMO INTERVENTO</option>
+          <option value="n_moduli">N. MODULI</option>
+          <option value="kw_totali">KW TOTALI</option>
+        </select>
+        <button type="button" id="btnSortDir" title="Inverti direzione ordinamento">▲ Cresc.</button>
+      </div>
+
+      <span class="filter-sep"></span>
+
+      <div class="filter-group">
+        <span class="filter-sub-label">Filtri:</span>
+        <button type="button" class="quick-filter-btn" data-qfilter="ORDINE">ORDINE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="PIN">PIN</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="WAPP">WAPP</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="DA_FATTURARE">DA FATTURARE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="DA_PAGARE">DA PAGARE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="PROSSIMO_INTERVENTO">PROSSIMO INTERVENTO</button>
+        <button type="button" id="btnResetFiltriRiga">Reset</button>
+      </div>
     </div>
   </div>
 
@@ -504,12 +526,12 @@
         <table>
           <thead>
             <tr>
-              <th class="th-sort" data-sort="nome">Nome e Cognome <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th>Nome e Cognome</th>
               <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
               <th class="th-sort" data-sort="ultimo_data">Ultimo Intervento <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
-              <th class="th-sort" data-sort="prossimo_data">Prossimo Intervento <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th>Prossimo Intervento</th>
               <th>Amministrativo</th>
-              <th class="th-sort" data-sort="prezzo_ultimo">Prezzo Ultimo <span class="sort-arrow" id="arrow-prezzo_ultimo"></span></th>
+              <th>Prezzo Ultimo</th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -582,7 +604,7 @@
       </div>
 
       <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
-      <div class="form-grid-4">
+      <div class="form-grid-4" style="margin-bottom: 6px;">
         <div class="field">
           <label for="comune">Comune</label>
           <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
@@ -599,11 +621,11 @@
         <div class="field">
           <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
           <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
-          <div class="inline-btn-row">
-            <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
-            <span class="small-note" id="geoStatus"></span>
-          </div>
         </div>
+      </div>
+      <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
+        <span class="small-note" id="geoStatus"></span>
+        <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
       </div>
 
       <hr class="section-divider" />
@@ -1498,22 +1520,9 @@ async function eliminaScheda() {
   alert('Scheda eliminata.');
 }
 
-let sortField = null;
+let sortField = '';
 let sortDir = 'asc';
-const flagFilterStates = {
-  flag_ordine: 'ALL',
-  flag_pin: 'ALL',
-  flag_wapp: 'ALL',
-  flag_fatturato: 'ALL',
-  flag_pagato: 'ALL'
-};
-const FLAG_LABELS = {
-  flag_ordine: 'ORD',
-  flag_pin: 'PIN',
-  flag_wapp: 'WAPP',
-  flag_fatturato: 'FATT',
-  flag_pagato: 'PAG'
-};
+const activeQuickFilters = new Set();
 
 function getUltimoInterventoInfo(item) {
   const storico = Array.isArray(item?.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
@@ -1541,39 +1550,18 @@ function getUltimoInterventoInfo(item) {
 
 function getSortedAndFilteredClienti() {
   const tipFilter = document.getElementById('filtroTipologia').value;
-  const adminFilter = document.getElementById('filtroAdmin').value;
   const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
-  const paeseFilter = (document.getElementById('filtroPaese')?.value || '').trim().toLowerCase();
-  const ultimoFilter = document.getElementById('filtroUltimoIntervento')?.value || 'TUTTI';
-  const prossimoFilter = document.getElementById('filtroProssimoIntervento')?.value || 'TUTTI';
 
   const filtered = interventi.filter(item => {
     if (tipFilter !== 'TUTTI' && item.tipologia_intervento !== tipFilter) return false;
     if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
 
-    if (adminFilter === 'DA_FATTURARE' && item.flag_fatturato) return false;
-    if (adminFilter === 'DA_PAGARE' && (!item.flag_fatturato || item.flag_pagato)) return false;
-    if (adminFilter === 'PAGATO' && !item.flag_pagato) return false;
-    if (adminFilter === 'ORDINE_SI' && !item.flag_ordine) return false;
-    if (adminFilter === 'PIN_SI' && !item.flag_pin) return false;
-    if (adminFilter === 'WAPP_SI' && !item.flag_wapp) return false;
-
-    if (paeseFilter && !String(item.comune || '').toLowerCase().includes(paeseFilter)) {
-      return false;
-    }
-
-    const ultimoInfo = getUltimoInterventoInfo(item);
-    if (ultimoFilter === 'CON_DATA' && !ultimoInfo.data) return false;
-    if (ultimoFilter === 'SENZA_DATA' && ultimoInfo.data) return false;
-
-    const prossimoData = String(item.prossimo_intervento_richiesto || '').trim();
-    if (prossimoFilter === 'CON_DATA' && !prossimoData) return false;
-    if (prossimoFilter === 'SENZA_DATA' && prossimoData) return false;
-
-    for (const [key, state] of Object.entries(flagFilterStates)) {
-      if (state === 'YES' && !item[key]) return false;
-      if (state === 'NO' && !!item[key]) return false;
-    }
+    if (activeQuickFilters.has('ORDINE') && !item.flag_ordine) return false;
+    if (activeQuickFilters.has('PIN') && !item.flag_pin) return false;
+    if (activeQuickFilters.has('WAPP') && !item.flag_wapp) return false;
+    if (activeQuickFilters.has('DA_FATTURARE') && item.flag_fatturato) return false;
+    if (activeQuickFilters.has('DA_PAGARE') && (!item.flag_fatturato || item.flag_pagato)) return false;
+    if (activeQuickFilters.has('PROSSIMO_INTERVENTO') && !String(item.prossimo_intervento_richiesto || '').trim()) return false;
 
     if (search) {
       const hay = `${item.codice_cliente} ${item.nome} ${item.comune} ${item.indirizzo} ${item.provenienza}`.toLowerCase();
@@ -1589,9 +1577,7 @@ function getSortedAndFilteredClienti() {
     const uB = getUltimoInterventoInfo(b);
     let cmp = 0;
 
-    if (sortField === 'nome') {
-      cmp = String(a.nome || '').localeCompare(String(b.nome || ''), 'it', { sensitivity: 'base' });
-    } else if (sortField === 'paese') {
+    if (sortField === 'paese') {
       const pA = String(a.comune || '').trim();
       const pB = String(b.comune || '').trim();
       if (!pA && !pB) return 0;
@@ -1605,20 +1591,14 @@ function getSortedAndFilteredClienti() {
       if (!dA) return 1;
       if (!dB) return -1;
       cmp = dA.localeCompare(dB);
-    } else if (sortField === 'prossimo_data') {
-      const dA = String(a.prossimo_intervento_richiesto || '').trim();
-      const dB = String(b.prossimo_intervento_richiesto || '').trim();
-      if (!dA && !dB) return 0;
-      if (!dA) return 1;
-      if (!dB) return -1;
-      cmp = dA.localeCompare(dB);
-    } else if (sortField === 'prezzo_ultimo') {
-      const vA = uA.prezzoNum;
-      const vB = uB.prezzoNum;
-      if (vA === null && vB === null) return 0;
-      if (vA === null) return 1;
-      if (vB === null) return -1;
-      cmp = vA - vB;
+    } else if (sortField === 'n_moduli') {
+      const mA = Number(a.n_moduli) || 0;
+      const mB = Number(b.n_moduli) || 0;
+      cmp = mA - mB;
+    } else if (sortField === 'kw_totali') {
+      const kA = Number(a.kw_totali) || 0;
+      const kB = Number(b.kw_totali) || 0;
+      cmp = kA - kB;
     }
 
     return sortDir === 'asc' ? cmp : -cmp;
@@ -1629,6 +1609,14 @@ function aggiornaIndicatoriOrdinamento() {
   document.querySelectorAll('.sort-arrow').forEach(el => {
     el.textContent = '';
   });
+  const sel = document.getElementById('sortSelect');
+  if (sel && sel.value !== sortField) {
+    sel.value = sortField;
+  }
+  const btnDir = document.getElementById('btnSortDir');
+  if (btnDir) {
+    btnDir.textContent = sortDir === 'asc' ? '▲ Cresc.' : '▼ Decr.';
+  }
   if (sortField) {
     const arrow = document.getElementById(`arrow-${sortField}`);
     if (arrow) arrow.textContent = sortDir === 'asc' ? '▲' : '▼';
@@ -1693,8 +1681,9 @@ function renderAll() {
     const ultimoInfo = getUltimoInterventoInfo(item);
     const prossimoData = item.prossimo_intervento_richiesto || '—';
 
+    const statoClass = item.stato ? `stato-pill-${item.stato}` : '';
     tr.innerHTML = `
-      <td><b>${item.nome || '—'}</b><br><span class="small-note">${item.codice_cliente || ''} · ${item.stato || ''}</span></td>
+      <td><b>${item.nome || '—'}</b><br><span class="small-note">${item.codice_cliente || ''}</span> <span class="stato-pill ${statoClass}">${item.stato || ''}</span></td>
       <td>${item.comune || '—'}</td>
       <td>${ultimoInfo.dataLabel}</td>
       <td>${prossimoData}</td>
@@ -1923,11 +1912,17 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('filtroTipologia').addEventListener('change', renderAll);
-  document.getElementById('filtroAdmin').addEventListener('change', renderAll);
   document.getElementById('filtroRicerca').addEventListener('input', renderAll);
-  document.getElementById('filtroPaese').addEventListener('input', renderAll);
-  document.getElementById('filtroUltimoIntervento').addEventListener('change', renderAll);
-  document.getElementById('filtroProssimoIntervento').addEventListener('change', renderAll);
+
+  document.getElementById('sortSelect').addEventListener('change', (e) => {
+    sortField = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('btnSortDir').addEventListener('click', () => {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    renderAll();
+  });
 
   document.querySelectorAll('.th-sort').forEach(th => {
     th.addEventListener('click', () => {
@@ -1942,36 +1937,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  document.querySelectorAll('.flag-filter-chip').forEach(chip => {
-    chip.addEventListener('click', () => {
-      const key = chip.dataset.flag;
-      const cur = flagFilterStates[key];
-      const next = cur === 'ALL' ? 'YES' : (cur === 'YES' ? 'NO' : 'ALL');
-      flagFilterStates[key] = next;
-      chip.classList.remove('state-yes', 'state-no');
-      if (next === 'YES') {
-        chip.classList.add('state-yes');
-        chip.textContent = `${FLAG_LABELS[key]}: ✓`;
-      } else if (next === 'NO') {
-        chip.classList.add('state-no');
-        chip.textContent = `${FLAG_LABELS[key]}: —`;
+  document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.qfilter;
+      if (activeQuickFilters.has(key)) {
+        activeQuickFilters.delete(key);
+        btn.classList.remove('is-active');
       } else {
-        chip.textContent = `${FLAG_LABELS[key]}: Tutti`;
+        activeQuickFilters.add(key);
+        btn.classList.add('is-active');
       }
       renderAll();
     });
   });
 
   document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
-    document.getElementById('filtroPaese').value = '';
-    document.getElementById('filtroUltimoIntervento').value = 'TUTTI';
-    document.getElementById('filtroProssimoIntervento').value = 'TUTTI';
-    Object.keys(flagFilterStates).forEach(k => {
-      flagFilterStates[k] = 'ALL';
-    });
-    document.querySelectorAll('.flag-filter-chip').forEach(chip => {
-      chip.classList.remove('state-yes', 'state-no');
-      chip.textContent = `${FLAG_LABELS[chip.dataset.flag]}: Tutti`;
+    sortField = '';
+    sortDir = 'asc';
+    activeQuickFilters.clear();
+    document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+      btn.classList.remove('is-active');
     });
     renderAll();
   });

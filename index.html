@@ -260,15 +260,45 @@
       border: 1px solid #cbd5e1;
       white-space: nowrap;
     }
+    .cliente-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .map-flag-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+    .map-flag-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      border: 1.5px solid #0f172a;
+      display: inline-block;
+    }
+    .map-flag-dot.dot-sopralluoghi {
+      background: #facc15;
+    }
+    .map-flag-dot.dot-dissuasori {
+      background: #0f172a;
+    }
+    .admin-badge.is-on-cyan {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
     .admin-badge.is-on-green {
       background: #dcfce7;
       border-color: #86efac;
       color: #166534;
     }
-    .admin-badge.is-on-red {
-      background: #fee2e2;
-      border-color: #fca5a5;
-      color: #b91c1c;
+    .admin-badge.is-on-violet {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #6d28d9;
     }
     .admin-badge.is-off {
       background: #f1f5f9;
@@ -566,8 +596,8 @@
             <tr>
               <th>Nome e Cognome</th>
               <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
-              <th class="th-sort" data-sort="ultimo_data">Ultimo Intervento <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
-              <th class="th-sort" data-sort="prossimo_data">Prossimo Intervento <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th class="th-sort" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
+              <th class="th-sort" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
               <th>Amministrativo</th>
               <th>Prezzo Ultimo</th>
             </tr>
@@ -1732,15 +1762,27 @@ function isConfermato(item) {
 
 function renderAdminBadges(item) {
   const voci = [
-    { sigla: 'ORD', active: !!item.flag_ordine, onClass: 'is-on-green', title: 'Ordine' },
-    { sigla: 'PIN', active: !!item.flag_pin, onClass: 'is-on-green', title: 'Pin' },
-    { sigla: 'WAPP', active: !!item.flag_wapp, onClass: 'is-on-green', title: 'Wapp' },
-    { sigla: 'FATT', active: !!item.flag_fatturato, onClass: 'is-on-red', title: 'Da Fatturare' },
-    { sigla: 'PAG', active: !!item.flag_pagato, onClass: 'is-on-red', title: 'Da Pagare' }
+    { sigla: 'ORD', active: !!item.flag_ordine, onClass: 'is-on-cyan', title: 'Ordine' },
+    { sigla: 'PIN', active: !!item.flag_pin, onClass: 'is-on-cyan', title: 'Pin' },
+    { sigla: 'WAPP', active: !!item.flag_wapp, onClass: 'is-on-cyan', title: 'Wapp' },
+    { sigla: 'FATT', active: !!item.flag_fatturato, onClass: 'is-on-green', title: 'Da Fatturare' },
+    { sigla: 'PAG', active: !!item.flag_pagato, onClass: 'is-on-violet', title: 'Da Pagare' }
   ];
   return `<div class="admin-badges">${voci.map(v =>
     `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${v.title}">${v.sigla}</span>`
   ).join('')}</div>`;
+}
+
+function renderMapFlagDots(item) {
+  const dots = [];
+  if (item?.flag_sopralluoghi) {
+    dots.push('<span class="map-flag-dot dot-sopralluoghi" title="Sopralluoghi attivo"></span>');
+  }
+  if (item?.flag_dissuasori) {
+    dots.push('<span class="map-flag-dot dot-dissuasori" title="Dissuasori attivo"></span>');
+  }
+  if (!dots.length) return '';
+  return `<span class="map-flag-dots">${dots.join('')}</span>`;
 }
 
 function renderAll() {
@@ -1758,8 +1800,9 @@ function renderAll() {
     const prossimoData = item.prossimo_intervento_richiesto || '—';
 
     const statoAttr = item.stato ? ` data-stato="${item.stato}"` : '';
+    const dotsHtml = renderMapFlagDots(item);
     tr.innerHTML = `
-      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span><br><span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td><div class="cliente-name-cell"><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span>${dotsHtml}</div><br><span class="small-note">${item.codice_cliente || ''}</span></td>
       <td>${item.comune || '—'}</td>
       <td>${ultimoInfo.dataLabel}</td>
       <td>${prossimoData}</td>

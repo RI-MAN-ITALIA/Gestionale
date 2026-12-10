@@ -524,31 +524,28 @@
   <!-- Barra Filtri Schede Clienti -->
   <div class="panel filter-bar" id="clientiFilterBar">
     <div class="filter-row">
-      <span class="filter-label">Tipologia Intervento</span>
-      <select id="filtroTipologia" style="max-width: 240px;">
-        <option value="TUTTI">TUTTI</option>
-        <option value="INDUSTRIALI">INDUSTRIALI</option>
-        <option value="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</option>
-        <option value="PARCHI">PARCHI</option>
-        <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
-      </select>
-      <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 320px;" />
-    </div>
-
-    <div class="filter-row">
       <span class="filter-label">Stato</span>
-      <button type="button" class="stato-btn active-filter" data-stato="TUTTI">TUTTI</button>
-      <button type="button" class="stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
-      <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</button>
-      <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</button>
-      <button type="button" class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
-      <button type="button" class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
+      <div class="filter-group">
+        <button type="button" class="stato-btn active-filter" data-stato="TUTTI">TUTTI</button>
+        <button type="button" class="stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
+        <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</button>
+        <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</button>
+        <button type="button" class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
+        <button type="button" class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
+      </div>
     </div>
 
     <div class="filter-row">
-      <span class="filter-label">Ordina & Filtra</span>
+      <span class="filter-label">Tipologia Intervento</span>
       <div class="filter-group">
-        <span class="filter-sub-label">Ordina:</span>
+        <select id="filtroTipologia" style="width: 225px;">
+          <option value="TUTTI">TUTTI</option>
+          <option value="INDUSTRIALI">INDUSTRIALI</option>
+          <option value="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</option>
+          <option value="PARCHI">PARCHI</option>
+          <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
+        </select>
+        <span class="filter-sub-label" style="margin-left: 8px;">Ordina:</span>
         <select id="sortSelect" style="width: 225px;">
           <option value="">Predefinito</option>
           <option value="paese">COMUNE</option>
@@ -559,12 +556,13 @@
           <option value="servizio">SERVIZIO</option>
         </select>
         <button type="button" id="btnSortDir" title="Inverti direzione ordinamento">▲ Cresc.</button>
+        <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="width: 290px; margin-left: 8px;" />
       </div>
+    </div>
 
-      <span class="filter-sep"></span>
-
+    <div class="filter-row">
+      <span class="filter-label">Filtri</span>
       <div class="filter-group">
-        <span class="filter-sub-label">Filtri:</span>
         <button type="button" class="quick-filter-btn" data-qfilter="ORDINE">ORDINE</button>
         <button type="button" class="quick-filter-btn" data-qfilter="PIN">PIN</button>
         <button type="button" class="quick-filter-btn" data-qfilter="WAPP">WAPP</button>

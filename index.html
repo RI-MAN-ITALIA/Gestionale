@@ -1651,7 +1651,30 @@ function getSortedAndFilteredClienti() {
     return true;
   });
 
-  if (!sortField) return filtered;
+  function getCognomeSortKey(item) {
+    const raw = String(item?.nome || '').trim();
+    if (!raw) return '';
+    // Se il campo contiene una virgola (es. "Rossi, Mario"), prende la parte prima della virgola;
+    // altrimenti prende l'ultimo token (es. "Mario Rossi" -> "Rossi") come cognome principale.
+    if (raw.includes(',')) {
+      return raw.split(',')[0].trim();
+    }
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    return tokens.length > 1 ? tokens[tokens.length - 1] : tokens[0];
+  }
+
+  if (!sortField) {
+    return [...filtered].sort((a, b) => {
+      const kA = getCognomeSortKey(a);
+      const kB = getCognomeSortKey(b);
+      if (!kA && !kB) return String(a?.nome || '').localeCompare(String(b?.nome || ''), 'it', { sensitivity: 'base' });
+      if (!kA) return 1;
+      if (!kB) return -1;
+      const cmp = kA.localeCompare(kB, 'it', { sensitivity: 'base' });
+      if (cmp !== 0) return cmp;
+      return String(a?.nome || '').localeCompare(String(b?.nome || ''), 'it', { sensitivity: 'base' });
+    });
+  }
 
   return [...filtered].sort((a, b) => {
     const uA = getUltimoInterventoInfo(a);

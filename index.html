@@ -285,6 +285,9 @@
     .map-flag-dot.dot-dissuasori {
       background: #0f172a;
     }
+    .map-flag-dot.dot-lavaggi {
+      background: #38bdf8;
+    }
     .admin-badge.is-on-cyan {
       background: #e0f2fe;
       border-color: #7dd3fc;
@@ -641,9 +644,10 @@
         </div>
       </div>
 
-      <div class="checkbox-row" style="grid-template-columns: repeat(2, max-content); gap: 18px; margin-bottom: 12px;">
+      <div class="checkbox-row" style="grid-template-columns: repeat(3, max-content); gap: 18px; margin-bottom: 12px;">
         <label class="checkbox-item"><input type="checkbox" id="flag_sopralluoghi" /> SOPRALLUOGHI</label>
         <label class="checkbox-item"><input type="checkbox" id="flag_dissuasori" /> DISSUASORI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_lavaggi" /> LAVAGGI</label>
       </div>
 
       <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
@@ -1420,6 +1424,7 @@ function getFormData() {
     flag_pagato: document.getElementById('flag_pagato').checked,
     flag_sopralluoghi: document.getElementById('flag_sopralluoghi').checked,
     flag_dissuasori: document.getElementById('flag_dissuasori').checked,
+    flag_lavaggi: document.getElementById('flag_lavaggi').checked,
     storico_eseguiti: storicoCorrente,
     prossimo_intervento_richiesto: document.getElementById('prossimo_intervento_richiesto').value || null,
     note: document.getElementById('note').value.trim(),
@@ -1483,6 +1488,7 @@ function fillForm(item) {
   document.getElementById('flag_pagato').checked = !!item?.flag_pagato;
   document.getElementById('flag_sopralluoghi').checked = !!item?.flag_sopralluoghi;
   document.getElementById('flag_dissuasori').checked = !!item?.flag_dissuasori;
+  document.getElementById('flag_lavaggi').checked = !!item?.flag_lavaggi;
 
   storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
   renderStorico();
@@ -1708,7 +1714,8 @@ function renderMapMarkers() {
     if (!item.latitudine || !item.longitudine) return false;
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
-    const isConfermatoAnnoInCorso = item.stato === 'CONFERMATI ANNO IN CORSO';
+    const hasLav = !!item.flag_lavaggi;
+    const confermatoInCorso = isConfermato(item);
 
     if (filtroMappa === 'SOPRALLUOGHI') {
       return hasSop;
@@ -1716,8 +1723,12 @@ function renderMapMarkers() {
     if (filtroMappa === 'DISSUASORI') {
       return hasDis;
     }
+    if (filtroMappa === 'LAVAGGI') {
+      return hasLav && confermatoInCorso;
+    }
 
-    const baseVisible = isConfermatoAnnoInCorso || hasSop || hasDis;
+    const visibilePerFlag = hasSop || hasDis || (hasLav && confermatoInCorso);
+    const baseVisible = confermatoInCorso || visibilePerFlag;
     if (!baseVisible) return false;
 
     if (filtroMappa !== 'TUTTI' && item.categoria_mappa !== filtroMappa) return false;
@@ -1725,24 +1736,42 @@ function renderMapMarkers() {
   });
 
   for (const item of mapItems) {
-    let color = STATO_COLORS[item.stato] || '#38bdf8';
-    if (filtroMappa === 'SOPRALLUOGHI' || (!isConfermato(item) && item.flag_sopralluoghi)) {
-      color = '#f97316';
-    }
-    if (filtroMappa === 'DISSUASORI' || (!isConfermato(item) && item.flag_dissuasori)) {
-      color = '#a855f7';
+    const confermatoInCorso = isConfermato(item);
+    const hasSop = !!item.flag_sopralluoghi;
+    const hasDis = !!item.flag_dissuasori;
+    const hasLav = !!item.flag_lavaggi && confermatoInCorso;
+    const haFlagCategoria = hasSop || hasDis || hasLav;
+
+    let fillColor = STATO_COLORS[item.stato] || '#38bdf8';
+    if (filtroMappa === 'SOPRALLUOGHI') {
+      fillColor = '#facc15';
+    } else if (filtroMappa === 'DISSUASORI') {
+      fillColor = '#0f172a';
+    } else if (filtroMappa === 'LAVAGGI') {
+      fillColor = '#38bdf8';
+    } else if (hasSop) {
+      fillColor = '#facc15';
+    } else if (hasDis) {
+      fillColor = '#0f172a';
+    } else if (hasLav) {
+      fillColor = '#38bdf8';
     }
 
+    const borderColor = (confermatoInCorso && (haFlagCategoria || filtroMappa !== 'TUTTI'))
+      ? '#0284c7'
+      : '#0f172a';
+
     const tags = [];
-    if (item.flag_sopralluoghi) tags.push('SOPRALLUOGHI');
-    if (item.flag_dissuasori) tags.push('DISSUASORI');
+    if (hasSop) tags.push('SOPRALLUOGHI');
+    if (hasDis) tags.push('DISSUASORI');
+    if (hasLav) tags.push('LAVAGGI');
     const extraInfo = tags.length ? `<br>Flag Mappa: ${tags.join(', ')}` : '';
 
     const marker = L.circleMarker([item.latitudine, item.longitudine], {
       radius: 9,
-      color: '#0f172a',
-      weight: 2,
-      fillColor: color,
+      color: borderColor,
+      weight: 2.5,
+      fillColor: fillColor,
       fillOpacity: 0.92
     }).addTo(markersLayer);
 
@@ -1780,6 +1809,9 @@ function renderMapFlagDots(item) {
   }
   if (item?.flag_dissuasori) {
     dots.push('<span class="map-flag-dot dot-dissuasori" title="Dissuasori attivo"></span>');
+  }
+  if (item?.flag_lavaggi) {
+    dots.push('<span class="map-flag-dot dot-lavaggi" title="Lavaggi attivo"></span>');
   }
   if (!dots.length) return '';
   return `<span class="map-flag-dots">${dots.join('')}</span>`;

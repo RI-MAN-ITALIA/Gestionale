@@ -334,9 +334,20 @@
     }
     .checkbox-item { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
     .checkbox-item input[type="checkbox"] { width: 17px; height: 17px; flex: 0 0 auto; }
-    .storico-flags-row { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; margin-bottom: 12px; padding: 8px 10px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; }
+    .storico-flags-row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 8px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; overflow-x: auto; }
+    .storico-flags-row .checkbox-item { gap: 4px; font-size: 0.78rem; }
+    .storico-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
+    .prossimo-inline-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
+    .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+    .btn-add-storico-2righe { height: 42px; padding: 0 10px; font-size: 0.76rem; line-height: 1.15; text-align: center; white-space: normal; width: auto; }
     .storico-table { table-layout: fixed; }
-    .storico-table th, .storico-table td { padding: 7px 6px; font-size: 0.8rem; word-wrap: break-word; }
+    .storico-table th, .storico-table td { padding: 7px 5px; font-size: 0.78rem; word-wrap: break-word; }
+    @media (max-width: 780px) {
+      .storico-flags-row { flex-wrap: wrap; }
+      .prossimo-inline-row, .storico-dp-grid, .storico-tempi-row { grid-template-columns: 1fr; }
+    }
 
     .autocomplete-list {
       position: absolute;
@@ -376,31 +387,11 @@
       padding: 14px;
       margin-top: 12px;
     }
-    .storico-add-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      align-items: end;
-      margin-bottom: 10px;
-    }
-    .storico-tempi-grid {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr) auto;
-      gap: 10px;
-      align-items: end;
-      margin-bottom: 12px;
-    }
-    .storico-tempi-grid > button {
-      white-space: nowrap;
-    }
     .storico-totale-tempo {
       background: #eff6ff !important;
       border-color: #93c5fd !important;
       color: #1e3a8a !important;
       font-weight: 700 !important;
-    }
-    @media (max-width: 780px) {
-      .storico-add-grid, .storico-tempi-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -816,42 +807,36 @@
           <label class="checkbox-item"><input type="checkbox" id="flag_pagato" /> Da Pagare</label>
         </div>
 
-        <div class="storico-add-grid">
-          <div class="field">
-            <label for="prossimo_intervento_richiesto">Prossimo Intervento (solo se richiesto dal cliente)</label>
-            <input type="date" id="prossimo_intervento_richiesto" />
-          </div>
+        <div class="prossimo-inline-row">
+          <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
+          <input type="date" id="prossimo_intervento_richiesto" />
+        </div>
+
+        <div class="storico-dp-grid">
           <div class="field">
             <label for="storicoData">Data Intervento</label>
             <input type="date" id="storicoData" />
           </div>
-        </div>
-
-        <div class="storico-add-grid">
           <div class="field">
             <label for="storicoPrezzo">Prezzo (€)</label>
             <input type="number" id="storicoPrezzo" step="0.01" min="0" placeholder="0.00" />
           </div>
-          <div class="field">
-            <label for="storicoAllestimento">Allestimento (ore:min)</label>
-            <input type="text" id="storicoAllestimento" inputmode="numeric" placeholder="0:00" value="0:00" />
-          </div>
         </div>
 
-        <div class="storico-tempi-grid">
+        <div class="storico-tempi-row">
           <div class="field">
-            <label for="storicoLavaggio">Lavaggio (ore:min)</label>
+            <label for="storicoAllestimento">Allestimento</label>
+            <input type="text" id="storicoAllestimento" inputmode="numeric" placeholder="0:00" value="0:00" />
+          </div>
+          <div class="field">
+            <label for="storicoLavaggio">Lavaggio</label>
             <input type="text" id="storicoLavaggio" inputmode="numeric" placeholder="0:00" value="0:00" />
           </div>
           <div class="field">
-            <label for="storicoTotaleTempo">Durata (ore:min)</label>
+            <label for="storicoTotaleTempo">Tempo Totale</label>
             <input type="text" id="storicoTotaleTempo" class="storico-totale-tempo" readonly value="0:00" />
           </div>
-          <div class="field">
-            <label>&nbsp;</label>
-            <span class="small-note">Allestimento + Lavaggio</span>
-          </div>
-          <button type="button" id="btnAggiungiStorico">+ Aggiungi allo storico</button>
+          <button type="button" id="btnAggiungiStorico" class="btn-add-storico-2righe">+ Aggiungi<br>allo storico</button>
         </div>
 
         <table class="storico-table">
@@ -1287,7 +1272,7 @@ function formattaRiepilogoTempiStorico(row) {
   }
   return `
     <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
-    <div class="small-note">Allestimento: ${oreDecimaliAFormatoOrario(allOre)} · Lavaggio: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+    <div class="small-note">Allest.: ${oreDecimaliAFormatoOrario(allOre)} · Lav.: ${oreDecimaliAFormatoOrario(lavOre)}</div>
   `;
 }
 

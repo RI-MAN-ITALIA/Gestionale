@@ -556,7 +556,6 @@
           <option value="servizio">SERVIZIO</option>
         </select>
         <button type="button" id="btnSortDir" title="Inverti direzione ordinamento">▲ Cresc.</button>
-        <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="width: 290px; margin-left: 8px;" />
       </div>
     </div>
 
@@ -592,7 +591,10 @@
   <!-- PAGINA 1: SCHEDE CLIENTI (Elenco a sinistra, Dettaglio a destra) -->
   <div id="pageClienti" class="split-layout">
     <div class="panel list-column">
-      <h2 class="section-title">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <h2 class="section-title" style="margin:0;">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
+        <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 320px; flex: 1 1 220px;" />
+      </div>
       <div style="max-height: 780px; overflow: auto;">
         <table>
           <thead>

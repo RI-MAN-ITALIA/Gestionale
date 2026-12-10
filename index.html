@@ -141,28 +141,22 @@
     .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
     .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
 
-    /* Colorazione pulsanti, selettore e badge Stato */
+    /* Colorazione pulsanti, selettore e testo nome in base allo Stato */
     .stato-btn[data-stato="TUTTI"] { background: #e2e8f0; border-color: #94a3b8; color: #0f172a; }
-    .stato-btn[data-stato="ESEGUITI"], select.stato-ESEGUITI, .stato-pill-ESEGUITI { background: #22c55e; border-color: #15803d; color: #ffffff; }
-    .stato-btn[data-stato="CONFERMATI ANNO IN CORSO"], select.stato-CONFERMATI\ ANNO\ IN\ CORSO, .stato-pill-CONFERMATI\ ANNO\ IN\ CORSO { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
-    .stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"], select.stato-CONFERMATI\ ANNO\ SUCCESSIVO, .stato-pill-CONFERMATI\ ANNO\ SUCCESSIVO { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
-    .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select.stato-PREVENTIVI\ IN\ ATTESA, .stato-pill-PREVENTIVI\ IN\ ATTESA { background: #facc15; border-color: #ca8a04; color: #1e293b; }
-    .stato-btn[data-stato="RIFIUTATI"], select.stato-RIFIUTATI, .stato-pill-RIFIUTATI { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
-    select.stato-ESEGUITI option, select.stato-CONFERMATI\ ANNO\ IN\ CORSO option,
-    select.stato-CONFERMATI\ ANNO\ SUCCESSIVO option, select.stato-PREVENTIVI\ IN\ ATTESA option,
-    select.stato-RIFIUTATI option {
-      background: #ffffff;
+    .stato-btn[data-stato="ESEGUITI"], #stato.stato-ESEGUITI { background-color: #22c55e; border-color: #15803d; color: #ffffff; }
+    .stato-btn[data-stato="CONFERMATI ANNO IN CORSO"], #stato.stato-CONFERMATI\ ANNO\ IN\ CORSO { background-color: #38bdf8; border-color: #0284c7; color: #0f172a; }
+    .stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"], #stato.stato-CONFERMATI\ ANNO\ SUCCESSIVO { background-color: #2563eb; border-color: #1d4ed8; color: #ffffff; }
+    .stato-btn[data-stato="PREVENTIVI IN ATTESA"], #stato.stato-PREVENTIVI\ IN\ ATTESA { background-color: #facc15; border-color: #ca8a04; color: #1e293b; }
+    .stato-btn[data-stato="RIFIUTATI"], #stato.stato-RIFIUTATI { background-color: #ef4444; border-color: #b91c1c; color: #ffffff; }
+    #stato option {
+      background-color: #ffffff;
       color: #0f172a;
     }
-    .stato-pill {
-      display: inline-block;
-      padding: 1px 7px;
-      border-radius: 999px;
-      font-size: 0.7rem;
-      font-weight: 700;
-      border: 1px solid transparent;
-      vertical-align: middle;
-    }
+    .cliente-nome-ESEGUITI { color: #15803d; }
+    .cliente-nome-CONFERMATI\ ANNO\ IN\ CORSO { color: #0284c7; }
+    .cliente-nome-CONFERMATI\ ANNO\ SUCCESSIVO { color: #1d4ed8; }
+    .cliente-nome-PREVENTIVI\ IN\ ATTESA { color: #b45309; }
+    .cliente-nome-RIFIUTATI { color: #b91c1c; }
 
     /* Layout principale: Elenco a sinistra ampio, Dettaglio scheda a destra */
     .split-layout {
@@ -219,25 +213,31 @@
     tr:hover { background: #f8fafc; cursor: pointer; }
 
     .admin-badges {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px;
+      display: inline-flex;
+      flex-wrap: nowrap;
+      gap: 3px;
+      align-items: center;
     }
     .admin-badge {
       display: inline-flex;
       align-items: center;
-      gap: 2px;
-      padding: 2px 6px;
+      justify-content: center;
+      padding: 2px 5px;
       border-radius: 999px;
-      font-size: 0.72rem;
+      font-size: 0.68rem;
       font-weight: 700;
       border: 1px solid #cbd5e1;
       white-space: nowrap;
     }
-    .admin-badge.is-on {
+    .admin-badge.is-on-green {
       background: #dcfce7;
       border-color: #86efac;
       color: #166534;
+    }
+    .admin-badge.is-on-red {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
     }
     .admin-badge.is-off {
       background: #f1f5f9;
@@ -1665,14 +1665,14 @@ function renderMapMarkers() {
 
 function renderAdminBadges(item) {
   const voci = [
-    { sigla: 'ORD', active: !!item.flag_ordine, title: 'Ordine' },
-    { sigla: 'PIN', active: !!item.flag_pin, title: 'Pin' },
-    { sigla: 'WAPP', active: !!item.flag_wapp, title: 'Wapp' },
-    { sigla: 'FATT', active: !!item.flag_fatturato, title: 'Fatturato' },
-    { sigla: 'PAG', active: !!item.flag_pagato, title: 'Pagato' }
+    { sigla: 'ORD', active: !!item.flag_ordine, onClass: 'is-on-green', title: 'Ordine' },
+    { sigla: 'PIN', active: !!item.flag_pin, onClass: 'is-on-green', title: 'Pin' },
+    { sigla: 'WAPP', active: !!item.flag_wapp, onClass: 'is-on-green', title: 'Wapp' },
+    { sigla: 'FATT', active: !!item.flag_fatturato, onClass: 'is-on-red', title: 'Da Fatturare' },
+    { sigla: 'PAG', active: !!item.flag_pagato, onClass: 'is-on-red', title: 'Da Pagare' }
   ];
   return `<div class="admin-badges">${voci.map(v =>
-    `<span class="admin-badge ${v.active ? 'is-on' : 'is-off'}" title="${v.title}">${v.sigla} ${v.active ? '✓' : '—'}</span>`
+    `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${v.title}">${v.sigla}</span>`
   ).join('')}</div>`;
 }
 
@@ -1690,9 +1690,9 @@ function renderAll() {
     const ultimoInfo = getUltimoInterventoInfo(item);
     const prossimoData = item.prossimo_intervento_richiesto || '—';
 
-    const statoClass = item.stato ? `stato-pill-${item.stato}` : '';
+    const nomeColorClass = item.stato ? `cliente-nome-${item.stato}` : '';
     tr.innerHTML = `
-      <td><b>${item.nome || '—'}</b><br><span class="small-note">${item.codice_cliente || ''}</span> <span class="stato-pill ${statoClass}">${item.stato || ''}</span></td>
+      <td><b class="${nomeColorClass}">${item.nome || '—'}</b><br><span class="small-note">${item.codice_cliente || ''}</span></td>
       <td>${item.comune || '—'}</td>
       <td>${ultimoInfo.dataLabel}</td>
       <td>${prossimoData}</td>

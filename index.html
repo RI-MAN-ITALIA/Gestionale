@@ -607,10 +607,13 @@
             <option value="INDUSTRIALI">INDUSTRIALI</option>
             <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
             <option value="PARCHI">PARCHI</option>
-            <option value="SOPRALLUOGHI">SOPRALLUOGHI</option>
-            <option value="DISSUASORI">DISSUASORI</option>
           </select>
         </div>
+      </div>
+
+      <div class="checkbox-row" style="grid-template-columns: repeat(2, max-content); gap: 18px; margin-bottom: 12px;">
+        <label class="checkbox-item"><input type="checkbox" id="flag_sopralluoghi" /> SOPRALLUOGHI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_dissuasori" /> DISSUASORI</label>
       </div>
 
       <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
@@ -1385,6 +1388,8 @@ function getFormData() {
     flag_wapp: document.getElementById('flag_wapp').checked,
     flag_fatturato: document.getElementById('flag_fatturato').checked,
     flag_pagato: document.getElementById('flag_pagato').checked,
+    flag_sopralluoghi: document.getElementById('flag_sopralluoghi').checked,
+    flag_dissuasori: document.getElementById('flag_dissuasori').checked,
     storico_eseguiti: storicoCorrente,
     prossimo_intervento_richiesto: document.getElementById('prossimo_intervento_richiesto').value || null,
     note: document.getElementById('note').value.trim(),
@@ -1446,6 +1451,8 @@ function fillForm(item) {
   document.getElementById('flag_wapp').checked = !!item?.flag_wapp;
   document.getElementById('flag_fatturato').checked = !!item?.flag_fatturato;
   document.getElementById('flag_pagato').checked = !!item?.flag_pagato;
+  document.getElementById('flag_sopralluoghi').checked = !!item?.flag_sopralluoghi;
+  document.getElementById('flag_dissuasori').checked = !!item?.flag_dissuasori;
 
   storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
   renderStorico();
@@ -1667,15 +1674,40 @@ function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
 
-  // Mappa: filtrabile SOLO per categoria_mappa; default visibili solo CONFERMATI ANNO IN CORSO
   const mapItems = interventi.filter(item => {
-    if (item.stato !== 'CONFERMATI ANNO IN CORSO') return false;
+    if (!item.latitudine || !item.longitudine) return false;
+    const hasSop = !!item.flag_sopralluoghi;
+    const hasDis = !!item.flag_dissuasori;
+    const isConfermatoAnnoInCorso = item.stato === 'CONFERMATI ANNO IN CORSO';
+
+    if (filtroMappa === 'SOPRALLUOGHI') {
+      return hasSop;
+    }
+    if (filtroMappa === 'DISSUASORI') {
+      return hasDis;
+    }
+
+    const baseVisible = isConfermatoAnnoInCorso || hasSop || hasDis;
+    if (!baseVisible) return false;
+
     if (filtroMappa !== 'TUTTI' && item.categoria_mappa !== filtroMappa) return false;
-    return item.latitudine && item.longitudine;
+    return true;
   });
 
   for (const item of mapItems) {
-    const color = STATO_COLORS[item.stato] || '#38bdf8';
+    let color = STATO_COLORS[item.stato] || '#38bdf8';
+    if (filtroMappa === 'SOPRALLUOGHI' || (!isConfermato(item) && item.flag_sopralluoghi)) {
+      color = '#f97316';
+    }
+    if (filtroMappa === 'DISSUASORI' || (!isConfermato(item) && item.flag_dissuasori)) {
+      color = '#a855f7';
+    }
+
+    const tags = [];
+    if (item.flag_sopralluoghi) tags.push('SOPRALLUOGHI');
+    if (item.flag_dissuasori) tags.push('DISSUASORI');
+    const extraInfo = tags.length ? `<br>Flag Mappa: ${tags.join(', ')}` : '';
+
     const marker = L.circleMarker([item.latitudine, item.longitudine], {
       radius: 9,
       color: '#0f172a',
@@ -1685,13 +1717,17 @@ function renderMapMarkers() {
     }).addTo(markersLayer);
 
     marker.bindPopup(
-      `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Categoria: ${item.categoria_mappa}<br>Stato: ${item.stato}`
+      `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Categoria: ${item.categoria_mappa}<br>Stato: ${item.stato}${extraInfo}`
     );
     marker.on('click', () => {
       fillForm(item);
       renderAll();
     });
   }
+}
+
+function isConfermato(item) {
+  return item && item.stato === 'CONFERMATI ANNO IN CORSO';
 }
 
 function renderAdminBadges(item) {

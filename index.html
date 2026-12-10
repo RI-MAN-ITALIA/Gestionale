@@ -102,7 +102,7 @@
       display: none;
     }
 
-    .container { max-width: 1480px; margin: 16px auto; padding: 0 16px 40px; }
+    .container { max-width: 1720px; margin: 16px auto; padding: 0 16px 40px; }
     .panel {
       background: var(--card);
       border: 1px solid var(--border);
@@ -135,29 +135,91 @@
     .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select.stato-PREVENTIVI\ IN\ ATTESA { background: #facc15; border-color: #ca8a04; color: #1e293b; }
     .stato-btn[data-stato="RIFIUTATI"], select.stato-RIFIUTATI { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
 
-    /* Layout principale: Elenco a sinistra, Dettaglio scheda a destra */
+    /* Layout principale: Elenco a sinistra ampio, Dettaglio scheda a destra */
     .split-layout {
       display: grid;
-      grid-template-columns: 420px 1fr;
+      grid-template-columns: minmax(680px, 1.9fr) minmax(420px, 1fr);
       gap: 16px;
       align-items: start;
     }
-    @media (max-width: 1080px) {
+    @media (max-width: 1220px) {
       .split-layout { grid-template-columns: 1fr; }
     }
     .list-column {
       position: sticky;
       top: 14px;
+      overflow-x: auto;
     }
-    @media (max-width: 1080px) {
+    @media (max-width: 1220px) {
       .list-column { position: static; }
     }
 
-    table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
-    th, td { padding: 8px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
-    th { background: #f8fafc; font-weight: 700; }
+    .th-sort {
+      cursor: pointer;
+      user-select: none;
+    }
+    .th-sort:hover {
+      background: #e2e8f0;
+    }
+    .sort-arrow {
+      margin-left: 4px;
+      font-size: 0.72rem;
+      color: var(--accent);
+    }
+    .flag-filter-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .flag-filter-chip.state-yes {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .flag-filter-chip.state-no {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 8px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; }
+    th { background: #f8fafc; font-weight: 700; white-space: nowrap; }
     tr.selected-row { background: #eff6ff; }
     tr:hover { background: #f8fafc; cursor: pointer; }
+
+    .admin-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+    }
+    .admin-badge.is-on {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .admin-badge.is-off {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+    }
 
     #map { height: 620px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
@@ -397,6 +459,27 @@
       <button class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
       <button class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
     </div>
+
+    <div class="filter-row">
+      <span class="filter-label">Filtri Riga & Sigle</span>
+      <input type="text" id="filtroPaese" placeholder="Filtra paese..." style="max-width: 165px;" />
+      <select id="filtroUltimoIntervento" style="max-width: 185px;">
+        <option value="TUTTI">Ultimo Intervento: TUTTI</option>
+        <option value="CON_DATA">Con data ultimo</option>
+        <option value="SENZA_DATA">Senza data ultimo</option>
+      </select>
+      <select id="filtroProssimoIntervento" style="max-width: 190px;">
+        <option value="TUTTI">Prossimo Intervento: TUTTI</option>
+        <option value="CON_DATA">Con data prossimo</option>
+        <option value="SENZA_DATA">Senza data prossimo</option>
+      </select>
+      <button type="button" class="flag-filter-chip" data-flag="flag_ordine">ORD: Tutti</button>
+      <button type="button" class="flag-filter-chip" data-flag="flag_pin">PIN: Tutti</button>
+      <button type="button" class="flag-filter-chip" data-flag="flag_wapp">WAPP: Tutti</button>
+      <button type="button" class="flag-filter-chip" data-flag="flag_fatturato">FATT: Tutti</button>
+      <button type="button" class="flag-filter-chip" data-flag="flag_pagato">PAG: Tutti</button>
+      <button type="button" id="btnResetFiltriRiga" class="small-note">Reset filtri riga</button>
+    </div>
   </div>
 
   <!-- Barra Filtro Mappa (solo per categoria, default CONFERMATI ANNO IN CORSO) -->
@@ -417,14 +500,16 @@
   <div id="pageClienti" class="split-layout">
     <div class="panel list-column">
       <h2 class="section-title">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
-      <div style="max-height: 760px; overflow-y: auto;">
+      <div style="max-height: 780px; overflow: auto;">
         <table>
           <thead>
             <tr>
-              <th>Codice</th>
-              <th>Nome / Comune</th>
-              <th>Stato</th>
-              <th>€</th>
+              <th class="th-sort" data-sort="nome">Nome e Cognome <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
+              <th class="th-sort" data-sort="ultimo_data">Ultimo Intervento <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
+              <th class="th-sort" data-sort="prossimo_data">Prossimo Intervento <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th>Amministrativo</th>
+              <th class="th-sort" data-sort="prezzo_ultimo">Prezzo Ultimo <span class="sort-arrow" id="arrow-prezzo_ultimo"></span></th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -1413,12 +1498,56 @@ async function eliminaScheda() {
   alert('Scheda eliminata.');
 }
 
-function getFilteredClienti() {
+let sortField = null;
+let sortDir = 'asc';
+const flagFilterStates = {
+  flag_ordine: 'ALL',
+  flag_pin: 'ALL',
+  flag_wapp: 'ALL',
+  flag_fatturato: 'ALL',
+  flag_pagato: 'ALL'
+};
+const FLAG_LABELS = {
+  flag_ordine: 'ORD',
+  flag_pin: 'PIN',
+  flag_wapp: 'WAPP',
+  flag_fatturato: 'FATT',
+  flag_pagato: 'PAG'
+};
+
+function getUltimoInterventoInfo(item) {
+  const storico = Array.isArray(item?.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
+  if (storico.length > 0) {
+    const ordinato = [...storico].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    const ultimo = ordinato[0];
+    const prezzoNum = Number(ultimo.prezzo);
+    const hasPrice = !Number.isNaN(prezzoNum);
+    return {
+      data: ultimo.data || '',
+      dataLabel: ultimo.data || '—',
+      prezzoNum: hasPrice ? prezzoNum : null,
+      prezzoLabel: hasPrice ? `€ ${prezzoNum.toFixed(2)}` : '—'
+    };
+  }
+  const prezzoDef = Number(item?.prezzo_definitivo);
+  const hasDef = !Number.isNaN(prezzoDef) && prezzoDef > 0;
+  return {
+    data: '',
+    dataLabel: '—',
+    prezzoNum: hasDef ? prezzoDef : null,
+    prezzoLabel: hasDef ? `€ ${prezzoDef.toFixed(2)}` : '—'
+  };
+}
+
+function getSortedAndFilteredClienti() {
   const tipFilter = document.getElementById('filtroTipologia').value;
   const adminFilter = document.getElementById('filtroAdmin').value;
   const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
+  const paeseFilter = (document.getElementById('filtroPaese')?.value || '').trim().toLowerCase();
+  const ultimoFilter = document.getElementById('filtroUltimoIntervento')?.value || 'TUTTI';
+  const prossimoFilter = document.getElementById('filtroProssimoIntervento')?.value || 'TUTTI';
 
-  return interventi.filter(item => {
+  const filtered = interventi.filter(item => {
     if (tipFilter !== 'TUTTI' && item.tipologia_intervento !== tipFilter) return false;
     if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
 
@@ -1429,12 +1558,81 @@ function getFilteredClienti() {
     if (adminFilter === 'PIN_SI' && !item.flag_pin) return false;
     if (adminFilter === 'WAPP_SI' && !item.flag_wapp) return false;
 
+    if (paeseFilter && !String(item.comune || '').toLowerCase().includes(paeseFilter)) {
+      return false;
+    }
+
+    const ultimoInfo = getUltimoInterventoInfo(item);
+    if (ultimoFilter === 'CON_DATA' && !ultimoInfo.data) return false;
+    if (ultimoFilter === 'SENZA_DATA' && ultimoInfo.data) return false;
+
+    const prossimoData = String(item.prossimo_intervento_richiesto || '').trim();
+    if (prossimoFilter === 'CON_DATA' && !prossimoData) return false;
+    if (prossimoFilter === 'SENZA_DATA' && prossimoData) return false;
+
+    for (const [key, state] of Object.entries(flagFilterStates)) {
+      if (state === 'YES' && !item[key]) return false;
+      if (state === 'NO' && !!item[key]) return false;
+    }
+
     if (search) {
       const hay = `${item.codice_cliente} ${item.nome} ${item.comune} ${item.indirizzo} ${item.provenienza}`.toLowerCase();
       if (!hay.includes(search)) return false;
     }
     return true;
   });
+
+  if (!sortField) return filtered;
+
+  return [...filtered].sort((a, b) => {
+    const uA = getUltimoInterventoInfo(a);
+    const uB = getUltimoInterventoInfo(b);
+    let cmp = 0;
+
+    if (sortField === 'nome') {
+      cmp = String(a.nome || '').localeCompare(String(b.nome || ''), 'it', { sensitivity: 'base' });
+    } else if (sortField === 'paese') {
+      const pA = String(a.comune || '').trim();
+      const pB = String(b.comune || '').trim();
+      if (!pA && !pB) return 0;
+      if (!pA) return 1;
+      if (!pB) return -1;
+      cmp = pA.localeCompare(pB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'ultimo_data') {
+      const dA = uA.data;
+      const dB = uB.data;
+      if (!dA && !dB) return 0;
+      if (!dA) return 1;
+      if (!dB) return -1;
+      cmp = dA.localeCompare(dB);
+    } else if (sortField === 'prossimo_data') {
+      const dA = String(a.prossimo_intervento_richiesto || '').trim();
+      const dB = String(b.prossimo_intervento_richiesto || '').trim();
+      if (!dA && !dB) return 0;
+      if (!dA) return 1;
+      if (!dB) return -1;
+      cmp = dA.localeCompare(dB);
+    } else if (sortField === 'prezzo_ultimo') {
+      const vA = uA.prezzoNum;
+      const vB = uB.prezzoNum;
+      if (vA === null && vB === null) return 0;
+      if (vA === null) return 1;
+      if (vB === null) return -1;
+      cmp = vA - vB;
+    }
+
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function aggiornaIndicatoriOrdinamento() {
+  document.querySelectorAll('.sort-arrow').forEach(el => {
+    el.textContent = '';
+  });
+  if (sortField) {
+    const arrow = document.getElementById(`arrow-${sortField}`);
+    if (arrow) arrow.textContent = sortDir === 'asc' ? '▲' : '▼';
+  }
 }
 
 function renderMapMarkers() {
@@ -1468,8 +1666,22 @@ function renderMapMarkers() {
   }
 }
 
+function renderAdminBadges(item) {
+  const voci = [
+    { sigla: 'ORD', active: !!item.flag_ordine, title: 'Ordine' },
+    { sigla: 'PIN', active: !!item.flag_pin, title: 'Pin' },
+    { sigla: 'WAPP', active: !!item.flag_wapp, title: 'Wapp' },
+    { sigla: 'FATT', active: !!item.flag_fatturato, title: 'Fatturato' },
+    { sigla: 'PAG', active: !!item.flag_pagato, title: 'Pagato' }
+  ];
+  return `<div class="admin-badges">${voci.map(v =>
+    `<span class="admin-badge ${v.active ? 'is-on' : 'is-off'}" title="${v.title}">${v.sigla} ${v.active ? '✓' : '—'}</span>`
+  ).join('')}</div>`;
+}
+
 function renderAll() {
-  const list = getFilteredClienti();
+  aggiornaIndicatoriOrdinamento();
+  const list = getSortedAndFilteredClienti();
   document.getElementById('conteggioSchede').textContent = list.length;
 
   const tbody = document.getElementById('tabellaBody');
@@ -1478,12 +1690,16 @@ function renderAll() {
   for (const item of list) {
     const tr = document.createElement('tr');
     if (item.id === selectedId) tr.classList.add('selected-row');
-    const fp = `${item.flag_fatturato ? 'F✓' : 'F—'}/${item.flag_pagato ? 'P✓' : 'P—'}`;
+    const ultimoInfo = getUltimoInterventoInfo(item);
+    const prossimoData = item.prossimo_intervento_richiesto || '—';
+
     tr.innerHTML = `
-      <td><b>${item.codice_cliente || ''}</b></td>
-      <td><b>${item.nome || ''}</b><br><span class="small-note">${item.comune || ''}</span></td>
-      <td>${item.stato || ''}<br><span class="small-note">${fp}</span></td>
-      <td>€ ${(Number(item.prezzo_definitivo) || 0).toFixed(0)}</td>
+      <td><b>${item.nome || '—'}</b><br><span class="small-note">${item.codice_cliente || ''} · ${item.stato || ''}</span></td>
+      <td>${item.comune || '—'}</td>
+      <td>${ultimoInfo.dataLabel}</td>
+      <td>${prossimoData}</td>
+      <td>${renderAdminBadges(item)}</td>
+      <td><b>${ultimoInfo.prezzoLabel}</b></td>
     `;
     tr.addEventListener('click', () => {
       fillForm(item);
@@ -1709,6 +1925,56 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('filtroTipologia').addEventListener('change', renderAll);
   document.getElementById('filtroAdmin').addEventListener('change', renderAll);
   document.getElementById('filtroRicerca').addEventListener('input', renderAll);
+  document.getElementById('filtroPaese').addEventListener('input', renderAll);
+  document.getElementById('filtroUltimoIntervento').addEventListener('change', renderAll);
+  document.getElementById('filtroProssimoIntervento').addEventListener('change', renderAll);
+
+  document.querySelectorAll('.th-sort').forEach(th => {
+    th.addEventListener('click', () => {
+      const field = th.dataset.sort;
+      if (sortField === field) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortField = field;
+        sortDir = 'asc';
+      }
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.flag-filter-chip').forEach(chip => {
+    chip.addEventListener('click', () => {
+      const key = chip.dataset.flag;
+      const cur = flagFilterStates[key];
+      const next = cur === 'ALL' ? 'YES' : (cur === 'YES' ? 'NO' : 'ALL');
+      flagFilterStates[key] = next;
+      chip.classList.remove('state-yes', 'state-no');
+      if (next === 'YES') {
+        chip.classList.add('state-yes');
+        chip.textContent = `${FLAG_LABELS[key]}: ✓`;
+      } else if (next === 'NO') {
+        chip.classList.add('state-no');
+        chip.textContent = `${FLAG_LABELS[key]}: —`;
+      } else {
+        chip.textContent = `${FLAG_LABELS[key]}: Tutti`;
+      }
+      renderAll();
+    });
+  });
+
+  document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
+    document.getElementById('filtroPaese').value = '';
+    document.getElementById('filtroUltimoIntervento').value = 'TUTTI';
+    document.getElementById('filtroProssimoIntervento').value = 'TUTTI';
+    Object.keys(flagFilterStates).forEach(k => {
+      flagFilterStates[k] = 'ALL';
+    });
+    document.querySelectorAll('.flag-filter-chip').forEach(chip => {
+      chip.classList.remove('state-yes', 'state-no');
+      chip.textContent = `${FLAG_LABELS[chip.dataset.flag]}: Tutti`;
+    });
+    renderAll();
+  });
 
   document.querySelectorAll('.stato-btn').forEach(btn => {
     btn.addEventListener('click', () => {

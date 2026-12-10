@@ -588,7 +588,6 @@
       <button class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
       <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
       <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
-      <span class="small-note">Visibili di default: CONFERMATI ANNO IN CORSO</span>
     </div>
   </div>
 
@@ -601,6 +600,7 @@
           <thead>
             <tr>
               <th>Nome e Cognome</th>
+              <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
               <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
               <th class="th-sort" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
               <th class="th-sort" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
@@ -1850,9 +1850,10 @@ function renderAll() {
     const prossimoData = item.prossimo_intervento_richiesto || '—';
 
     const statoAttr = item.stato ? ` data-stato="${item.stato}"` : '';
-    const dotsHtml = renderMapFlagDots(item);
+    const dotsHtml = renderMapFlagDots(item) || '<span class="small-note">—</span>';
     tr.innerHTML = `
-      <td><div class="cliente-name-cell"><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span>${dotsHtml}</div><br><span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span><br><span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td>${dotsHtml}</td>
       <td>${item.comune || '—'}</td>
       <td>${ultimoInfo.dataLabel}</td>
       <td>${prossimoData}</td>

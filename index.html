@@ -243,22 +243,35 @@
     tr.selected-row { background: #eff6ff; }
     tr:hover { background: #f8fafc; cursor: pointer; }
 
+    th.col-data-interv, td.col-data-interv {
+      max-width: 82px;
+      width: 82px;
+      padding-left: 6px;
+      padding-right: 6px;
+      font-size: 0.78rem;
+      line-height: 1.15;
+    }
+    th.col-admin, td.col-admin {
+      padding-left: 6px;
+      padding-right: 6px;
+    }
     .admin-badges {
       display: inline-flex;
       flex-wrap: nowrap;
-      gap: 3px;
+      gap: 2px;
       align-items: center;
     }
     .admin-badge {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      padding: 2px 5px;
+      padding: 1px 4px;
       border-radius: 999px;
-      font-size: 0.68rem;
+      font-size: 0.64rem;
       font-weight: 700;
       border: 1px solid #cbd5e1;
       white-space: nowrap;
+      line-height: 1.2;
     }
     .cliente-name-cell {
       display: inline-flex;
@@ -548,6 +561,8 @@
         <span class="filter-sub-label" style="margin-left: 8px;">Ordina:</span>
         <select id="sortSelect" style="width: 225px;">
           <option value="">Predefinito</option>
+          <option value="nome">NOME</option>
+          <option value="provenienza">PROVENIENZA</option>
           <option value="paese">COMUNE</option>
           <option value="ultimo_data">ULTIMO INTERVENTO</option>
           <option value="prossimo_data">PROSSIMO INTERVENTO</option>
@@ -599,12 +614,13 @@
         <table>
           <thead>
             <tr>
-              <th>Nome e Cognome</th>
+              <th class="th-sort" data-sort="nome">Nome e Cognome <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
               <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
               <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
-              <th class="th-sort" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
-              <th class="th-sort" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
-              <th>Amministrativo</th>
+              <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo<br>Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
+              <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo<br>Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th class="col-admin">Amministrativo</th>
               <th>Prezzo Ultimo</th>
             </tr>
           </thead>
@@ -1651,11 +1667,22 @@ function getSortedAndFilteredClienti() {
     return true;
   });
 
+  const STATO_ORDER = [
+    'ESEGUITI',
+    'CONFERMATI ANNO IN CORSO',
+    'CONFERMATI ANNO SUCCESSIVO',
+    'PREVENTIVI IN ATTESA',
+    'RIFIUTATI'
+  ];
+
+  function getStatoRank(statoVal) {
+    const idx = STATO_ORDER.indexOf(String(statoVal || '').trim());
+    return idx === -1 ? STATO_ORDER.length : idx;
+  }
+
   function getCognomeSortKey(item) {
     const raw = String(item?.nome || '').trim();
     if (!raw) return '';
-    // Se il campo contiene una virgola (es. "Rossi, Mario"), prende la parte prima della virgola;
-    // altrimenti prende l'ultimo token (es. "Mario Rossi" -> "Rossi") come cognome principale.
     if (raw.includes(',')) {
       return raw.split(',')[0].trim();
     }
@@ -1665,6 +1692,19 @@ function getSortedAndFilteredClienti() {
 
   if (!sortField) {
     return [...filtered].sort((a, b) => {
+      const rA = getStatoRank(a?.stato);
+      const rB = getStatoRank(b?.stato);
+      if (rA !== rB) return rA - rB;
+
+      const prA = String(a?.provenienza || '').trim();
+      const prB = String(b?.provenienza || '').trim();
+      if (prA || prB) {
+        if (!prA) return 1;
+        if (!prB) return -1;
+        const prCmp = prA.localeCompare(prB, 'it', { sensitivity: 'base' });
+        if (prCmp !== 0) return prCmp;
+      }
+
       const kA = getCognomeSortKey(a);
       const kB = getCognomeSortKey(b);
       if (!kA && !kB) return String(a?.nome || '').localeCompare(String(b?.nome || ''), 'it', { sensitivity: 'base' });
@@ -1681,7 +1721,21 @@ function getSortedAndFilteredClienti() {
     const uB = getUltimoInterventoInfo(b);
     let cmp = 0;
 
-    if (sortField === 'paese') {
+    if (sortField === 'nome') {
+      const nA = String(a?.nome || '').trim();
+      const nB = String(b?.nome || '').trim();
+      if (!nA && !nB) return 0;
+      if (!nA) return 1;
+      if (!nB) return -1;
+      cmp = nA.localeCompare(nB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'provenienza') {
+      const prA = String(a?.provenienza || '').trim();
+      const prB = String(b?.provenienza || '').trim();
+      if (!prA && !prB) return 0;
+      if (!prA) return 1;
+      if (!prB) return -1;
+      cmp = prA.localeCompare(prB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'paese') {
       const pA = String(a.comune || '').trim();
       const pB = String(b.comune || '').trim();
       if (!pA && !pB) return 0;
@@ -1832,11 +1886,11 @@ function isConfermato(item) {
 
 function renderAdminBadges(item) {
   const voci = [
-    { sigla: 'ORD', active: !!item.flag_ordine, onClass: 'is-on-cyan', title: 'Ordine' },
-    { sigla: 'PIN', active: !!item.flag_pin, onClass: 'is-on-cyan', title: 'Pin' },
-    { sigla: 'WAPP', active: !!item.flag_wapp, onClass: 'is-on-cyan', title: 'Wapp' },
-    { sigla: 'FATT', active: !!item.flag_fatturato, onClass: 'is-on-green', title: 'Da Fatturare' },
-    { sigla: 'PAG', active: !!item.flag_pagato, onClass: 'is-on-violet', title: 'Da Pagare' }
+    { sigla: 'Ord', active: !!item.flag_ordine, onClass: 'is-on-cyan', title: 'Ordine' },
+    { sigla: 'Pin', active: !!item.flag_pin, onClass: 'is-on-cyan', title: 'Pin' },
+    { sigla: 'Wapp', active: !!item.flag_wapp, onClass: 'is-on-cyan', title: 'Wapp' },
+    { sigla: 'Fatt', active: !!item.flag_fatturato, onClass: 'is-on-green', title: 'Da Fatturare' },
+    { sigla: 'Pag', active: !!item.flag_pagato, onClass: 'is-on-violet', title: 'Da Pagare' }
   ];
   return `<div class="admin-badges">${voci.map(v =>
     `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${v.title}">${v.sigla}</span>`
@@ -1876,11 +1930,12 @@ function renderAll() {
     const dotsHtml = renderMapFlagDots(item) || '<span class="small-note">—</span>';
     tr.innerHTML = `
       <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span><br><span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td>${item.provenienza || '—'}</td>
       <td>${dotsHtml}</td>
       <td>${item.comune || '—'}</td>
-      <td>${ultimoInfo.dataLabel}</td>
-      <td>${prossimoData}</td>
-      <td>${renderAdminBadges(item)}</td>
+      <td class="col-data-interv">${ultimoInfo.dataLabel}</td>
+      <td class="col-data-interv">${prossimoData}</td>
+      <td class="col-admin">${renderAdminBadges(item)}</td>
       <td><b>${ultimoInfo.prezzoLabel}</b></td>
     `;
     tr.addEventListener('click', () => {

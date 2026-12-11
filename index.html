@@ -783,8 +783,8 @@
     <div class="panel" id="schedaPanel">
       <h2 class="section-title" id="titoloScheda">Scheda Cliente / Intervento</h2>
 
-      <!-- Riga 1: Stato - Tipologia - Mappa -->
-      <div class="form-grid-3">
+      <!-- Riga 1: Stato - Tipologia / Mappa -->
+      <div class="form-grid-2">
         <div class="field">
           <label for="stato">Stato</label>
           <select id="stato" data-stato="PREVENTIVI IN ATTESA">
@@ -796,17 +796,8 @@
           </select>
         </div>
         <div class="field">
-          <label for="tipologia_intervento">Tipologia</label>
+          <label for="tipologia_intervento">Tipologia / Mappa</label>
           <select id="tipologia_intervento">
-            <option value="INDUSTRIALI">INDUSTRIALI</option>
-            <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
-            <option value="PARCHI">PARCHI</option>
-            <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
-          </select>
-        </div>
-        <div class="field">
-          <label for="categoria_mappa">Mappa</label>
-          <select id="categoria_mappa">
             <option value="INDUSTRIALI">INDUSTRIALI</option>
             <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
             <option value="PARCHI">PARCHI</option>
@@ -1564,7 +1555,7 @@ function getFormData() {
     id: generatedId,
     stato: document.getElementById('stato').value,
     tipologia_intervento: document.getElementById('tipologia_intervento').value,
-    categoria_mappa: document.getElementById('categoria_mappa').value,
+    categoria_mappa: document.getElementById('tipologia_intervento').value,
     codice_cliente: document.getElementById('codice_cliente').value.trim(),
     provenienza: document.getElementById('provenienza').value.trim(),
     nome: document.getElementById('nome').value.trim(),
@@ -1616,11 +1607,10 @@ function fillForm(item) {
     ? `Scheda: ${item.codice_cliente || 'Senza codice'} — ${item.nome || ''}`
     : 'Nuova Scheda Cliente / Intervento';
 
-  const tip = item?.tipologia_intervento || 'PRIVATI-CONDOMINI';
+  const tip = item?.tipologia_intervento || item?.categoria_mappa || 'PRIVATI-CONDOMINI';
   document.getElementById('stato').value = item?.stato || 'PREVENTIVI IN ATTESA';
   aggiornaStileSelectStato();
   document.getElementById('tipologia_intervento').value = tip;
-  document.getElementById('categoria_mappa').value = item?.categoria_mappa || 'PRIVATI-CONDOMINI';
   document.getElementById('codice_cliente').value = item?.codice_cliente || generaCodiceProgressivo(tip);
   document.getElementById('provenienza').value = item?.provenienza || '';
   document.getElementById('nome').value = item?.nome || '';
@@ -1823,7 +1813,7 @@ function getSortedAndFilteredClienti() {
   const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
 
   const filtered = interventi.filter(item => {
-    if (tipFilter !== 'TUTTI' && item.tipologia_intervento !== tipFilter) return false;
+    if (tipFilter !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== tipFilter) return false;
     if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
 
     if (activeQuickFilters.has('ORDINE') && !item.flag_ordine) return false;
@@ -2144,7 +2134,7 @@ function renderMapMarkers() {
     const baseVisible = confermatoInCorso || visibilePerFlag;
     if (!baseVisible) return false;
 
-    if (filtroMappa !== 'TUTTI' && item.categoria_mappa !== filtroMappa) return false;
+    if (filtroMappa !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== filtroMappa) return false;
     return true;
   });
 

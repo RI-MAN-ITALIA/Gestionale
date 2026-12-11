@@ -346,7 +346,131 @@
       box-sizing: border-box;
       box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
     }
-    #map { height: 620px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+    .map-detail-card {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 650;
+      width: 360px;
+      max-width: calc(100% - 28px);
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      color: #1e293b;
+      display: none;
+    }
+    .map-detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+    }
+    .map-detail-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .map-detail-sub {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .map-detail-close {
+      height: 26px;
+      width: 26px;
+      padding: 0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+    .map-detail-sec {
+      margin-bottom: 10px;
+    }
+    .map-detail-sec-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .map-detail-line {
+      margin: 3px 0;
+      line-height: 1.35;
+    }
+    .map-detail-link {
+      color: #2563eb;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .map-detail-link:hover {
+      text-decoration: underline;
+    }
+    .map-detail-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .map-tech-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .map-tech-pill.is-yes {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .map-tech-pill.is-no {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .map-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 10px;
+    }
+    .map-detail-actions button {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      flex: 1 1 auto;
+    }
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      line-height: 1.35;
+      font-size: 0.8rem;
+      max-width: 300px;
+    }
+
+    #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
@@ -981,7 +1105,9 @@
   <div id="pageMappa" style="display:none;">
     <div class="panel">
       <h2 class="section-title">Mappa Interventi — Confermati Anno in Corso</h2>
-      <div id="map"></div>
+      <div id="map">
+        <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -1031,7 +1157,8 @@ function setActivePage(pageName) {
 
   if (pageName === 'mappa') {
     initMap();
-    renderMapMarkers();
+    hideMapDetailCard();
+      renderMapMarkers();
   }
 }
 
@@ -1849,6 +1976,149 @@ function aggiornaIndicatoriOrdinamento() {
   }
 }
 
+
+function formatTipologiaEstesa(val) {
+  const mapTip = {
+    'INDUSTRIALI': 'Industriale',
+    'PRIVATI-CONDOMINI': 'Privato/Condominiale',
+    'PARCHI': 'Parco',
+    'ALTRI INTERVENTI': 'Altro intervento'
+  };
+  return mapTip[val] || (val || '—');
+}
+
+function normalizzaTelefonoHref(telRaw) {
+  const cleaned = String(telRaw || '').replace(/[^\d+]/g, '');
+  if (!cleaned) return '';
+  return cleaned;
+}
+
+function buildMapsUrl(item) {
+  const indirizzo = String(item?.indirizzo || '').trim();
+  const cap = String(item?.cap || '').trim();
+  const comune = String(item?.comune || '').trim();
+  const hasLatLon = item?.latitudine !== null && item?.latitudine !== undefined && item?.latitudine !== '' &&
+                    item?.longitudine !== null && item?.longitudine !== undefined && item?.longitudine !== '';
+  const query = hasLatLon
+    ? `${item.latitudine},${item.longitudine}`
+    : `${indirizzo} ${cap} ${comune}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function buildWhatsAppUrl(item) {
+  let digits = String(item?.telefono || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('3')) digits = '39' + digits;
+  const testo = encodeURIComponent(
+    `Buongiorno ${item?.nome || ''}, la contatto in merito all'intervento${item?.comune ? ' a ' + item.comune : ''}.`
+  );
+  return `https://wa.me/${digits}?text=${testo}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function hideMapDetailCard() {
+  const card = document.getElementById('mapDetailCard');
+  if (card) card.style.display = 'none';
+}
+
+function showMapDetailCard(item) {
+  if (!item) return;
+  const card = document.getElementById('mapDetailCard');
+  if (!card) return;
+
+  const nomeCompleto = escapeHtml(item.nome || '—');
+  const codice = item.codice_cliente ? ` (${escapeHtml(item.codice_cliente)})` : '';
+  const telRaw = String(item.telefono || '').trim();
+  const telHref = normalizzaTelefonoHref(telRaw);
+  const telHtml = telHref
+    ? `<a class="map-detail-link" href="tel:${escapeHtml(telHref)}">${escapeHtml(telRaw)}</a>`
+    : '—';
+
+  const indParts = [item.indirizzo, [item.cap, item.comune].filter(Boolean).join(' ')].filter(Boolean);
+  const indLabel = indParts.length ? escapeHtml(indParts.join(', ')) : '—';
+  const mapsUrl = buildMapsUrl(item);
+  const mapsHtml = indParts.length || (item.latitudine && item.longitudine)
+    ? `<a class="map-detail-link" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer">${indLabel} ↗</a>`
+    : '—';
+
+  const tipLabel = escapeHtml(formatTipologiaEstesa(item.tipologia_intervento));
+  const moduliLabel = escapeHtml(item.n_moduli ?? 0);
+  const kwLabel = escapeHtml(item.kw_totali ?? 0);
+  const accessoLabel = escapeHtml(item.modalita_accesso || '—');
+  const criticitaLabel = escapeHtml(item.criticita || 'Nessuna');
+
+  const acquaPill = `<span class="map-tech-pill ${item.disponibilita_acqua ? 'is-yes' : 'is-no'}">Acqua: ${item.disponibilita_acqua ? 'Sì' : 'No'}</span>`;
+  const corrPill = `<span class="map-tech-pill ${item.disponibilita_corrente ? 'is-yes' : 'is-no'}">Corrente: ${item.disponibilita_corrente ? 'Sì' : 'No'}</span>`;
+  const vitaPill = `<span class="map-tech-pill ${item.presenza_linea_vita ? 'is-yes' : 'is-no'}">Linea vita: ${item.presenza_linea_vita ? 'Sì' : 'No'}</span>`;
+
+  const progData = item.prossimo_intervento_richiesto
+    ? escapeHtml(formatDateSlash(item.prossimo_intervento_richiesto))
+    : 'Non impostata';
+
+  const waUrl = buildWhatsAppUrl(item);
+  const waBtnHtml = waUrl
+    ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" style="flex:1 1 auto; text-decoration:none;"><button type="button" class="btn-whatsapp" style="width:100%;">Scrivi su WhatsApp</button></a>`
+    : `<button type="button" class="btn-whatsapp" disabled title="Telefono non disponibile" style="opacity:0.5; cursor:not-allowed;">Scrivi su WhatsApp</button>`;
+
+  card.innerHTML = `
+    <div class="map-detail-header">
+      <div>
+        <h3 class="map-detail-title">${nomeCompleto}${codice}</h3>
+        <div class="map-detail-sub">Stato: <b>${escapeHtml(item.stato || '—')}</b></div>
+      </div>
+      <button type="button" class="map-detail-close" id="btnCloseMapCard" title="Chiudi riquadro">✕</button>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Cliente &amp; Contatti &amp; Navigazione</div>
+      <div class="map-detail-line"><b>Cognome / Nome:</b> ${nomeCompleto}</div>
+      <div class="map-detail-line"><b>Telefono:</b> ${telHtml}</div>
+      <div class="map-detail-line"><b>Indirizzo:</b> ${mapsHtml}</div>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Dati Tecnici Impianto</div>
+      <div class="map-detail-line"><b>Tipologia:</b> ${tipLabel}</div>
+      <div class="map-detail-line"><b>N. Moduli:</b> ${moduliLabel} &nbsp;|&nbsp; <b>kW totali:</b> ${kwLabel}</div>
+      <div class="map-detail-line"><b>Modalità di accesso:</b> ${accessoLabel}</div>
+      <div class="map-detail-line"><b>Criticità:</b> ${criticitaLabel}</div>
+      <div class="map-detail-badges">${acquaPill}${corrPill}${vitaPill}</div>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Programmazione</div>
+      <div class="map-detail-line"><b>Prossimo intervento confermato:</b> ${progData}</div>
+    </div>
+
+    <div class="map-detail-actions">
+      <button type="button" class="primary" id="btnMapOpenScheda">Apri scheda completa</button>
+      ${waBtnHtml}
+    </div>
+  `;
+
+  card.style.display = 'block';
+
+  document.getElementById('btnCloseMapCard')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideMapDetailCard();
+  });
+
+  document.getElementById('btnMapOpenScheda')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fillForm(item);
+    renderAll();
+    setActivePage('clienti');
+  });
+}
+
 function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
@@ -1915,12 +2185,21 @@ function renderMapMarkers() {
     });
 
     const marker = L.marker([item.latitudine, item.longitudine], { icon }).addTo(markersLayer);
+    const telHrefPopup = normalizzaTelefonoHref(item.telefono);
+    const telPopupHtml = telHrefPopup
+      ? `<a class="map-detail-link" href="tel:${escapeHtml(telHrefPopup)}">${escapeHtml(item.telefono)}</a>`
+      : '—';
+    const mapsPopupHtml = `<a class="map-detail-link" href="${escapeHtml(buildMapsUrl(item))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.indirizzo || '')}, ${escapeHtml(item.comune || '')} ↗</a>`;
     marker.bindPopup(
-      `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Stato: ${item.stato}${extraInfo}`
+      `<b>${escapeHtml(item.nome || '—')}</b> (${escapeHtml(item.codice_cliente || '')})<br>` +
+      `Tel: ${telPopupHtml}<br>` +
+      `Ind.: ${mapsPopupHtml}<br>` +
+      `Tipologia: <b>${escapeHtml(formatTipologiaEstesa(item.tipologia_intervento))}</b> · ${escapeHtml(item.n_moduli ?? 0)} mod. · ${escapeHtml(item.kw_totali ?? 0)} kW<br>` +
+      `Prossimo interv.: <b>${item.prossimo_intervento_richiesto ? escapeHtml(formatDateSlash(item.prossimo_intervento_richiesto)) : '—'}</b>${extraInfo}`
     );
     marker.on('click', () => {
-      fillForm(item);
-      renderAll();
+      selectedId = item.id;
+      showMapDetailCard(item);
     });
   }
 }

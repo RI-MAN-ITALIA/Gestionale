@@ -329,6 +329,44 @@
       color: #94a3b8;
     }
 
+            .split-pin-marker {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #facc15 0%, #facc15 50%, #0f172a 50%, #0f172a 100%);
+      border: 2.5px solid #0f172a;
+      box-sizing: border-box;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+    }
+    .split-pin-marker.is-confermato {
+      border-color: #0284c7;
+    }
+    .lavaggi-inner-marker {
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: #38bdf8;
+      border: 2.5px solid #0f172a;
+      box-sizing: border-box;
+      box-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .lavaggi-inner-marker.is-confermato {
+      border-color: #0284c7;
+    }
+    .lavaggi-inner-core {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: var(--inner-bg, #facc15);
+      border: 1px solid rgba(15, 23, 42, 0.45);
+      box-sizing: border-box;
+    }
+    .lavaggi-inner-core.is-split {
+      background: linear-gradient(90deg, #facc15 0%, #facc15 50%, #0f172a 50%, #0f172a 100%);
+    }
     #map { height: 620px; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
@@ -1846,7 +1884,7 @@ function renderMapMarkers() {
       return hasDis;
     }
     if (filtroMappa === 'LAVAGGI') {
-      return hasLav && confermatoInCorso;
+      return hasLav;
     }
 
     const visibilePerFlag = hasSop || hasDis || (hasLav && confermatoInCorso);
@@ -1861,27 +1899,14 @@ function renderMapMarkers() {
     const confermatoInCorso = isConfermato(item);
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
-    const hasLav = !!item.flag_lavaggi && confermatoInCorso;
-    const haFlagCategoria = hasSop || hasDis || hasLav;
-
-    let fillColor = STATO_COLORS[item.stato] || '#38bdf8';
-    if (filtroMappa === 'SOPRALLUOGHI') {
-      fillColor = '#facc15';
-    } else if (filtroMappa === 'DISSUASORI') {
-      fillColor = '#0f172a';
-    } else if (filtroMappa === 'LAVAGGI') {
-      fillColor = '#38bdf8';
-    } else if (hasSop) {
-      fillColor = '#facc15';
-    } else if (hasDis) {
-      fillColor = '#0f172a';
-    } else if (hasLav) {
-      fillColor = '#38bdf8';
-    }
+    const hasLav = !!item.flag_lavaggi;
+    const hasLavAttivo = hasLav && (confermatoInCorso || filtroMappa === 'LAVAGGI');
+    const haFlagCategoria = hasSop || hasDis || hasLavAttivo;
 
     const borderColor = (confermatoInCorso && (haFlagCategoria || filtroMappa !== 'TUTTI'))
       ? '#0284c7'
       : '#0f172a';
+    const confClass = borderColor === '#0284c7' ? ' is-confermato' : '';
 
     const tags = [];
     if (hasSop) tags.push('SOPRALLUOGHI');
@@ -1889,13 +1914,71 @@ function renderMapMarkers() {
     if (hasLav) tags.push('LAVAGGI');
     const extraInfo = tags.length ? `<br>Flag Mappa: ${tags.join(', ')}` : '';
 
-    const marker = L.circleMarker([item.latitudine, item.longitudine], {
-      radius: 9,
-      color: borderColor,
-      weight: 2.5,
-      fillColor: fillColor,
-      fillOpacity: 0.92
-    }).addTo(markersLayer);
+    let marker;
+    const showLavaggiAsMain = hasLav && (
+      filtroMappa === 'LAVAGGI' ||
+      (confermatoInCorso && (filtroMappa === 'TUTTI' || item.categoria_mappa === filtroMappa))
+    );
+
+    if (showLavaggiAsMain && (hasSop || hasDis)) {
+      const isBothSopDis = hasSop && hasDis;
+      const coreClass = isBothSopDis ? 'lavaggi-inner-core is-split' : 'lavaggi-inner-core';
+      const coreStyle = isBothSopDis
+        ? ''
+        : ` style="--inner-bg: ${hasSop ? '#facc15' : '#0f172a'}"`;
+      const coreTitle = isBothSopDis
+        ? 'Lavaggi + Sopralluoghi + Dissuasori'
+        : (hasSop ? 'Lavaggi + Sopralluoghi' : 'Lavaggi + Dissuasori');
+
+      const lavIcon = L.divIcon({
+        className: '',
+        html: `<div class="lavaggi-inner-marker${confClass}" title="${coreTitle}"><span class="${coreClass}"${coreStyle}></span></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+        popupAnchor: [0, -10]
+      });
+      marker = L.marker([item.latitudine, item.longitudine], { icon: lavIcon }).addTo(markersLayer);
+    } else if (showLavaggiAsMain) {
+      marker = L.circleMarker([item.latitudine, item.longitudine], {
+        radius: 9,
+        color: borderColor,
+        weight: 2.5,
+        fillColor: '#38bdf8',
+        fillOpacity: 0.92
+      }).addTo(markersLayer);
+    } else if (hasSop && hasDis && filtroMappa !== 'LAVAGGI') {
+      const splitIcon = L.divIcon({
+        className: '',
+        html: `<div class="split-pin-marker${confClass}" title="Sopralluoghi + Dissuasori"></div>`,
+        iconSize: [20, 20],
+        iconAnchor: [10, 10],
+        popupAnchor: [0, -10]
+      });
+      marker = L.marker([item.latitudine, item.longitudine], { icon: splitIcon }).addTo(markersLayer);
+    } else {
+      let fillColor = STATO_COLORS[item.stato] || '#38bdf8';
+      if (filtroMappa === 'SOPRALLUOGHI') {
+        fillColor = '#facc15';
+      } else if (filtroMappa === 'DISSUASORI') {
+        fillColor = '#0f172a';
+      } else if (filtroMappa === 'LAVAGGI') {
+        fillColor = '#38bdf8';
+      } else if (hasSop) {
+        fillColor = '#facc15';
+      } else if (hasDis) {
+        fillColor = '#0f172a';
+      } else if (hasLavAttivo) {
+        fillColor = '#38bdf8';
+      }
+
+      marker = L.circleMarker([item.latitudine, item.longitudine], {
+        radius: 9,
+        color: borderColor,
+        weight: 2.5,
+        fillColor: fillColor,
+        fillOpacity: 0.92
+      }).addTo(markersLayer);
+    }
 
     marker.bindPopup(
       `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Categoria: ${item.categoria_mappa}<br>Stato: ${item.stato}${extraInfo}`

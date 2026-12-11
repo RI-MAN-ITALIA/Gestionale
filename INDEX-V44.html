@@ -1,0 +1,2613 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gestionale Pulizia Fotovoltaico</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #0f172a;
+      --accent: #2563eb;
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.4;
+    }
+    header {
+      background: var(--primary);
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      align-items: center;
+    }
+    header h1 { margin: 0; font-size: 1.12rem; }
+    .nav-tabs { display: flex; gap: 6px; }
+    .nav-tab {
+      background: #1e293b;
+      color: #e2e8f0;
+      border: 1px solid #334155;
+      padding: 6px 14px;
+      border-radius: 6px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+    .nav-tab.active-tab {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    button {
+      cursor: pointer;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      line-height: 1.2;
+    }
+    table button {
+      height: 28px;
+      padding: 0 8px;
+      font-size: 0.78rem;
+    }
+    button:hover { filter: brightness(0.97); }
+    button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+    button.success { background: var(--ok); color: #fff; border-color: var(--ok); }
+    button.danger { background: var(--danger); color: #fff; border-color: var(--danger); }
+    button.active-filter { outline: 2.5px solid #0f172a; transform: translateY(-1px); }
+
+    /* Schermata Login */
+    .auth-wrapper {
+      max-width: 440px;
+      margin: 48px auto;
+      padding: 0 16px;
+    }
+    .auth-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 24px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.08);
+    }
+    .auth-card h2 { margin: 0 0 6px; font-size: 1.2rem; color: var(--primary); }
+    .auth-sub { margin: 0 0 18px; font-size: 0.86rem; color: var(--muted); }
+    .auth-error {
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fca5a5;
+      padding: 8px 10px;
+      border-radius: 6px;
+      font-size: 0.84rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .container { max-width: 1720px; margin: 16px auto; padding: 0 16px 40px; }
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 16px;
+    }
+    .section-divider {
+      border: 0;
+      border-top: 2px solid #e2e8f0;
+      margin: 18px 0;
+    }
+    .section-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #334155;
+      margin: 0 0 12px;
+    }
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; }
+    .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 145px; }
+    .filter-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
+    .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
+
+    /* Colorazione pulsanti, selettore Stato e pill nome cliente in base allo Stato */
+    .stato-btn[data-stato="TUTTI"] { background: #e2e8f0; border-color: #94a3b8; color: #0f172a; }
+    .stato-btn[data-stato="ESEGUITI"], select#stato[data-stato="ESEGUITI"] { background: #22c55e; border-color: #15803d; color: #ffffff; }
+    .stato-btn[data-stato="CONFERMATI ANNO IN CORSO"], select#stato[data-stato="CONFERMATI ANNO IN CORSO"] { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
+    .stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"], select#stato[data-stato="CONFERMATI ANNO SUCCESSIVO"] { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
+    .stato-btn[data-stato="PREVENTIVI IN ATTESA"], select#stato[data-stato="PREVENTIVI IN ATTESA"] { background: #facc15; border-color: #ca8a04; color: #1e293b; }
+    .stato-btn[data-stato="RIFIUTATI"], select#stato[data-stato="RIFIUTATI"] { background: #ef4444; border-color: #b91c1c; color: #ffffff; }
+    select#stato option {
+      background: #ffffff;
+      color: #0f172a;
+    }
+    .cliente-name-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.8rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .cliente-name-pill[data-stato="ESEGUITI"] {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .cliente-name-pill[data-stato="CONFERMATI ANNO IN CORSO"] {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    .cliente-name-pill[data-stato="CONFERMATI ANNO SUCCESSIVO"] {
+      background: #dbeafe;
+      border-color: #93c5fd;
+      color: #1d4ed8;
+    }
+    .cliente-name-pill[data-stato="PREVENTIVI IN ATTESA"] {
+      background: #fef9c3;
+      border-color: #fde047;
+      color: #854d0e;
+    }
+    .cliente-name-pill[data-stato="RIFIUTATI"] {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #b91c1c;
+    }
+
+    /* Layout principale: Elenco a sinistra ampio, Dettaglio scheda a destra */
+    .split-layout {
+      display: grid;
+      grid-template-columns: minmax(680px, 1.9fr) minmax(420px, 1fr);
+      gap: 16px;
+      align-items: start;
+    }
+    @media (max-width: 1220px) {
+      .split-layout { grid-template-columns: 1fr; }
+    }
+    .list-column {
+      position: sticky;
+      top: 14px;
+      overflow-x: auto;
+    }
+    @media (max-width: 1220px) {
+      .list-column { position: static; }
+    }
+
+    .th-sort {
+      cursor: pointer;
+      user-select: none;
+    }
+    .th-sort:hover {
+      background: #e2e8f0;
+    }
+    .sort-arrow {
+      margin-left: 4px;
+      font-size: 0.72rem;
+      color: var(--accent);
+    }
+    .quick-filter-btn {
+      height: 36px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .quick-filter-btn.is-active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+      outline: 2px solid #2563eb;
+    }
+        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; white-space: nowrap; }
+    th { background: #f8fafc; font-weight: 700; }
+    tr.selected-row { background: #eff6ff; }
+    tr:hover { background: #f8fafc; cursor: pointer; }
+
+    th.col-data-interv, td.col-data-interv {
+      padding-left: 6px;
+      padding-right: 6px;
+      font-size: 0.78rem;
+      line-height: 1.2;
+      white-space: nowrap;
+    }
+    th.col-admin, td.col-admin {
+      padding-left: 6px;
+      padding-right: 6px;
+      white-space: nowrap;
+    }
+    .admin-badges {
+      display: inline-flex;
+      flex-direction: column;
+      gap: 2px;
+      align-items: flex-start;
+    }
+    .admin-badges-row {
+      display: inline-flex;
+      flex-wrap: nowrap;
+      gap: 2px;
+      align-items: center;
+      white-space: nowrap;
+    }
+    .admin-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1px 4px;
+      border-radius: 999px;
+      font-size: 0.64rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+    .cliente-name-cell {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      flex-wrap: nowrap;
+    }
+    .map-flag-dots {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+    .map-flag-dot {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      border: 1.5px solid #0f172a;
+      display: inline-block;
+    }
+    .map-flag-dot.dot-sopralluoghi {
+      background: #facc15;
+    }
+    .map-flag-dot.dot-dissuasori {
+      background: #0f172a;
+    }
+    .map-flag-dot.dot-lavaggi {
+      background: #38bdf8;
+    }
+    .admin-badge.is-on-cyan {
+      background: #e0f2fe;
+      border-color: #7dd3fc;
+      color: #0369a1;
+    }
+    .admin-badge.is-on-green {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .admin-badge.is-on-violet {
+      background: #ede9fe;
+      border-color: #c4b5fd;
+      color: #6d28d9;
+    }
+    .admin-badge.is-off {
+      background: #f1f5f9;
+      border-color: #e2e8f0;
+      color: #94a3b8;
+    }
+    .srv-pin-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: var(--pin-bg, #38bdf8);
+      border: var(--pin-border, none);
+      box-sizing: border-box;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+    }
+    .srv-pin-split {
+      width: 18px;
+      height: 18px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
+      border: var(--pin-border, none);
+      box-sizing: border-box;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+    }
+
+    .map-detail-card {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      z-index: 650;
+      width: 360px;
+      max-width: calc(100% - 28px);
+      max-height: calc(100% - 28px);
+      overflow-y: auto;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.22);
+      padding: 14px 16px;
+      font-size: 0.84rem;
+      color: #1e293b;
+      display: none;
+    }
+    .map-detail-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid #e2e8f0;
+      margin-bottom: 10px;
+    }
+    .map-detail-title {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: #0f172a;
+      line-height: 1.25;
+    }
+    .map-detail-sub {
+      font-size: 0.76rem;
+      color: #64748b;
+      margin-top: 2px;
+    }
+    .map-detail-close {
+      height: 26px;
+      width: 26px;
+      padding: 0;
+      border-radius: 6px;
+      font-size: 0.9rem;
+      line-height: 1;
+      flex: 0 0 auto;
+    }
+    .map-detail-sec {
+      margin-bottom: 10px;
+    }
+    .map-detail-sec-title {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-bottom: 4px;
+    }
+    .map-detail-line {
+      margin: 3px 0;
+      line-height: 1.35;
+    }
+    .map-detail-link {
+      color: #2563eb;
+      font-weight: 600;
+      text-decoration: none;
+    }
+    .map-detail-link:hover {
+      text-decoration: underline;
+    }
+    .map-detail-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+    .map-tech-pill {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: 999px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      background: #f1f5f9;
+      color: #334155;
+    }
+    .map-tech-pill.is-yes {
+      background: #dcfce7;
+      border-color: #86efac;
+      color: #166534;
+    }
+    .map-tech-pill.is-no {
+      background: #fee2e2;
+      border-color: #fca5a5;
+      color: #991b1b;
+    }
+    .map-detail-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid #e2e8f0;
+      margin-top: 10px;
+    }
+    .map-detail-actions button {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      flex: 1 1 auto;
+    }
+    .btn-whatsapp {
+      background: #16a34a;
+      color: #ffffff;
+      border-color: #15803d;
+    }
+    .leaflet-popup-content {
+      margin: 10px 12px;
+      line-height: 1.35;
+      font-size: 0.8rem;
+      max-width: 300px;
+    }
+
+    #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
+
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    @media (max-width: 780px) {
+      .form-grid-3, .form-grid-4, .form-grid-2 { grid-template-columns: 1fr; }
+    }
+    .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; }
+    .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
+    .field label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
+    input, select, textarea {
+      width: 100%;
+      padding: 0 10px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      font-size: 0.88rem;
+      background: #fff;
+      color: var(--text);
+    }
+    input:not([type="checkbox"]):not([type="radio"]), select {
+      height: 36px;
+    }
+    textarea {
+      padding: 8px 10px;
+    }
+    input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
+    .euro-input-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .euro-prefix {
+      position: absolute;
+      left: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    .euro-input {
+      padding-left: 24px !important;
+    }
+    .costo-euro-wrap {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    .costo-euro-prefix {
+      position: absolute;
+      left: 10px;
+      color: var(--danger);
+      font-weight: 700;
+      font-size: 0.9rem;
+      pointer-events: none;
+    }
+    .costo-voce-input {
+      color: var(--danger) !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    .totale-costi-wrap .costo-euro-prefix {
+      color: #b91c1c;
+    }
+    .totale-costi-input {
+      background: #fef2f2 !important;
+      border-color: #fca5a5 !important;
+      color: #b91c1c !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    .prezzo-definitivo-wrap .euro-prefix {
+      color: #15803d;
+    }
+    .prezzo-definitivo-input {
+      background: #f0fdf4 !important;
+      border-color: #86efac !important;
+      color: #15803d !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    textarea { min-height: 76px; resize: vertical; }
+
+    .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: center; margin-bottom: 12px; }
+    @media (max-width: 780px) {
+      .checkbox-row { grid-template-columns: 1fr; }
+    }
+    .checkbox-item { display: flex; align-items: center; gap: 7px; font-weight: 600; font-size: 0.85rem; white-space: nowrap; }
+    .checkbox-item input[type="checkbox"] { width: 17px; height: 17px; flex: 0 0 auto; }
+    .storico-flags-row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 8px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; overflow-x: auto; }
+    .storico-flags-row .checkbox-item { gap: 4px; font-size: 0.78rem; }
+    .storico-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
+    .prossimo-inline-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
+    .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
+    .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
+    .btn-add-storico-2righe { height: 42px; padding: 0 10px; font-size: 0.76rem; line-height: 1.15; text-align: center; white-space: normal; width: auto; }
+    .storico-table { table-layout: fixed; }
+    .storico-table th, .storico-table td { padding: 7px 5px; font-size: 0.78rem; word-wrap: break-word; }
+    @media (max-width: 780px) {
+      .storico-flags-row { flex-wrap: wrap; }
+      .prossimo-inline-row, .storico-dp-grid, .storico-tempi-row { grid-template-columns: 1fr; }
+    }
+
+    .autocomplete-list {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-top: 0;
+      border-radius: 0 0 6px 6px;
+      max-height: 200px;
+      overflow-y: auto;
+      z-index: 999;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.12);
+    }
+    .autocomplete-item { padding: 7px 10px; cursor: pointer; font-size: 0.86rem; }
+    .autocomplete-item:hover { background: #eff6ff; }
+
+    .inline-btn-row { display: flex; gap: 6px; align-items: center; margin-top: 4px; flex-wrap: wrap; }
+    .small-note { font-size: 0.78rem; color: var(--muted); }
+    .card-footer-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .status-banner { font-size: 0.82rem; color: #e2e8f0; }
+
+    .storico-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+    }
+    .storico-totale-tempo {
+      background: #eff6ff !important;
+      border-color: #93c5fd !important;
+      color: #1e3a8a !important;
+      font-weight: 700 !important;
+    }
+  </style>
+</head>
+<body>
+<header>
+  <div class="header-left">
+    <h1>Gestionale Pulizia Fotovoltaico</h1>
+    <div class="nav-tabs" id="navTabs" style="display:none;">
+      <button type="button" class="nav-tab active-tab" data-page="clienti">Schede Clienti</button>
+      <button type="button" class="nav-tab" data-page="mappa">Mappa</button>
+    </div>
+  </div>
+  <div class="header-actions">
+    <button class="primary" id="btnNuovaScheda" style="display:none;">+ Nuova Scheda</button>
+    <button id="btnConfigDb">Configura Supabase</button>
+    <span class="status-banner" id="dbStatus">Accesso richiesto</span>
+    <button class="danger" id="btnLogout" style="display:none;">Esci</button>
+  </div>
+</header>
+
+<!-- Configurazione Supabase -->
+<div class="container" id="configContainer" style="display:none; padding-bottom: 0;">
+  <div class="panel">
+    <h2 class="section-title">Connessione Supabase</h2>
+    <div class="form-grid-2">
+      <div class="field">
+        <label for="sbUrl">Supabase Project URL</label>
+        <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+      </div>
+      <div class="field">
+        <label for="sbKey">Supabase Anon / Publishable Key</label>
+        <input type="text" id="sbKey" placeholder="eyJ..." />
+      </div>
+    </div>
+    <div class="inline-btn-row">
+      <button class="primary" id="btnSalvaConfig">Salva Configurazione</button>
+      <button id="btnChiudiConfig">Chiudi</button>
+    </div>
+  </div>
+</div>
+
+<!-- Schermata di Login -->
+<div class="auth-wrapper" id="loginView">
+  <div class="auth-card">
+    <h2>Accesso Gestionale</h2>
+    <p class="auth-sub">Inserisci le credenziali utente configurate su Supabase Auth.</p>
+    <div class="auth-error" id="loginError"></div>
+    <form id="loginForm">
+      <div class="field">
+        <label for="loginEmail">Email</label>
+        <input type="email" id="loginEmail" required autocomplete="username" placeholder="nome@esempio.it" />
+      </div>
+      <div class="field">
+        <label for="loginPassword">Password</label>
+        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+      </div>
+      <div class="inline-btn-row" style="margin-top: 14px;">
+        <button type="submit" class="primary" style="width: 100%;">Accedi</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Applicazione Principale -->
+<div class="container" id="appView" style="display:none;">
+  <!-- Barra Filtri Schede Clienti -->
+  <div class="panel filter-bar" id="clientiFilterBar">
+    <div class="filter-row">
+      <span class="filter-label">Stato</span>
+      <div class="filter-group">
+        <button type="button" class="stato-btn active-filter" data-stato="TUTTI">TUTTI</button>
+        <button type="button" class="stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
+        <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</button>
+        <button type="button" class="stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</button>
+        <button type="button" class="stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI IN ATTESA</button>
+        <button type="button" class="stato-btn" data-stato="RIFIUTATI">RIFIUTATI</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <span class="filter-label">Tipologia Intervento</span>
+      <div class="filter-group">
+        <select id="filtroTipologia" style="width: 225px;">
+          <option value="TUTTI">TUTTI</option>
+          <option value="INDUSTRIALI">INDUSTRIALI</option>
+          <option value="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</option>
+          <option value="PARCHI">PARCHI</option>
+          <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
+        </select>
+        <span class="filter-sub-label" style="margin-left: 8px;">Ordina:</span>
+        <select id="sortSelect" style="width: 225px;">
+          <option value="">Predefinito</option>
+          <option value="nome">NOME</option>
+          <option value="provenienza">PROVENIENZA</option>
+          <option value="paese">COMUNE</option>
+          <option value="ultimo_data">ULTIMO INTERVENTO</option>
+          <option value="prossimo_data">PROSSIMO INTERVENTO</option>
+          <option value="n_moduli">N. MODULI</option>
+          <option value="kw_totali">KW TOTALI</option>
+          <option value="servizio">SERVIZIO</option>
+        </select>
+        <button type="button" id="btnSortDir" title="Inverti direzione ordinamento">▲ Cresc.</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+      <span class="filter-label">Filtri</span>
+      <div class="filter-group">
+        <button type="button" class="quick-filter-btn" data-qfilter="ORDINE">ORDINE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="PIN">PIN</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="WAPP">WAPP</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="DA_FATTURARE">DA FATTURARE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="DA_PAGARE">DA PAGARE</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="PROSSIMO_INTERVENTO">PROSSIMO INTERV.</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="SOPRALLUOGHI">SOPRALLUOGHI</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="DISSUASORI">DISSUASORI</button>
+        <button type="button" id="btnResetFiltriRiga">Reset</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Barra Filtro Mappa (solo per categoria, default CONFERMATI ANNO IN CORSO) -->
+  <div class="panel filter-bar" id="mappaFilterBar" style="display:none;">
+    <div class="filter-row">
+      <span class="filter-label">Categoria Mappa</span>
+      <button class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
+      <button class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
+      <button class="mappa-btn" data-mappa="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
+      <button class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
+      <button class="mappa-btn" data-mappa="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
+      <span class="filter-sep" style="margin: 0 14px;"></span>
+      <button class="mappa-btn" data-mappa="LAVAGGI">LAVAGGI</button>
+      <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
+      <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
+    </div>
+  </div>
+
+  <!-- PAGINA 1: SCHEDE CLIENTI (Elenco a sinistra, Dettaglio a destra) -->
+  <div id="pageClienti" class="split-layout">
+    <div class="panel list-column">
+      <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
+        <h2 class="section-title" style="margin:0;">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
+        <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 320px; flex: 1 1 220px;" />
+      </div>
+      <div style="max-height: 780px; overflow: auto;">
+        <table>
+          <thead>
+            <tr>
+              <th class="th-sort" data-sort="nome">Nome e Cognome <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
+              <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
+              <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
+              <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
+              <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th class="col-admin">Amministrativo</th>
+              <th>Prezzo Ultimo</th>
+            </tr>
+          </thead>
+          <tbody id="tabellaBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="panel" id="schedaPanel">
+      <h2 class="section-title" id="titoloScheda">Scheda Cliente / Intervento</h2>
+
+      <!-- Riga 1: Stato - Tipologia / Mappa -->
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="stato">Stato</label>
+          <select id="stato" data-stato="PREVENTIVI IN ATTESA">
+            <option value="ESEGUITI">ESEGUITI</option>
+            <option value="CONFERMATI ANNO IN CORSO">CONFERMATI ANNO IN CORSO</option>
+            <option value="CONFERMATI ANNO SUCCESSIVO">CONFERMATI ANNO SUCCESSIVO</option>
+            <option value="PREVENTIVI IN ATTESA" selected>PREVENTIVI IN ATTESA</option>
+            <option value="RIFIUTATI">RIFIUTATI</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="tipologia_intervento">Tipologia / Mappa</label>
+          <select id="tipologia_intervento">
+            <option value="INDUSTRIALI">INDUSTRIALI</option>
+            <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
+            <option value="PARCHI">PARCHI</option>
+            <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="checkbox-row" style="grid-template-columns: repeat(3, max-content); gap: 18px; margin-bottom: 12px;">
+        <label class="checkbox-item"><input type="checkbox" id="flag_sopralluoghi" /> SOPRALLUOGHI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_dissuasori" /> DISSUASORI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_lavaggi" /> LAVAGGI</label>
+      </div>
+
+      <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="codice_cliente">Codice Cliente</label>
+          <input type="text" id="codice_cliente" placeholder="PRV-001" />
+        </div>
+        <div class="field">
+          <label for="provenienza">Provenienza</label>
+          <input type="text" id="provenienza" placeholder="Es. Passaparola, Sito, Google..." />
+        </div>
+        <div class="field">
+          <label for="nome">Nome</label>
+          <input type="text" id="nome" placeholder="Nome cliente o azienda" />
+        </div>
+      </div>
+
+      <!-- Riga 3: Telefono - Email -->
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="telefono">Telefono</label>
+          <input type="text" id="telefono" placeholder="+39 ..." />
+        </div>
+        <div class="field">
+          <label for="email">Email</label>
+          <input type="email" id="email" placeholder="email@esempio.it" />
+        </div>
+      </div>
+
+      <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
+      <div class="form-grid-4" style="margin-bottom: 6px;">
+        <div class="field">
+          <label for="comune">Comune</label>
+          <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
+          <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
+        </div>
+        <div class="field">
+          <label for="cap">CAP</label>
+          <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
+        </div>
+        <div class="field">
+          <label for="indirizzo">Indirizzo</label>
+          <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
+        </div>
+        <div class="field">
+          <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
+          <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
+        </div>
+      </div>
+      <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
+        <span class="small-note" id="geoStatus"></span>
+        <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
+      </div>
+
+      <hr class="section-divider" />
+      <h2 class="section-title">Dati Tecnici Impianto</h2>
+
+      <div class="form-grid-4">
+        <div class="field">
+          <label for="n_moduli">N. Moduli</label>
+          <input type="number" id="n_moduli" min="0" step="1" value="0" />
+        </div>
+        <div class="field">
+          <label for="kw_totali">kW Totali</label>
+          <input type="number" id="kw_totali" min="0" step="0.01" value="0" />
+        </div>
+        <div class="field">
+          <label for="kw_modulo">kW/Modulo</label>
+          <input type="text" id="kw_modulo" readonly value="0.000" />
+        </div>
+        <div class="field">
+          <label for="mq_totali">Mq Totali (2,4mq/Modulo)</label>
+          <input type="text" id="mq_totali" readonly value="0.00" />
+        </div>
+      </div>
+
+      <div class="checkbox-row">
+        <label class="checkbox-item"><input type="checkbox" id="disponibilita_acqua" /> Disp. Acqua</label>
+        <label class="checkbox-item"><input type="checkbox" id="disponibilita_corrente" /> Disp. Corrente</label>
+        <label class="checkbox-item"><input type="checkbox" id="presenza_linea_vita" /> Presenza Linea Vita</label>
+      </div>
+
+      <div class="form-grid-3">
+        <div class="field">
+          <label for="modalita_accesso">Modalità di accesso</label>
+          <select id="modalita_accesso">
+            <option value="Velux/Botola">Velux/Botola</option>
+            <option value="Abbaino/Finestra">Abbaino/Finestra</option>
+            <option value="Terrazzo/Balcone">Terrazzo/Balcone</option>
+            <option value="Scala Terra" selected>Scala Terra</option>
+            <option value="Doppia Scala">Doppia Scala</option>
+            <option value="Scala 6M">Scala 6M</option>
+            <option value="PLE">PLE</option>
+            <option value="Stegolatura">Stegolatura</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="criticita">Criticità</label>
+          <input type="text" id="criticita" placeholder="Ostacoli, pendenze, permessi..." />
+        </div>
+        <div class="field">
+          <label for="note_tecniche">Note</label>
+          <input type="text" id="note_tecniche" placeholder="Dettagli tecnici aggiuntivi..." />
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+      <h2 class="section-title">Costi Spostamento</h2>
+
+      <div class="form-grid-4">
+        <div class="field">
+          <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore:min)</label>
+          <input type="text" id="tempo_tragitto_ore" inputmode="numeric" placeholder="0:00" value="0:00" />
+        </div>
+        <div class="field">
+          <label for="costo_tempo_tragitto">Costo tempo (€30/h)</label>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="km_tragitto">Km tragitto A/R</label>
+          <input type="number" id="km_tragitto" min="0" step="0.1" value="0" />
+        </div>
+        <div class="field">
+          <label for="costo_km_usura">Costo km (€0,25/km)</label>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid-4">
+        <div class="field">
+          <label for="prezzo_carburante_litro">Prezzo Carburante (€/L)</label>
+          <input type="number" id="prezzo_carburante_litro" min="0" step="0.001" value="2.20" />
+        </div>
+        <div class="field">
+          <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="pedaggi">Pedaggi A/R</label>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="totale_costi_spostamento">Totale Costi Spostamento</label>
+          <div class="costo-euro-wrap totale-costi-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <hr class="section-divider" />
+      <h2 class="section-title">Preventivo e Controllo Operativo / Amministrativo</h2>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="prezzo_stimato">Prezzo Stimato</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" />
+          </div>
+          <div class="inline-btn-row">
+            <button type="button" id="btnApplicaStimato">APPLICA STIMATO</button>
+            <span class="small-note" id="dettaglioStimato"></span>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="prezzo_equilibrato">Prezzo Equilibrato (ESEGUITI simili)</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_equilibrato" class="euro-input" min="0" step="0.01" value="0" />
+          </div>
+          <div class="inline-btn-row">
+            <button type="button" id="btnApplicaEquilibrato">APPLICA EQUILIBRATO</button>
+            <span class="small-note" id="dettaglioEquilibrato"></span>
+          </div>
+        </div>
+      </div>
+
+      <div class="form-grid-2">
+        <div class="field">
+          <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="sconto_arrotondamento" class="euro-input" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="prezzo_definitivo">Prezzo Definitivo (€ i.e.)</label>
+          <div class="euro-input-wrap prezzo-definitivo-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="prezzo_definitivo" class="euro-input prezzo-definitivo-input" step="0.01" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="note">Note Generali</label>
+        <textarea id="note" placeholder="Appunti generali, riferimenti, accordi..."></textarea>
+      </div>
+
+      <!-- Sezione Storico Cliente a Parte -->
+      <hr class="section-divider" />
+      <div class="storico-box">
+        <h2 class="section-title">Storico Cliente (Interventi Eseguiti & Scadenze Richieste)</h2>
+
+        <div class="storico-flags-row">
+          <label class="checkbox-item"><input type="checkbox" id="flag_ordine" /> Ordine</label>
+          <label class="checkbox-item"><input type="checkbox" id="flag_pin" /> Pin</label>
+          <label class="checkbox-item"><input type="checkbox" id="flag_wapp" /> Wapp</label>
+          <label class="checkbox-item"><input type="checkbox" id="flag_fatturato" /> Da Fatturare</label>
+          <label class="checkbox-item"><input type="checkbox" id="flag_pagato" /> Da Pagare</label>
+        </div>
+
+        <div class="prossimo-inline-row">
+          <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
+          <input type="date" id="prossimo_intervento_richiesto" />
+        </div>
+
+        <div class="storico-dp-grid">
+          <div class="field">
+            <label for="storicoData">Data Intervento</label>
+            <input type="date" id="storicoData" />
+          </div>
+          <div class="field">
+            <label for="storicoPrezzo">Prezzo (€)</label>
+            <input type="number" id="storicoPrezzo" step="0.01" min="0" placeholder="0.00" />
+          </div>
+        </div>
+
+        <div class="storico-tempi-row">
+          <div class="field">
+            <label for="storicoAllestimento">Allestimento</label>
+            <input type="text" id="storicoAllestimento" inputmode="numeric" placeholder="0:00" value="0:00" />
+          </div>
+          <div class="field">
+            <label for="storicoLavaggio">Lavaggio</label>
+            <input type="text" id="storicoLavaggio" inputmode="numeric" placeholder="0:00" value="0:00" />
+          </div>
+          <div class="field">
+            <label for="storicoTotaleTempo">Tempo Totale</label>
+            <input type="text" id="storicoTotaleTempo" class="storico-totale-tempo" readonly value="0:00" />
+          </div>
+          <button type="button" id="btnAggiungiStorico" class="btn-add-storico-2righe">+ Aggiungi<br>allo storico</button>
+        </div>
+
+        <table class="storico-table">
+          <thead>
+            <tr>
+              <th>Data Interventi</th>
+              <th>Prezzo</th>
+              <th>Durata</th>
+              <th>Azione</th>
+            </tr>
+          </thead>
+          <tbody id="storicoBody"></tbody>
+        </table>
+      </div>
+
+      <div class="card-footer-bar">
+        <div class="inline-btn-row">
+          <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
+          <button type="button" id="btnResetForm">Pulisci / Nuova</button>
+        </div>
+        <button type="button" class="danger" id="btnEliminaScheda">Elimina scheda</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGINA 2: MAPPA DEDICATA -->
+  <div id="pageMappa" style="display:none;">
+    <div class="panel">
+      <h2 class="section-title">Mappa Interventi — Confermati Anno in Corso</h2>
+      <div id="map">
+        <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
+const DEFAULT_PREZZO_CARBURANTE = 2.20;
+const PREFIX_MAP = {
+  'INDUSTRIALI': 'IND',
+  'PRIVATI-CONDOMINI': 'PRV',
+  'PARCHI': 'PAR',
+  'ALTRI INTERVENTI': 'XTR'
+};
+const STATO_COLORS = {
+  'ESEGUITI': '#22c55e',
+  'CONFERMATI ANNO IN CORSO': '#38bdf8',
+  'CONFERMATI ANNO SUCCESSIVO': '#2563eb',
+  'PREVENTIVI IN ATTESA': '#facc15',
+  'RIFIUTATI': '#ef4444'
+};
+
+let supabaseClient = null;
+let currentUser = null;
+let interventi = [];
+let selectedId = null;
+let activePage = 'clienti';
+let filtroStato = 'TUTTI';
+let filtroMappa = 'TUTTI';
+let storicoCorrente = [];
+let comuniItaliani = [];
+let map = null, markersLayer = null;
+
+function aggiornaStileSelectStato() {
+  const sel = document.getElementById('stato');
+  sel.setAttribute('data-stato', sel.value || '');
+}
+
+function setActivePage(pageName) {
+  activePage = pageName;
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.classList.toggle('active-tab', tab.dataset.page === pageName);
+  });
+  document.getElementById('pageClienti').style.display = pageName === 'clienti' ? 'grid' : 'none';
+  document.getElementById('clientiFilterBar').style.display = pageName === 'clienti' ? 'flex' : 'none';
+  document.getElementById('pageMappa').style.display = pageName === 'mappa' ? 'block' : 'none';
+  document.getElementById('mappaFilterBar').style.display = pageName === 'mappa' ? 'flex' : 'none';
+
+  if (pageName === 'mappa') {
+    initMap();
+    hideMapDetailCard();
+      renderMapMarkers();
+  }
+}
+
+function initMap() {
+  if (!map) {
+    map = L.map('map').setView([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], 9);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap'
+    }).addTo(map);
+    L.circleMarker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], {
+      radius: 8, color: '#0f172a', fillColor: '#0f172a', fillOpacity: 0.95
+    }).addTo(map).bindPopup('<b>Sede Operativa: Druento</b>');
+    markersLayer = L.layerGroup().addTo(map);
+  }
+  setTimeout(() => map.invalidateSize(), 150);
+}
+
+async function loadComuni() {
+  const fallback = [
+    { nome: 'Druento', cap: '10040', provincia: 'TO' },
+    { nome: 'Torino', cap: '10121', provincia: 'TO' },
+    { nome: 'Venaria Reale', cap: '10078', provincia: 'TO' },
+    { nome: 'Collegno', cap: '10093', provincia: 'TO' },
+    { nome: 'Rivoli', cap: '10098', provincia: 'TO' },
+    { nome: 'Chivasso', cap: '10034', provincia: 'TO' },
+    { nome: 'Ivrea', cap: '10015', provincia: 'TO' },
+    { nome: 'Pinerolo', cap: '10064', provincia: 'TO' },
+    { nome: 'Ciriè', cap: '10073', provincia: 'TO' },
+    { nome: 'Moncalieri', cap: '10024', provincia: 'TO' },
+    { nome: 'Asti', cap: '14100', provincia: 'AT' },
+    { nome: 'Cuneo', cap: '12100', provincia: 'CN' },
+    { nome: 'Alessandria', cap: '15121', provincia: 'AL' },
+    { nome: 'Novara', cap: '28100', provincia: 'NO' },
+    { nome: 'Milano', cap: '20121', provincia: 'MI' }
+  ];
+  try {
+    const res = await fetch('https://raw.githubusercontent.com/matteocontrini/comuni-json/master/comuni.json');
+    if (res.ok) {
+      const data = await res.json();
+      comuniItaliani = data.map(c => ({
+        nome: c.nome,
+        cap: (c.cap && c.cap[0]) || '',
+        provincia: c.sigla || ''
+      }));
+      return;
+    }
+  } catch (_) {}
+  comuniItaliani = fallback;
+}
+
+function initSupabaseFromStorage() {
+  const url = localStorage.getItem('sb_url') || '';
+  const key = localStorage.getItem('sb_key') || '';
+  document.getElementById('sbUrl').value = url;
+  document.getElementById('sbKey').value = key;
+  if (url && key && window.supabase) {
+    supabaseClient = window.supabase.createClient(url, key);
+  } else {
+    supabaseClient = null;
+    document.getElementById('configContainer').style.display = 'block';
+  }
+}
+
+function updateAuthUI() {
+  const loggedIn = !!currentUser;
+  document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
+  document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
+  document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
+  document.getElementById('btnNuovaScheda').style.display = loggedIn ? 'inline-block' : 'none';
+  document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
+  document.getElementById('dbStatus').textContent = loggedIn
+    ? `Utente: ${currentUser.email}`
+    : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
+
+  if (loggedIn) {
+    setActivePage(activePage);
+  }
+}
+
+async function checkSession() {
+  if (!supabaseClient) {
+    currentUser = null;
+    updateAuthUI();
+    return;
+  }
+  const { data } = await supabaseClient.auth.getSession();
+  currentUser = data?.session?.user || null;
+  updateAuthUI();
+  if (currentUser) {
+    await fetchInterventi();
+    fillForm(null);
+  }
+}
+
+async function fetchInterventi() {
+  if (!supabaseClient || !currentUser) return;
+  const { data, error } = await supabaseClient
+    .from('interventi')
+    .select('*')
+    .order('created_at', { ascending: false });
+  if (error) {
+    alert('Errore caricamento dati: ' + error.message);
+    return;
+  }
+  interventi = Array.isArray(data) ? data : [];
+  renderAll();
+}
+
+function generaCodiceProgressivo(tipologia) {
+  const prefix = PREFIX_MAP[tipologia] || 'XTR';
+  let maxNum = 0;
+  for (const item of interventi) {
+    const code = (item.codice_cliente || '').trim().toUpperCase();
+    const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
+    if (match) {
+      const n = parseInt(match[1], 10);
+      if (n > maxNum) maxNum = n;
+    }
+  }
+  return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+}
+
+function ricalcolaTecnica() {
+  const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
+  const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
+  const kwModulo = moduli > 0 ? (kw / moduli) : 0;
+  const mqTotali = moduli * 2.4;
+
+  document.getElementById('kw_modulo').value = kwModulo.toFixed(3);
+  document.getElementById('mq_totali').value = mqTotali.toFixed(2);
+  calcolaPrezziSuggeriti();
+}
+
+function aggiornaEtichettaCarburante(prezzoLitro) {
+  const lbl = document.querySelector('label[for="costo_carburante"]');
+  if (lbl) {
+    lbl.textContent = `Costo Carburante (15km/l * €${prezzoLitro.toFixed(2).replace('.', ',')}/l)`;
+  }
+}
+
+function aggiornaTotaleCostiSpostamento() {
+  const costoTempo = parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0;
+  const costoKm = parseFloat(document.getElementById('costo_km_usura').value) || 0;
+  const costoCarburante = parseFloat(document.getElementById('costo_carburante').value) || 0;
+  const pedaggi = parseFloat(document.getElementById('pedaggi').value) || 0;
+  const totale = costoTempo + costoKm + costoCarburante + pedaggi;
+  document.getElementById('totale_costi_spostamento').value = totale.toFixed(2);
+}
+
+function oreDecimaliAFormatoOrario(oreDecimali) {
+  const totMinuti = Math.max(0, Math.round((Number(oreDecimali) || 0) * 60));
+  const ore = Math.floor(totMinuti / 60);
+  const minuti = totMinuti % 60;
+  return `${ore}:${String(minuti).padStart(2, '0')}`;
+}
+
+function formatoOrarioAOreDecimali(valoreOrario) {
+  const raw = String(valoreOrario || '').trim();
+  if (!raw) return 0;
+  if (raw.includes(':')) {
+    const [hStr, mStr = '0'] = raw.split(':');
+    const h = Math.max(0, parseInt(hStr, 10) || 0);
+    const m = Math.max(0, parseInt(mStr, 10) || 0);
+    return h + (m / 60);
+  }
+  const normalized = raw.replace(',', '.');
+  const num = parseFloat(normalized);
+  return Number.isNaN(num) ? 0 : Math.max(0, num);
+}
+
+function ricalcolaCostiDaTragitto(tempoOre, kmAr, highwayKmAr = null) {
+  const t = Math.max(0, Number(tempoOre) || 0);
+  const km = Math.max(0, Number(kmAr) || 0);
+  const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
+
+  aggiornaEtichettaCarburante(carburanteLitro);
+  document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(t);
+  document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
+  document.getElementById('km_tragitto').value = km.toFixed(1);
+  document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
+  document.getElementById('costo_carburante').value = ((km / 15) * carburanteLitro).toFixed(2);
+
+  if (highwayKmAr !== null) {
+    document.getElementById('pedaggi').value = (Math.max(0, highwayKmAr) * 0.08).toFixed(2);
+  }
+  aggiornaTotaleCostiSpostamento();
+}
+
+function aggiornaDaModificaManualeCosti(formattaTempo = false) {
+  const tempoInput = document.getElementById('tempo_tragitto_ore');
+  const t = formatoOrarioAOreDecimali(tempoInput.value);
+  if (formattaTempo) {
+    tempoInput.value = oreDecimaliAFormatoOrario(t);
+  }
+  const km = Math.max(0, parseFloat(document.getElementById('km_tragitto').value) || 0);
+  const carburanteLitro = Math.max(0, parseFloat(document.getElementById('prezzo_carburante_litro').value) || 0);
+
+  aggiornaEtichettaCarburante(carburanteLitro);
+  document.getElementById('costo_tempo_tragitto').value = (t * 30).toFixed(2);
+  document.getElementById('costo_km_usura').value = (km * 0.25).toFixed(2);
+  document.getElementById('costo_carburante').value = ((km / 15) * carburanteLitro).toFixed(2);
+  aggiornaTotaleCostiSpostamento();
+}
+
+async function geocodeAndRoute(forceFromAddress = true) {
+  const statusEl = document.getElementById('geoStatus');
+  const comune = document.getElementById('comune').value.trim();
+  const cap = document.getElementById('cap').value.trim();
+  const indirizzo = document.getElementById('indirizzo').value.trim();
+  const gpsRaw = document.getElementById('coordinate_gps').value.trim();
+
+  let lat = null, lon = null;
+
+  if (forceFromAddress && (indirizzo || comune || cap)) {
+    statusEl.textContent = 'Ricerca coordinate...';
+    const q = encodeURIComponent(`${indirizzo}, ${cap} ${comune}, Italia`);
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const results = await res.json();
+      if (results && results[0]) {
+        lat = parseFloat(results[0].lat);
+        lon = parseFloat(results[0].lon);
+        document.getElementById('coordinate_gps').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+      }
+    } catch (_) {}
+  }
+
+  if (lat === null || lon === null) {
+    const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
+    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      lat = parts[0];
+      lon = parts[1];
+    }
+  }
+
+  if (lat === null || lon === null) {
+    statusEl.textContent = 'Coordinate non trovate';
+    return;
+  }
+
+  statusEl.textContent = 'Calcolo tragitto A/R...';
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${SEDE_DRUENTO.lon},${SEDE_DRUENTO.lat};${lon},${lat}?overview=false&steps=true`;
+    const r = await fetch(url);
+    const json = await r.json();
+    if (json.routes && json.routes[0]) {
+      const route = json.routes[0];
+      const kmAr = (route.distance / 1000) * 2;
+      const oreAr = (route.duration / 3600) * 2;
+
+      let highwayMeters = 0;
+      for (const leg of route.legs || []) {
+        for (const step of leg.steps || []) {
+          const ref = (step.ref || '').toUpperCase();
+          if (ref.startsWith('A') || (step.name || '').toLowerCase().includes('autostrada')) {
+            highwayMeters += step.distance || 0;
+          }
+        }
+      }
+      const highwayKmAr = (highwayMeters / 1000) * 2;
+
+      ricalcolaCostiDaTragitto(oreAr, kmAr, highwayKmAr);
+      calcolaPrezziSuggeriti();
+      statusEl.textContent = `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`;
+    } else {
+      statusEl.textContent = 'Percorso non disponibile';
+    }
+  } catch (_) {
+    statusEl.textContent = 'Errore calcolo percorso';
+  }
+}
+
+function calcolaPrezziSuggeriti() {
+  const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
+  const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
+  const mq = moduli * 2.4;
+
+  // Formula corretta:
+  // - Prezzo all'ora: (1 minuto a pannello + 1 ora fissa aggiuntiva) * 180 €/h = ((moduli / 60) + 1) * 180
+  // - Prezzo al kW: 10 € * kW + 100 € fisso
+  // - Prezzo al mq: 2 € * mq + 100 € fisso
+  const quotaOre = ((moduli / 60) + 1) * 180;
+  const quotaKw = (kw * 10) + 100;
+  const quotaMq = (mq * 2) + 100;
+  const stimato = (quotaOre + quotaKw + quotaMq) / 3;
+
+  document.getElementById('prezzo_stimato').value = stimato.toFixed(2);
+  document.getElementById('dettaglioStimato').textContent =
+    `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
+
+  const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
+  const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
+
+  if (eseguiti.length === 0) {
+    document.getElementById('prezzo_equilibrato').value = stimato.toFixed(2);
+    document.getElementById('dettaglioEquilibrato').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
+    return;
+  }
+
+  let pesoTotale = 0;
+  let sommaPesata = 0;
+  for (const s of eseguiti) {
+    const sMod = Number(s.n_moduli) || 1;
+    const sKw = Number(s.kw_totali) || 1;
+    const sKm = Number(s.km_tragitto) || 0;
+    const distDiff =
+      Math.abs(moduli - sMod) / Math.max(moduli, sMod, 1) +
+      Math.abs(kw - sKw) / Math.max(kw, sKw, 1) +
+      Math.abs(kmAttuali - sKm) / Math.max(kmAttuali, sKm, 10);
+    const peso = 1 / (0.25 + distDiff);
+    pesoTotale += peso;
+    sommaPesata += (Number(s.prezzo_definitivo) || 0) * peso;
+  }
+
+  const equilibrato = sommaPesata / pesoTotale;
+  document.getElementById('prezzo_equilibrato').value = equilibrato.toFixed(2);
+  document.getElementById('dettaglioEquilibrato').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
+}
+
+function aggiornaPrezzoDefinitivoDaSconto() {
+  const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
+  const scontoArr = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
+  document.getElementById('prezzo_definitivo').value = (base + scontoArr).toFixed(2);
+}
+
+function aggiornaTotaleStoricoTempo(formattaCampi = false) {
+  const allInput = document.getElementById('storicoAllestimento');
+  const lavInput = document.getElementById('storicoLavaggio');
+  if (!allInput || !lavInput) return;
+
+  const allOre = formatoOrarioAOreDecimali(allInput.value);
+  const lavOre = formatoOrarioAOreDecimali(lavInput.value);
+
+  if (formattaCampi) {
+    allInput.value = oreDecimaliAFormatoOrario(allOre);
+    lavInput.value = oreDecimaliAFormatoOrario(lavOre);
+  }
+
+  document.getElementById('storicoTotaleTempo').value = oreDecimaliAFormatoOrario(allOre + lavOre);
+}
+
+function formattaRiepilogoTempiStorico(row) {
+  const allOre = Number(row.tempo_allestimento_ore) || 0;
+  const lavOre = Number(row.tempo_lavaggio_ore) || 0;
+  const totOre = (row.tempo_totale_ore !== undefined && row.tempo_totale_ore !== null)
+    ? (Number(row.tempo_totale_ore) || 0)
+    : (allOre + lavOre);
+
+  if (allOre === 0 && lavOre === 0 && totOre === 0) {
+    return '<span class="small-note">—</span>';
+  }
+  return `
+    <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
+    <div class="small-note">Allest.: ${oreDecimaliAFormatoOrario(allOre)} · Lav.: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+  `;
+}
+
+function renderStorico() {
+  const tbody = document.getElementById('storicoBody');
+  tbody.innerHTML = '';
+  if (!storicoCorrente.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="small-note">Nessun intervento registrato nello storico.</td></tr>';
+    return;
+  }
+  storicoCorrente.forEach((row, idx) => {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span> <span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td>${item.provenienza || '—'}</td>
+      <td>${dotsHtml}</td>
+      <td>${item.comune || '—'}</td>
+      <td class="col-data-interv">${ultimoInfo.dataLabel}</td>
+      <td class="col-data-interv">${formatDateSlash(item.prossimo_intervento_richiesto)}</td>
+      <td class="col-admin">${renderAdminBadges(item)}</td>
+      <td><b>${ultimoInfo.prezzoLabel}</b></td>
+    `;
+    tr.querySelector('.btn-del-storico').addEventListener('click', (e) => {
+      e.stopPropagation();
+      storicoCorrente.splice(idx, 1);
+      renderStorico();
+    });
+    tbody.appendChild(tr);
+  });
+}
+
+function getFormData() {
+  const gpsRaw = document.getElementById('coordinate_gps').value.trim();
+  const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
+  const lat = (parts.length === 2 && !Number.isNaN(parts[0])) ? parts[0] : null;
+  const lon = (parts.length === 2 && !Number.isNaN(parts[1])) ? parts[1] : null;
+  const prezzoCarburante = parseFloat(document.getElementById('prezzo_carburante_litro').value) || DEFAULT_PREZZO_CARBURANTE;
+  const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
+
+  const generatedId = selectedId || (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  }));
+
+  return {
+    id: generatedId,
+    stato: document.getElementById('stato').value,
+    tipologia_intervento: document.getElementById('tipologia_intervento').value,
+    categoria_mappa: document.getElementById('tipologia_intervento').value,
+    codice_cliente: document.getElementById('codice_cliente').value.trim(),
+    provenienza: document.getElementById('provenienza').value.trim(),
+    nome: document.getElementById('nome').value.trim(),
+    telefono: document.getElementById('telefono').value.trim(),
+    email: document.getElementById('email').value.trim(),
+    comune: document.getElementById('comune').value.trim(),
+    cap: document.getElementById('cap').value.trim(),
+    indirizzo: document.getElementById('indirizzo').value.trim(),
+    coordinate_gps: gpsRaw,
+    latitudine: lat,
+    longitudine: lon,
+    n_moduli: parseInt(document.getElementById('n_moduli').value, 10) || 0,
+    kw_totali: parseFloat(document.getElementById('kw_totali').value) || 0,
+    disponibilita_acqua: document.getElementById('disponibilita_acqua').checked,
+    disponibilita_corrente: document.getElementById('disponibilita_corrente').checked,
+    presenza_linea_vita: document.getElementById('presenza_linea_vita').checked,
+    modalita_accesso: document.getElementById('modalita_accesso').value,
+    criticita: document.getElementById('criticita').value.trim(),
+    note_tecniche: document.getElementById('note_tecniche').value.trim(),
+    tempo_tragitto_ore: formatoOrarioAOreDecimali(document.getElementById('tempo_tragitto_ore').value),
+    costo_tempo_tragitto: parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0,
+    km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
+    costo_km_usura: parseFloat(document.getElementById('costo_km_usura').value) || 0,
+    prezzo_diesel_litro: prezzoCarburante,
+    costo_carburante: parseFloat(document.getElementById('costo_carburante').value) || 0,
+    pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
+    prezzo_ipotetico: prezzoStimato,
+    prezzo_equilibrato: parseFloat(document.getElementById('prezzo_equilibrato').value) || 0,
+    sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
+    prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
+    flag_ordine: document.getElementById('flag_ordine').checked,
+    flag_pin: document.getElementById('flag_pin').checked,
+    flag_wapp: document.getElementById('flag_wapp').checked,
+    flag_fatturato: document.getElementById('flag_fatturato').checked,
+    flag_pagato: document.getElementById('flag_pagato').checked,
+    flag_sopralluoghi: document.getElementById('flag_sopralluoghi').checked,
+    flag_dissuasori: document.getElementById('flag_dissuasori').checked,
+    flag_lavaggi: document.getElementById('flag_lavaggi').checked,
+    storico_eseguiti: storicoCorrente,
+    prossimo_intervento_richiesto: document.getElementById('prossimo_intervento_richiesto').value || null,
+    note: document.getElementById('note').value.trim(),
+    updated_at: new Date().toISOString()
+  };
+}
+
+function fillForm(item) {
+  selectedId = item ? item.id : null;
+  document.getElementById('titoloScheda').textContent = item
+    ? `Scheda: ${item.codice_cliente || 'Senza codice'} — ${item.nome || ''}`
+    : 'Nuova Scheda Cliente / Intervento';
+
+  const tip = item?.tipologia_intervento || item?.categoria_mappa || 'PRIVATI-CONDOMINI';
+  document.getElementById('stato').value = item?.stato || 'PREVENTIVI IN ATTESA';
+  aggiornaStileSelectStato();
+  document.getElementById('tipologia_intervento').value = tip;
+  document.getElementById('codice_cliente').value = item?.codice_cliente || generaCodiceProgressivo(tip);
+  document.getElementById('provenienza').value = item?.provenienza || '';
+  document.getElementById('nome').value = item?.nome || '';
+  document.getElementById('telefono').value = item?.telefono || '';
+  document.getElementById('email').value = item?.email || '';
+  document.getElementById('comune').value = item?.comune || '';
+  document.getElementById('cap').value = item?.cap || '';
+  document.getElementById('indirizzo').value = item?.indirizzo || '';
+  document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
+
+  document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
+  document.getElementById('kw_totali').value = item?.kw_totali ?? 0;
+  document.getElementById('disponibilita_acqua').checked = !!item?.disponibilita_acqua;
+  document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
+  document.getElementById('presenza_linea_vita').checked = !!item?.presenza_linea_vita;
+  document.getElementById('modalita_accesso').value = item?.modalita_accesso || 'Scala Terra';
+  document.getElementById('criticita').value = item?.criticita || '';
+  document.getElementById('note_tecniche').value = item?.note_tecniche || '';
+
+  const prezzoCarburanteVal = item?.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE;
+  document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(item?.tempo_tragitto_ore ?? 0);
+  document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
+  document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
+  document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
+  document.getElementById('prezzo_carburante_litro').value = prezzoCarburanteVal;
+  aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
+  document.getElementById('costo_carburante').value = item?.costo_carburante ?? 0;
+  document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
+  aggiornaTotaleCostiSpostamento();
+
+  document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
+  document.getElementById('prezzo_equilibrato').value = item?.prezzo_equilibrato ?? 0;
+  document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
+  const defVal = item?.prezzo_definitivo ?? 0;
+  const scontoVal = item?.sconto_arrotondamento ?? 0;
+  document.getElementById('prezzo_definitivo').value = defVal;
+  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - scontoVal).toFixed(2);
+
+  document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
+  document.getElementById('flag_pin').checked = !!item?.flag_pin;
+  document.getElementById('flag_wapp').checked = !!item?.flag_wapp;
+  document.getElementById('flag_fatturato').checked = !!item?.flag_fatturato;
+  document.getElementById('flag_pagato').checked = !!item?.flag_pagato;
+  document.getElementById('flag_sopralluoghi').checked = !!item?.flag_sopralluoghi;
+  document.getElementById('flag_dissuasori').checked = !!item?.flag_dissuasori;
+  document.getElementById('flag_lavaggi').checked = !!item?.flag_lavaggi;
+
+  storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
+  renderStorico();
+  document.getElementById('prossimo_intervento_richiesto').value = item?.prossimo_intervento_richiesto || '';
+  document.getElementById('note').value = item?.note || '';
+
+  ricalcolaTecnica();
+}
+
+let isSavingScheda = false;
+
+function codiceClienteEsiste(codice, excludeId = null) {
+  const target = String(codice || '').trim().toUpperCase();
+  if (!target) return false;
+  return interventi.some(item =>
+    item.id !== excludeId && String(item.codice_cliente || '').trim().toUpperCase() === target
+  );
+}
+
+async function salvaScheda() {
+  if (!supabaseClient || !currentUser || isSavingScheda) return;
+  const btnSalva = document.getElementById('btnSalvaScheda');
+  isSavingScheda = true;
+  if (btnSalva) btnSalva.disabled = true;
+
+  try {
+    const payload = getFormData();
+    const isUpdate = !!selectedId;
+
+    if (!payload.codice_cliente) {
+      payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
+    } else if (!isUpdate && codiceClienteEsiste(payload.codice_cliente)) {
+      const suggerito = generaCodiceProgressivo(payload.tipologia_intervento);
+      const usaSuggerito = confirm(
+        `Il codice "${payload.codice_cliente}" è già presente in elenco. Vuoi salvarla con il codice progressivo "${suggerito}"?`
+      );
+      if (usaSuggerito) {
+        payload.codice_cliente = suggerito;
+      }
+    }
+
+    if (isUpdate) {
+      const { data, error } = await supabaseClient
+        .from('interventi')
+        .update(payload)
+        .eq('id', payload.id)
+        .select();
+
+      if (error) {
+        alert('Errore aggiornamento Supabase: ' + error.message);
+        return;
+      }
+
+      const updatedRow = Array.isArray(data) ? data[0] : data;
+      if (!updatedRow) {
+        alert(
+          'Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l\'aggiornamento.'
+        );
+        return;
+      }
+      selectedId = updatedRow.id || payload.id;
+    } else {
+      const { data, error } = await supabaseClient
+        .from('interventi')
+        .insert([payload])
+        .select();
+
+      if (error) {
+        alert('Errore inserimento Supabase: ' + error.message);
+        return;
+      }
+
+      const insertedRow = Array.isArray(data) ? data[0] : data;
+      selectedId = insertedRow?.id || payload.id;
+    }
+
+    await fetchInterventi();
+    const saved = interventi.find(x => x.id === selectedId);
+    if (saved) fillForm(saved);
+    alert('Scheda salvata.');
+  } finally {
+    isSavingScheda = false;
+    if (btnSalva) btnSalva.disabled = false;
+  }
+}
+
+async function eliminaScheda() {
+  if (!supabaseClient || !currentUser) return;
+  if (!selectedId) {
+    alert('Seleziona prima una scheda da eliminare.');
+    return;
+  }
+  const item = interventi.find(x => x.id === selectedId);
+  const label = item ? `${item.codice_cliente} - ${item.nome}` : selectedId;
+  if (!confirm(`Confermi l'eliminazione definitiva della scheda "${label}"?`)) return;
+
+  const { error } = await supabaseClient.from('interventi').delete().eq('id', selectedId);
+  if (error) {
+    alert('Errore eliminazione su Supabase: ' + error.message);
+    return;
+  }
+  selectedId = null;
+  fillForm(null);
+  await fetchInterventi();
+  alert('Scheda eliminata.');
+}
+
+let sortField = '';
+let sortDir = 'asc';
+const activeQuickFilters = new Set();
+
+function formatDateSlash(val) {
+  const raw = String(val || '').trim();
+  if (!raw || raw === '—') return '—';
+  const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+  if (isoMatch) {
+    const [, y, m, d] = isoMatch;
+    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+  }
+  const euMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+  if (euMatch) {
+    const [, d, m, y] = euMatch;
+    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+  }
+  return raw.replace(/-/g, '/');
+}
+
+function getUltimoInterventoInfo(item) {
+  const storico = Array.isArray(item?.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
+  if (storico.length > 0) {
+    const ordinato = [...storico].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    const ultimo = ordinato[0];
+    const prezzoNum = Number(ultimo.prezzo);
+    const hasPrice = !Number.isNaN(prezzoNum);
+    return {
+      data: ultimo.data || '',
+      dataLabel: formatDateSlash(ultimo.data),
+      prezzoNum: hasPrice ? prezzoNum : null,
+      prezzoLabel: hasPrice ? `€ ${prezzoNum.toFixed(2)}` : '—'
+    };
+  }
+  const prezzoDef = Number(item?.prezzo_definitivo);
+  const hasDef = !Number.isNaN(prezzoDef) && prezzoDef > 0;
+  return {
+    data: '',
+    dataLabel: '—',
+    prezzoNum: hasDef ? prezzoDef : null,
+    prezzoLabel: hasDef ? `€ ${prezzoDef.toFixed(2)}` : '—'
+  };
+}
+
+function getSortedAndFilteredClienti() {
+  const tipFilter = document.getElementById('filtroTipologia').value;
+  const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
+
+  const filtered = interventi.filter(item => {
+    if (tipFilter !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== tipFilter) return false;
+    if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
+
+    if (activeQuickFilters.has('ORDINE') && !item.flag_ordine) return false;
+    if (activeQuickFilters.has('PIN') && !item.flag_pin) return false;
+    if (activeQuickFilters.has('WAPP') && !item.flag_wapp) return false;
+    if (activeQuickFilters.has('DA_FATTURARE') && !item.flag_fatturato) return false;
+    if (activeQuickFilters.has('DA_PAGARE') && !item.flag_pagato) return false;
+    if (activeQuickFilters.has('PROSSIMO_INTERVENTO') && !String(item.prossimo_intervento_richiesto || '').trim()) return false;
+    if (activeQuickFilters.has('SOPRALLUOGHI') && !item.flag_sopralluoghi) return false;
+    if (activeQuickFilters.has('DISSUASORI') && !item.flag_dissuasori) return false;
+
+    if (search) {
+      const hay = `${item.codice_cliente} ${item.nome} ${item.comune} ${item.indirizzo} ${item.provenienza}`.toLowerCase();
+      if (!hay.includes(search)) return false;
+    }
+    return true;
+  });
+
+  const STATO_ORDER = [
+    'ESEGUITI',
+    'CONFERMATI ANNO IN CORSO',
+    'CONFERMATI ANNO SUCCESSIVO',
+    'PREVENTIVI IN ATTESA',
+    'RIFIUTATI'
+  ];
+
+  function getStatoRank(statoVal) {
+    const idx = STATO_ORDER.indexOf(String(statoVal || '').trim());
+    return idx === -1 ? STATO_ORDER.length : idx;
+  }
+
+  function getCognomeSortKey(item) {
+    const raw = String(item?.nome || '').trim();
+    if (!raw) return '';
+    if (raw.includes(',')) {
+      return raw.split(',')[0].trim();
+    }
+    const tokens = raw.split(/\s+/).filter(Boolean);
+    return tokens.length > 1 ? tokens[tokens.length - 1] : tokens[0];
+  }
+
+  if (!sortField) {
+    return [...filtered].sort((a, b) => {
+      const rA = getStatoRank(a?.stato);
+      const rB = getStatoRank(b?.stato);
+      if (rA !== rB) return rA - rB;
+
+      const prA = String(a?.provenienza || '').trim();
+      const prB = String(b?.provenienza || '').trim();
+      if (prA || prB) {
+        if (!prA) return 1;
+        if (!prB) return -1;
+        const prCmp = prA.localeCompare(prB, 'it', { sensitivity: 'base' });
+        if (prCmp !== 0) return prCmp;
+      }
+
+      const kA = getCognomeSortKey(a);
+      const kB = getCognomeSortKey(b);
+      if (!kA && !kB) return String(a?.nome || '').localeCompare(String(b?.nome || ''), 'it', { sensitivity: 'base' });
+      if (!kA) return 1;
+      if (!kB) return -1;
+      const cmp = kA.localeCompare(kB, 'it', { sensitivity: 'base' });
+      if (cmp !== 0) return cmp;
+      return String(a?.nome || '').localeCompare(String(b?.nome || ''), 'it', { sensitivity: 'base' });
+    });
+  }
+
+  return [...filtered].sort((a, b) => {
+    const uA = getUltimoInterventoInfo(a);
+    const uB = getUltimoInterventoInfo(b);
+    let cmp = 0;
+
+    if (sortField === 'nome') {
+      const nA = String(a?.nome || '').trim();
+      const nB = String(b?.nome || '').trim();
+      if (!nA && !nB) return 0;
+      if (!nA) return 1;
+      if (!nB) return -1;
+      cmp = nA.localeCompare(nB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'provenienza') {
+      const prA = String(a?.provenienza || '').trim();
+      const prB = String(b?.provenienza || '').trim();
+      if (!prA && !prB) return 0;
+      if (!prA) return 1;
+      if (!prB) return -1;
+      cmp = prA.localeCompare(prB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'paese') {
+      const pA = String(a.comune || '').trim();
+      const pB = String(b.comune || '').trim();
+      if (!pA && !pB) return 0;
+      if (!pA) return 1;
+      if (!pB) return -1;
+      cmp = pA.localeCompare(pB, 'it', { sensitivity: 'base' });
+    } else if (sortField === 'ultimo_data') {
+      const dA = uA.data;
+      const dB = uB.data;
+      if (!dA && !dB) return 0;
+      if (!dA) return 1;
+      if (!dB) return -1;
+      cmp = dA.localeCompare(dB);
+    } else if (sortField === 'prossimo_data') {
+      const pA = String(a.prossimo_intervento_richiesto || '').trim();
+      const pB = String(b.prossimo_intervento_richiesto || '').trim();
+      if (!pA && !pB) return 0;
+      if (!pA) return 1;
+      if (!pB) return -1;
+      cmp = pA.localeCompare(pB);
+    } else if (sortField === 'n_moduli') {
+      const mA = Number(a.n_moduli) || 0;
+      const mB = Number(b.n_moduli) || 0;
+      cmp = mA - mB;
+    } else if (sortField === 'kw_totali') {
+      const kA = Number(a.kw_totali) || 0;
+      const kB = Number(b.kw_totali) || 0;
+      cmp = kA - kB;
+    } else if (sortField === 'servizio') {
+      const score = (x) => {
+        const lav = x.flag_lavaggi ? 4 : 0;
+        const dis = x.flag_dissuasori ? 2 : 0;
+        const sop = x.flag_sopralluoghi ? 1 : 0;
+        return lav + dis + sop;
+      };
+      const sA = score(a);
+      const sB = score(b);
+      if (sA === 0 && sB === 0) return 0;
+      if (sA === 0) return 1;
+      if (sB === 0) return -1;
+      cmp = sA - sB;
+    }
+
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+}
+
+function aggiornaIndicatoriOrdinamento() {
+  document.querySelectorAll('.sort-arrow').forEach(el => {
+    el.textContent = '';
+  });
+  const sel = document.getElementById('sortSelect');
+  if (sel && sel.value !== sortField) {
+    sel.value = sortField;
+  }
+  const btnDir = document.getElementById('btnSortDir');
+  if (btnDir) {
+    btnDir.textContent = sortDir === 'asc' ? '▲ Cresc.' : '▼ Decr.';
+  }
+  if (sortField) {
+    const arrow = document.getElementById(`arrow-${sortField}`);
+    if (arrow) arrow.textContent = sortDir === 'asc' ? '▲' : '▼';
+  }
+}
+
+
+function formatTipologiaEstesa(val) {
+  const mapTip = {
+    'INDUSTRIALI': 'Industriale',
+    'PRIVATI-CONDOMINI': 'Privato/Condominiale',
+    'PARCHI': 'Parco',
+    'ALTRI INTERVENTI': 'Altro intervento'
+  };
+  return mapTip[val] || (val || '—');
+}
+
+function normalizzaTelefonoHref(telRaw) {
+  const cleaned = String(telRaw || '').replace(/[^\d+]/g, '');
+  if (!cleaned) return '';
+  return cleaned;
+}
+
+function buildMapsUrl(item) {
+  const indirizzo = String(item?.indirizzo || '').trim();
+  const cap = String(item?.cap || '').trim();
+  const comune = String(item?.comune || '').trim();
+  const hasLatLon = item?.latitudine !== null && item?.latitudine !== undefined && item?.latitudine !== '' &&
+                    item?.longitudine !== null && item?.longitudine !== undefined && item?.longitudine !== '';
+  const query = hasLatLon
+    ? `${item.latitudine},${item.longitudine}`
+    : `${indirizzo} ${cap} ${comune}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function buildWhatsAppUrl(item) {
+  let digits = String(item?.telefono || '').replace(/[^\d]/g, '');
+  if (!digits) return '';
+  if (digits.startsWith('00')) digits = digits.slice(2);
+  if (digits.length === 10 && digits.startsWith('3')) digits = '39' + digits;
+  const testo = encodeURIComponent(
+    `Buongiorno ${item?.nome || ''}, la contatto in merito all'intervento${item?.comune ? ' a ' + item.comune : ''}.`
+  );
+  return `https://wa.me/${digits}?text=${testo}`;
+}
+
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function hideMapDetailCard() {
+  const card = document.getElementById('mapDetailCard');
+  if (card) card.style.display = 'none';
+}
+
+function showMapDetailCard(item) {
+  if (!item) return;
+  const card = document.getElementById('mapDetailCard');
+  if (!card) return;
+
+  const nomeCompleto = escapeHtml(item.nome || '—');
+  const codice = item.codice_cliente ? ` (${escapeHtml(item.codice_cliente)})` : '';
+  const telRaw = String(item.telefono || '').trim();
+  const telHref = normalizzaTelefonoHref(telRaw);
+  const telHtml = telHref
+    ? `<a class="map-detail-link" href="tel:${escapeHtml(telHref)}">${escapeHtml(telRaw)}</a>`
+    : '—';
+
+  const indParts = [item.indirizzo, [item.cap, item.comune].filter(Boolean).join(' ')].filter(Boolean);
+  const indLabel = indParts.length ? escapeHtml(indParts.join(', ')) : '—';
+  const mapsUrl = buildMapsUrl(item);
+  const mapsHtml = indParts.length || (item.latitudine && item.longitudine)
+    ? `<a class="map-detail-link" href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer">${indLabel} ↗</a>`
+    : '—';
+
+  const tipLabel = escapeHtml(formatTipologiaEstesa(item.tipologia_intervento));
+  const moduliLabel = escapeHtml(item.n_moduli ?? 0);
+  const kwLabel = escapeHtml(item.kw_totali ?? 0);
+  const accessoLabel = escapeHtml(item.modalita_accesso || '—');
+  const criticitaLabel = escapeHtml(item.criticita || 'Nessuna');
+
+  const acquaPill = `<span class="map-tech-pill ${item.disponibilita_acqua ? 'is-yes' : 'is-no'}">Acqua: ${item.disponibilita_acqua ? 'Sì' : 'No'}</span>`;
+  const corrPill = `<span class="map-tech-pill ${item.disponibilita_corrente ? 'is-yes' : 'is-no'}">Corrente: ${item.disponibilita_corrente ? 'Sì' : 'No'}</span>`;
+  const vitaPill = `<span class="map-tech-pill ${item.presenza_linea_vita ? 'is-yes' : 'is-no'}">Linea vita: ${item.presenza_linea_vita ? 'Sì' : 'No'}</span>`;
+
+  const progData = item.prossimo_intervento_richiesto
+    ? escapeHtml(formatDateSlash(item.prossimo_intervento_richiesto))
+    : 'Non impostata';
+
+  const waUrl = buildWhatsAppUrl(item);
+  const waBtnHtml = waUrl
+    ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" style="flex:1 1 auto; text-decoration:none;"><button type="button" class="btn-whatsapp" style="width:100%;">Scrivi su WhatsApp</button></a>`
+    : `<button type="button" class="btn-whatsapp" disabled title="Telefono non disponibile" style="opacity:0.5; cursor:not-allowed;">Scrivi su WhatsApp</button>`;
+
+  card.innerHTML = `
+    <div class="map-detail-header">
+      <div>
+        <h3 class="map-detail-title">${nomeCompleto}${codice}</h3>
+        <div class="map-detail-sub">Stato: <b>${escapeHtml(item.stato || '—')}</b></div>
+      </div>
+      <button type="button" class="map-detail-close" id="btnCloseMapCard" title="Chiudi riquadro">✕</button>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Cliente &amp; Contatti &amp; Navigazione</div>
+      <div class="map-detail-line"><b>Cognome / Nome:</b> ${nomeCompleto}</div>
+      <div class="map-detail-line"><b>Telefono:</b> ${telHtml}</div>
+      <div class="map-detail-line"><b>Indirizzo:</b> ${mapsHtml}</div>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Dati Tecnici Impianto</div>
+      <div class="map-detail-line"><b>Tipologia:</b> ${tipLabel}</div>
+      <div class="map-detail-line"><b>N. Moduli:</b> ${moduliLabel} &nbsp;|&nbsp; <b>kW totali:</b> ${kwLabel}</div>
+      <div class="map-detail-line"><b>Modalità di accesso:</b> ${accessoLabel}</div>
+      <div class="map-detail-line"><b>Criticità:</b> ${criticitaLabel}</div>
+      <div class="map-detail-badges">${acquaPill}${corrPill}${vitaPill}</div>
+    </div>
+
+    <div class="map-detail-sec">
+      <div class="map-detail-sec-title">Programmazione</div>
+      <div class="map-detail-line"><b>Prossimo intervento confermato:</b> ${progData}</div>
+    </div>
+
+    <div class="map-detail-actions">
+      <button type="button" class="primary" id="btnMapOpenScheda">Apri scheda completa</button>
+      ${waBtnHtml}
+    </div>
+  `;
+
+  card.style.display = 'block';
+
+  document.getElementById('btnCloseMapCard')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    hideMapDetailCard();
+  });
+
+  document.getElementById('btnMapOpenScheda')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    fillForm(item);
+    renderAll();
+    setActivePage('clienti');
+  });
+}
+
+function parseCoord(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(String(val).replace(',', '.').trim());
+  return Number.isFinite(num) ? num : null;
+}
+
+function getItemCoords(item) {
+  let lat = parseCoord(item?.latitudine);
+  let lon = parseCoord(item?.longitudine);
+  if ((lat === null || lon === null) && item?.coordinate_gps) {
+    const parts = String(item.coordinate_gps).split(',');
+    if (parts.length === 2) {
+      const pLat = parseCoord(parts[0]);
+      const pLon = parseCoord(parts[1]);
+      if (pLat !== null && pLon !== null) {
+        lat = pLat;
+        lon = pLon;
+      }
+    }
+  }
+  if (lat === null || lon === null) return null;
+  return { lat, lon };
+}
+
+function renderMapMarkers() {
+  if (!markersLayer) return;
+  markersLayer.clearLayers();
+
+  const STATI_ESCLUSI_MAPPA = new Set([
+    'ESEGUITO',
+    'ESEGUITI',
+    'CONFERMATO ANNO SUCCESSIVO',
+    'CONFERMATI ANNO SUCCESSIVO',
+    'RIFIUTATO',
+    'RIFIUTATI'
+  ]);
+
+  const mapItems = interventi.filter(item => {
+    const coords = getItemCoords(item);
+    if (!coords) return false;
+
+    const statoNorm = String(item.stato || '').trim().toUpperCase();
+    if (STATI_ESCLUSI_MAPPA.has(statoNorm)) return false;
+
+    const hasSop = !!item.flag_sopralluoghi;
+    const hasDis = !!item.flag_dissuasori;
+    const hasLav = !!item.flag_lavaggi;
+    const confermatoInCorso = isConfermato(item);
+    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
+
+    if (filtroMappa === 'SOPRALLUOGHI') {
+      return hasSop;
+    }
+    if (filtroMappa === 'DISSUASORI') {
+      return hasDis;
+    }
+    if (filtroMappa === 'LAVAGGI') {
+      return hasLav;
+    }
+
+    // Se l'utente filtra per una specifica tipologia (es. INDUSTRIALI, PRIVATI-CONDOMINI, PARCHI, ALTRI INTERVENTI),
+    // mostriamo tutte le schede attive (non escluse per stato) di quella tipologia
+    if (filtroMappa !== 'TUTTI') {
+      if (tipCat !== filtroMappa) return false;
+      return confermatoInCorso || hasSop || hasDis || hasLav || tipCat === 'ALTRI INTERVENTI';
+    }
+
+    // Vista TUTTI: confermati anno in corso oppure schede con flag attivi (esclusi stati vietati già filtrati sopra)
+    return confermatoInCorso || hasSop || hasDis || hasLav;
+  });
+
+  for (const item of mapItems) {
+    const coords = getItemCoords(item);
+    if (!coords) continue;
+
+    const hasSop = !!item.flag_sopralluoghi;
+    const hasDis = !!item.flag_dissuasori;
+    const hasLav = !!item.flag_lavaggi;
+    const confermatoInCorso = isConfermato(item);
+    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
+    const isAltriInterventi = tipCat === 'ALTRI INTERVENTI';
+
+    const tags = [];
+    if (hasDis) tags.push('DISSUASORI');
+    if (hasSop) tags.push('SOPRALLUOGHI');
+    if (hasLav) tags.push('LAVAGGI');
+    if (!tags.length && isAltriInterventi) tags.push('ALTRI INTERVENTI');
+    if (!tags.length && confermatoInCorso) tags.push('CONFERMATO ANNO IN CORSO');
+    const titleText = tags.join(' + ') || 'INTERVENTO';
+    const extraInfo = tags.length ? `<br>Servizi / Stato: ${tags.join(', ')}` : '';
+
+    const hasCyanBorder = hasLav && (hasDis || hasSop);
+    const borderCss = hasCyanBorder ? '3px solid #38bdf8' : 'none';
+
+    let htmlIcon = '';
+    if (hasDis && hasSop) {
+      htmlIcon = `<div class="srv-pin-split" title="${titleText}" style="--pin-border: ${borderCss};"></div>`;
+    } else if (hasDis) {
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #0f172a; --pin-border: ${borderCss};"></div>`;
+    } else if (hasSop) {
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
+    } else if (hasLav) {
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
+    } else if (isAltriInterventi) {
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #8b5cf6; --pin-border: 2px solid #ffffff;"></div>`;
+    } else {
+      const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: ${statoCol}; --pin-border: 2px solid #ffffff;"></div>`;
+    }
+
+    const icon = L.divIcon({
+      className: '',
+      html: htmlIcon,
+      iconSize: [18, 18],
+      iconAnchor: [9, 9],
+      popupAnchor: [0, -9]
+    });
+
+    const marker = L.marker([coords.lat, coords.lon], { icon }).addTo(markersLayer);
+    const telHrefPopup = normalizzaTelefonoHref(item.telefono);
+    const telPopupHtml = telHrefPopup
+      ? `<a class="map-detail-link" href="tel:${escapeHtml(telHrefPopup)}">${escapeHtml(item.telefono)}</a>`
+      : '—';
+    const mapsPopupHtml = `<a class="map-detail-link" href="${escapeHtml(buildMapsUrl(item))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.indirizzo || '')}, ${escapeHtml(item.comune || '')} ↗</a>`;
+    marker.bindPopup(
+      `<b>${escapeHtml(item.nome || '—')}</b> (${escapeHtml(item.codice_cliente || '')})<br>` +
+      `Tel: ${telPopupHtml}<br>` +
+      `Ind.: ${mapsPopupHtml}<br>` +
+      `Tipologia: <b>${escapeHtml(formatTipologiaEstesa(item.tipologia_intervento))}</b> · ${escapeHtml(item.n_moduli ?? 0)} mod. · ${escapeHtml(item.kw_totali ?? 0)} kW<br>` +
+      `Prossimo interv.: <b>${item.prossimo_intervento_richiesto ? escapeHtml(formatDateSlash(item.prossimo_intervento_richiesto)) : '—'}</b>${extraInfo}`
+    );
+    marker.on('click', () => {
+      selectedId = item.id;
+      showMapDetailCard(item);
+    });
+  }
+}
+
+function isConfermato(item) {
+  return item && item.stato === 'CONFERMATI ANNO IN CORSO';
+}
+
+function renderAdminBadges(item) {
+  const riga1 = [
+    { sigla: 'ord', active: !!item.flag_ordine, onClass: 'is-on-cyan', title: 'Ordine' },
+    { sigla: 'pin', active: !!item.flag_pin, onClass: 'is-on-cyan', title: 'Pin' },
+    { sigla: 'wap', active: !!item.flag_wapp, onClass: 'is-on-cyan', title: 'Wapp' }
+  ];
+  const riga2 = [
+    { sigla: 'fatt', active: !!item.flag_fatturato, onClass: 'is-on-green', title: 'Da Fatturare' },
+    { sigla: 'pag', active: !!item.flag_pagato, onClass: 'is-on-violet', title: 'Da Pagare' }
+  ];
+  const renderRiga = (voci) =>
+    `<div class="admin-badges-row">${voci.map(v =>
+      `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${v.title}">${v.sigla}</span>`
+    ).join('')}</div>`;
+  return `<div class="admin-badges">${renderRiga(riga1)}${renderRiga(riga2)}</div>`;
+}
+
+function renderMapFlagDots(item) {
+  const dots = [];
+  if (item?.flag_lavaggi) {
+    dots.push('<span class="map-flag-dot dot-lavaggi" title="Lavaggi attivo"></span>');
+  }
+  if (item?.flag_dissuasori) {
+    dots.push('<span class="map-flag-dot dot-dissuasori" title="Dissuasori attivo"></span>');
+  }
+  if (item?.flag_sopralluoghi) {
+    dots.push('<span class="map-flag-dot dot-sopralluoghi" title="Sopralluoghi attivo"></span>');
+  }
+  if (!dots.length) return '';
+  return `<span class="map-flag-dots">${dots.join('')}</span>`;
+}
+
+function renderAll() {
+  aggiornaIndicatoriOrdinamento();
+  const list = getSortedAndFilteredClienti();
+  document.getElementById('conteggioSchede').textContent = list.length;
+
+  const tbody = document.getElementById('tabellaBody');
+  tbody.innerHTML = '';
+
+  for (const item of list) {
+    const tr = document.createElement('tr');
+    if (item.id === selectedId) tr.classList.add('selected-row');
+    const ultimoInfo = getUltimoInterventoInfo(item);
+    const prossimoData = item.prossimo_intervento_richiesto || '—';
+
+    const statoAttr = item.stato ? ` data-stato="${item.stato}"` : '';
+    const dotsHtml = renderMapFlagDots(item) || '<span class="small-note">—</span>';
+    tr.innerHTML = `
+      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span><br><span class="small-note">${item.codice_cliente || ''}</span></td>
+      <td>${item.provenienza || '—'}</td>
+      <td>${dotsHtml}</td>
+      <td>${item.comune || '—'}</td>
+      <td class="col-data-interv">${ultimoInfo.dataLabel}</td>
+      <td class="col-data-interv">${prossimoData}</td>
+      <td class="col-admin">${renderAdminBadges(item)}</td>
+      <td><b>${ultimoInfo.prezzoLabel}</b></td>
+    `;
+    tr.addEventListener('click', () => {
+      fillForm(item);
+      renderAll();
+      if (activePage !== 'clienti') setActivePage('clienti');
+    });
+    tbody.appendChild(tr);
+  }
+
+  if (activePage === 'mappa') {
+    renderMapMarkers();
+  }
+}
+
+document.addEventListener('DOMContentLoaded', async () => {
+  initSupabaseFromStorage();
+  await loadComuni();
+  await checkSession();
+
+  document.querySelectorAll('.nav-tab').forEach(tab => {
+    tab.addEventListener('click', () => setActivePage(tab.dataset.page));
+  });
+
+  document.getElementById('btnConfigDb').addEventListener('click', () => {
+    const p = document.getElementById('configContainer');
+    p.style.display = p.style.display === 'none' ? 'block' : 'none';
+  });
+  document.getElementById('btnChiudiConfig').addEventListener('click', () => {
+    document.getElementById('configContainer').style.display = 'none';
+  });
+  document.getElementById('btnSalvaConfig').addEventListener('click', async () => {
+    localStorage.setItem('sb_url', document.getElementById('sbUrl').value.trim());
+    localStorage.setItem('sb_key', document.getElementById('sbKey').value.trim());
+    initSupabaseFromStorage();
+    document.getElementById('configContainer').style.display = 'none';
+    await checkSession();
+  });
+
+  document.getElementById('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errBox = document.getElementById('loginError');
+    errBox.style.display = 'none';
+
+    if (!supabaseClient) {
+      errBox.textContent = 'Configura prima Supabase URL e Key cliccando su "Configura Supabase" in alto.';
+      errBox.style.display = 'block';
+      document.getElementById('configContainer').style.display = 'block';
+      return;
+    }
+
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value;
+
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    if (error) {
+      errBox.textContent = 'Accesso negato: ' + error.message;
+      errBox.style.display = 'block';
+      return;
+    }
+
+    currentUser = data.user;
+    document.getElementById('loginPassword').value = '';
+    updateAuthUI();
+    await fetchInterventi();
+    fillForm(null);
+  });
+
+  document.getElementById('btnLogout').addEventListener('click', async () => {
+    if (supabaseClient) await supabaseClient.auth.signOut();
+    currentUser = null;
+    interventi = [];
+    selectedId = null;
+    updateAuthUI();
+  });
+
+  document.getElementById('stato').addEventListener('change', aggiornaStileSelectStato);
+  document.getElementById('btnNuovaScheda').addEventListener('click', () => {
+    setActivePage('clienti');
+    fillForm(null);
+  });
+  document.getElementById('btnResetForm').addEventListener('click', () => fillForm(null));
+  document.getElementById('btnSalvaScheda').addEventListener('click', salvaScheda);
+  document.getElementById('btnEliminaScheda').addEventListener('click', eliminaScheda);
+
+  document.getElementById('tipologia_intervento').addEventListener('change', (e) => {
+    if (!selectedId) {
+      document.getElementById('codice_cliente').value = generaCodiceProgressivo(e.target.value);
+    }
+  });
+
+  const comuneInput = document.getElementById('comune');
+  const sugBox = document.getElementById('comuneSuggestions');
+  comuneInput.addEventListener('input', () => {
+    const q = comuneInput.value.trim().toLowerCase();
+    if (q.length < 2) {
+      sugBox.style.display = 'none';
+      return;
+    }
+    const matches = comuniItaliani.filter(c => c.nome.toLowerCase().startsWith(q)).slice(0, 10);
+    if (!matches.length) {
+      sugBox.style.display = 'none';
+      return;
+    }
+    sugBox.innerHTML = matches.map(m =>
+      `<div class="autocomplete-item" data-nome="${m.nome}" data-cap="${m.cap}">${m.nome} (${m.provincia}) — CAP ${m.cap}</div>`
+    ).join('');
+    sugBox.style.display = 'block';
+  });
+
+  sugBox.addEventListener('click', (e) => {
+    const item = e.target.closest('.autocomplete-item');
+    if (!item) return;
+    comuneInput.value = item.dataset.nome;
+    if (item.dataset.cap) document.getElementById('cap').value = item.dataset.cap;
+    sugBox.style.display = 'none';
+    geocodeAndRoute(true);
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('#comune') && !e.target.closest('#comuneSuggestions')) {
+      sugBox.style.display = 'none';
+    }
+  });
+
+  document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
+  document.getElementById('cap').addEventListener('change', () => geocodeAndRoute(true));
+  document.getElementById('coordinate_gps').addEventListener('change', () => geocodeAndRoute(false));
+  document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(true));
+
+  document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);
+  document.getElementById('kw_totali').addEventListener('input', ricalcolaTecnica);
+
+  document.getElementById('tempo_tragitto_ore').addEventListener('input', () => {
+    aggiornaDaModificaManualeCosti(false);
+    calcolaPrezziSuggeriti();
+  });
+  document.getElementById('tempo_tragitto_ore').addEventListener('change', () => {
+    aggiornaDaModificaManualeCosti(true);
+    calcolaPrezziSuggeriti();
+  });
+
+  ['km_tragitto', 'prezzo_carburante_litro'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => {
+      aggiornaDaModificaManualeCosti(false);
+      calcolaPrezziSuggeriti();
+    });
+  });
+
+  ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
+    document.getElementById(id).addEventListener('input', aggiornaTotaleCostiSpostamento);
+  });
+
+  document.getElementById('btnApplicaStimato').addEventListener('click', () => {
+    const val = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
+    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
+  document.getElementById('btnApplicaEquilibrato').addEventListener('click', () => {
+    const val = parseFloat(document.getElementById('prezzo_equilibrato').value) || 0;
+    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
+  document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+  document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
+    const defVal = parseFloat(e.target.value) || 0;
+    const sconto = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
+    e.target.dataset.basePrice = (defVal - sconto).toFixed(2);
+  });
+
+  ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {
+    document.getElementById(id).addEventListener('input', () => aggiornaTotaleStoricoTempo(false));
+    document.getElementById(id).addEventListener('change', () => aggiornaTotaleStoricoTempo(true));
+  });
+
+  document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
+    const dataVal = document.getElementById('storicoData').value;
+    const prezzoVal = parseFloat(document.getElementById('storicoPrezzo').value) || 0;
+    const allOre = formatoOrarioAOreDecimali(document.getElementById('storicoAllestimento').value);
+    const lavOre = formatoOrarioAOreDecimali(document.getElementById('storicoLavaggio').value);
+    const totOre = allOre + lavOre;
+
+    if (!dataVal) {
+      alert('Inserisci la data di esecuzione.');
+      return;
+    }
+    storicoCorrente.unshift({
+      data: dataVal,
+      prezzo: prezzoVal,
+      tempo_allestimento_ore: allOre,
+      tempo_lavaggio_ore: lavOre,
+      tempo_totale_ore: totOre
+    });
+    document.getElementById('storicoData').value = '';
+    document.getElementById('storicoPrezzo').value = '';
+    document.getElementById('storicoAllestimento').value = '0:00';
+    document.getElementById('storicoLavaggio').value = '0:00';
+    document.getElementById('storicoTotaleTempo').value = '0:00';
+    renderStorico();
+  });
+
+
+
+  document.getElementById('filtroTipologia').addEventListener('change', renderAll);
+  document.getElementById('filtroRicerca').addEventListener('input', renderAll);
+
+  document.getElementById('sortSelect').addEventListener('change', (e) => {
+    sortField = e.target.value;
+    renderAll();
+  });
+
+  document.getElementById('btnSortDir').addEventListener('click', () => {
+    sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+    renderAll();
+  });
+
+  document.querySelectorAll('.th-sort').forEach(th => {
+    th.addEventListener('click', () => {
+      const field = th.dataset.sort;
+      if (sortField === field) {
+        sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+      } else {
+        sortField = field;
+        sortDir = 'asc';
+      }
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const key = btn.dataset.qfilter;
+      if (activeQuickFilters.has(key)) {
+        activeQuickFilters.delete(key);
+        btn.classList.remove('is-active');
+      } else {
+        activeQuickFilters.add(key);
+        btn.classList.add('is-active');
+      }
+      renderAll();
+    });
+  });
+
+  document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
+    sortField = '';
+    sortDir = 'asc';
+    activeQuickFilters.clear();
+    document.querySelectorAll('.quick-filter-btn').forEach(btn => {
+      btn.classList.remove('is-active');
+    });
+    renderAll();
+  });
+
+  document.querySelectorAll('.stato-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.stato-btn').forEach(b => b.classList.remove('active-filter'));
+      btn.classList.add('active-filter');
+      filtroStato = btn.dataset.stato;
+      renderAll();
+    });
+  });
+
+  document.querySelectorAll('.mappa-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.mappa-btn').forEach(b => b.classList.remove('active-filter'));
+      btn.classList.add('active-filter');
+      filtroMappa = btn.dataset.mappa;
+      renderMapMarkers();
+    });
+  });
+
+  // Rimuove automaticamente lo "0" (o "0:00" / "0.00") precompilato quando l'utente entra o digita in un campo
+  const isZeroPlaceholder = (val) => {
+    const trimmed = String(val ?? '').trim();
+    if (!trimmed) return false;
+    if (/^0(:0{1,2})?$/.test(trimmed)) return true;
+    const num = Number(trimmed.replace(',', '.'));
+    return !Number.isNaN(num) && num === 0;
+  };
+
+  document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
+    if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password') return;
+    el.addEventListener('focus', () => {
+      if (isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
+    });
+    el.addEventListener('pointerdown', () => {
+      if (document.activeElement === el && isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
+    });
+    el.addEventListener('keydown', (e) => {
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && isZeroPlaceholder(el.value)) {
+        el.value = '';
+      }
+    });
+  });
+});
+</script>
+</body>
+</html>

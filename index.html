@@ -706,7 +706,7 @@
           <option value="PARCHI">PARCHI</option>
           <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
         </select>
-        <span class="filter-sub-label" style="margin-left: 8px;">Ordina:</span>
+        <span class="filter-sub-label" style="margin-left: 8px; text-transform: none;">Ordina:</span>
         <select id="sortSelect" style="width: 225px;">
           <option value="">Predefinito</option>
           <option value="nome">Nome</option>
@@ -1518,15 +1518,12 @@ function renderStorico() {
   }
   storicoCorrente.forEach((row, idx) => {
     const tr = document.createElement('tr');
+    const prezzoNum = Number(row.prezzo) || 0;
     tr.innerHTML = `
-      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span> <span class="small-note">${item.codice_cliente || ''}</span></td>
-      <td>${item.provenienza || '—'}</td>
-      <td>${dotsHtml}</td>
-      <td>${item.comune || '—'}</td>
-      <td class="col-data-interv">${ultimoInfo.dataLabel}</td>
-      <td class="col-data-interv">${formatDateSlash(item.prossimo_intervento_richiesto)}</td>
-      <td class="col-admin">${renderAdminBadges(item)}</td>
-      <td><b>${ultimoInfo.prezzoLabel}</b></td>
+      <td>${formatDateSlash(row.data)}</td>
+      <td>€ ${prezzoNum.toFixed(2)}</td>
+      <td>${formattaRiepilogoTempiStorico(row)}</td>
+      <td><button type="button" class="danger btn-del-storico" title="Rimuovi riga">✕</button></td>
     `;
     tr.querySelector('.btn-del-storico').addEventListener('click', (e) => {
       e.stopPropagation();

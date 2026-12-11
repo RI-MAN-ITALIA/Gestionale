@@ -2137,25 +2137,29 @@ function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
 
-  const STATI_ESCLUSI_MAPPA = new Set([
-    'ESEGUITO',
-    'ESEGUITI',
-    'RIFIUTATO',
-    'RIFIUTATI'
-  ]);
+  const isStatoEsclusoMappa = (statoRaw) => {
+    const s = String(statoRaw || '').trim().toUpperCase();
+    if (!s) return false;
+    if (s.includes('PREVENTIV')) return true;
+    if (s.includes('ELIMINAT')) return true;
+    if (s.includes('ESEGUIT')) return true;
+    if (s.includes('RIFIUTAT')) return true;
+    return false;
+  };
 
   const mapItems = interventi.filter(item => {
     const coords = getItemCoords(item);
     if (!coords) return false;
+    if (item.deleted_at || item.eliminato || item.is_deleted) return false;
 
     const statoNorm = String(item.stato || '').trim().toUpperCase();
-    if (STATI_ESCLUSI_MAPPA.has(statoNorm)) return false;
+    if (isStatoEsclusoMappa(statoNorm)) return false;
 
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
-    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO' || statoNorm === 'CONFERMATI ANNO SUCCESSIVO';
+    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO' || statoNorm === 'CONFERMATO ANNO SUCCESSIVO';
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
 
     if (filtroMappa === 'SOPRALLUOGHI') {
@@ -2169,7 +2173,7 @@ function renderMapMarkers() {
     }
 
     // Se l'utente filtra per una specifica tipologia (es. INDUSTRIALI, PRIVATI-CONDOMINI, PARCHI, ALTRI INTERVENTI),
-    // mostriamo tutte le schede attive (non escluse per stato) di quella tipologia
+    // mostriamo solo le schede non escluse (mai preventivi, eliminati, eseguiti o rifiutati)
     if (filtroMappa !== 'TUTTI') {
       if (tipCat !== filtroMappa) return false;
       return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav || tipCat === 'ALTRI INTERVENTI';

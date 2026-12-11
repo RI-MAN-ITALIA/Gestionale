@@ -992,14 +992,14 @@
         </div>
 
         <div class="field">
-          <label for="prezzo_equilibrato">Prezzo Medio (ESEGUITI)</label>
+          <label for="prezzo_medio">Prezzo Medio (ESEGUITI)</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
-            <input type="number" id="prezzo_equilibrato" class="euro-input" min="0" step="0.01" value="0" />
+            <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0" />
           </div>
           <div class="inline-btn-row">
-            <button type="button" id="btnApplicaEquilibrato">APPLICA EQUILIBRATO</button>
-            <span class="small-note" id="dettaglioEquilibrato"></span>
+            <button type="button" id="btnApplicaMedio">APPLICA MEDIO</button>
+            <span class="small-note" id="dettaglioMedio"></span>
           </div>
         </div>
       </div>
@@ -1097,7 +1097,7 @@
   <!-- PAGINA 2: MAPPA DEDICATA -->
   <div id="pageMappa" style="display:none;">
     <div class="panel">
-      <h2 class="section-title">Mappa Interventi — Confermati Anno in Corso</h2>
+      <h2 class="section-title">Mappa Interventi</h2>
       <div id="map">
         <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
       </div>
@@ -1456,8 +1456,8 @@ function calcolaPrezziSuggeriti() {
   const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
 
   if (eseguiti.length === 0) {
-    document.getElementById('prezzo_equilibrato').value = stimato.toFixed(2);
-    document.getElementById('dettaglioEquilibrato').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
+    document.getElementById('prezzo_medio').value = stimato.toFixed(2);
+    document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
     return;
   }
 
@@ -1476,9 +1476,9 @@ function calcolaPrezziSuggeriti() {
     sommaPesata += (Number(s.prezzo_definitivo) || 0) * peso;
   }
 
-  const equilibrato = sommaPesata / pesoTotale;
-  document.getElementById('prezzo_equilibrato').value = equilibrato.toFixed(2);
-  document.getElementById('dettaglioEquilibrato').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
+  const prezzoMedio = sommaPesata / pesoTotale;
+  document.getElementById('prezzo_medio').value = prezzoMedio.toFixed(2);
+  document.getElementById('dettaglioMedio').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
 }
 
 function aggiornaPrezzoDefinitivoDaSconto() {
@@ -1554,6 +1554,7 @@ function getFormData() {
   const lon = (parts.length === 2 && !Number.isNaN(parts[1])) ? parts[1] : null;
   const prezzoCarburante = parseFloat(document.getElementById('prezzo_carburante_litro').value) || DEFAULT_PREZZO_CARBURANTE;
   const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
+  const prezzoMedioVal = parseFloat(document.getElementById('prezzo_medio').value) || 0;
 
   const generatedId = selectedId || (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
     const r = Math.random() * 16 | 0;
@@ -1593,7 +1594,7 @@ function getFormData() {
     costo_carburante: parseFloat(document.getElementById('costo_carburante').value) || 0,
     pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
     prezzo_ipotetico: prezzoStimato,
-    prezzo_equilibrato: parseFloat(document.getElementById('prezzo_equilibrato').value) || 0,
+    prezzo_equilibrato: prezzoMedioVal,
     sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
     prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
     flag_ordine: document.getElementById('flag_ordine').checked,
@@ -1652,7 +1653,7 @@ function fillForm(item) {
   aggiornaTotaleCostiSpostamento();
 
   document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
-  document.getElementById('prezzo_equilibrato').value = item?.prezzo_equilibrato ?? 0;
+  document.getElementById('prezzo_medio').value = item?.prezzo_equilibrato ?? 0;
   document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
   const defVal = item?.prezzo_definitivo ?? 0;
   const scontoVal = item?.sconto_arrotondamento ?? 0;
@@ -2467,8 +2468,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
-  document.getElementById('btnApplicaEquilibrato').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_equilibrato').value) || 0;
+  document.getElementById('btnApplicaMedio').addEventListener('click', () => {
+    const val = parseFloat(document.getElementById('prezzo_medio').value) || 0;
     document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
     aggiornaPrezzoDefinitivoDaSconto();
   });

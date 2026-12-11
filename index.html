@@ -2113,8 +2113,20 @@ function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
 
+  const STATI_ESCLUSI_MAPPA = new Set([
+    'ESEGUITO',
+    'ESEGUITI',
+    'CONFERMATO ANNO SUCCESSIVO',
+    'CONFERMATI ANNO SUCCESSIVO',
+    'RIFIUTATO',
+    'RIFIUTATI'
+  ]);
+
   const mapItems = interventi.filter(item => {
     if (!item.latitudine || !item.longitudine) return false;
+    const statoNorm = String(item.stato || '').trim().toUpperCase();
+    if (STATI_ESCLUSI_MAPPA.has(statoNorm)) return false;
+
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
@@ -2142,13 +2154,16 @@ function renderMapMarkers() {
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
+    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
+    const isAltriInterventi = tipCat === 'ALTRI INTERVENTI';
 
-    if (!hasSop && !hasDis && !hasLav) continue;
+    if (!hasSop && !hasDis && !hasLav && !isAltriInterventi) continue;
 
     const tags = [];
     if (hasDis) tags.push('DISSUASORI');
     if (hasSop) tags.push('SOPRALLUOGHI');
     if (hasLav) tags.push('LAVAGGI');
+    if (!tags.length && isAltriInterventi) tags.push('ALTRI INTERVENTI');
     const titleText = tags.join(' + ');
     const extraInfo = `<br>Servizi: ${tags.join(', ')}`;
 
@@ -2162,8 +2177,10 @@ function renderMapMarkers() {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #0f172a; --pin-border: ${borderCss};"></div>`;
     } else if (hasSop) {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
-    } else {
+    } else if (hasLav) {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
+    } else {
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #8b5cf6; --pin-border: 2px solid #ffffff;"></div>`;
     }
 
     const icon = L.divIcon({

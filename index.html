@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestionale Pulizia Fotovoltaico</title>
+  <title>Gestionale Interventi</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -43,7 +43,42 @@
       gap: 16px;
       align-items: center;
     }
-    header h1 { margin: 0; font-size: 1.12rem; }
+    .brand-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .brand-logo-wrap {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 36px;
+      min-width: 36px;
+      border-radius: 7px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      overflow: hidden;
+      cursor: pointer;
+      padding: 2px;
+      position: relative;
+    }
+    .brand-logo-wrap:hover {
+      border-color: #60a5fa;
+    }
+    .brand-logo-wrap img {
+      max-height: 30px;
+      max-width: 120px;
+      width: auto;
+      height: auto;
+      display: block;
+      object-fit: contain;
+    }
+    header h1 {
+      margin: 0;
+      font-size: 1.12rem;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+    }
     .nav-tabs { display: flex; gap: 6px; }
     .nav-tab {
       background: #1e293b;
@@ -133,6 +168,17 @@
       letter-spacing: 0.04em;
       color: #334155;
       margin: 0 0 12px;
+    }
+    .scheda-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+    .scheda-header-row .section-title {
+      margin: 0;
     }
     .filter-bar { display: flex; flex-direction: column; gap: 10px; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
@@ -475,8 +521,36 @@
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+
+    /* Griglia allineata per Prezzo Stimato e Prezzo Medio (etichette, caselle e pulsanti sulla stessa riga) */
+    .preventivo-align-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      column-gap: 12px;
+      row-gap: 4px;
+      margin-bottom: 12px;
+      align-items: center;
+    }
+    .preventivo-align-grid label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #475569;
+      line-height: 1.25;
+      margin: 0;
+    }
+    .preventivo-btn-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .preventivo-btn-cell button {
+      width: 100%;
+    }
+
     @media (max-width: 780px) {
-      .form-grid-3, .form-grid-4, .form-grid-2 { grid-template-columns: 1fr; }
+      .form-grid-3, .form-grid-4, .form-grid-2, .preventivo-align-grid { grid-template-columns: 1fr; }
     }
     .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
@@ -566,7 +640,19 @@
     .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
     .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
-    .btn-add-storico-2righe { height: 36px; padding: 0 10px; font-size: 0.74rem; line-height: 1.1; text-align: center; white-space: normal; width: auto; align-self: end; }
+    .storico-tempi-row .field { margin-bottom: 0; }
+    .btn-add-storico-2righe {
+      height: 36px;
+      padding: 0 10px;
+      font-size: 0.74rem;
+      line-height: 1.05;
+      text-align: center;
+      white-space: normal;
+      width: auto;
+      align-self: end;
+      margin: 0;
+      box-sizing: border-box;
+    }
     .storico-table { table-layout: fixed; width: 100%; }
     .storico-table th, .storico-table td { padding: 7px 5px; font-size: 0.78rem; word-wrap: break-word; vertical-align: middle; }
     .storico-table th:last-child, .storico-table td:last-child { text-align: right; width: 58px; }
@@ -625,14 +711,19 @@
 <body>
 <header>
   <div class="header-left">
-    <h1>Gestionale Pulizia Fotovoltaico</h1>
+    <div class="brand-box">
+      <div class="brand-logo-wrap" id="brandLogoWrap" title="Clicca per caricare o cambiare il tuo logo">
+        <img id="brandLogoImg" alt="Logo Aziendale" />
+        <input type="file" id="brandLogoInput" accept="image/*" style="display:none;" />
+      </div>
+      <h1>GESTIONALE INTERVENTI</h1>
+    </div>
     <div class="nav-tabs" id="navTabs" style="display:none;">
       <button type="button" class="nav-tab active-tab" data-page="clienti">Schede Clienti</button>
       <button type="button" class="nav-tab" data-page="mappa">Mappa</button>
     </div>
   </div>
   <div class="header-actions">
-    <button class="primary" id="btnNuovaScheda" style="display:none;">+ Nuova Scheda</button>
     <button id="btnConfigDb">Configura Supabase</button>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -783,7 +874,10 @@
     </div>
 
     <div class="panel" id="schedaPanel">
-      <h2 class="section-title" id="titoloScheda">Scheda Cliente / Intervento</h2>
+      <div class="scheda-header-row">
+        <h2 class="section-title" id="titoloScheda">NUOVA SCHEDA CLIENTE / INTERVENTO</h2>
+        <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA SCHEDA</button>
+      </div>
 
       <!-- Riga 1: Stato - Tipologia / Mappa -->
       <div class="form-grid-2">
@@ -978,29 +1072,27 @@
       <hr class="section-divider" />
       <h2 class="section-title">Preventivo e Controllo Operativo / Amministrativo</h2>
 
-      <div class="form-grid-2">
-        <div class="field">
-          <label for="prezzo_stimato">Prezzo Stimato</label>
-          <div class="euro-input-wrap">
-            <span class="euro-prefix">€</span>
-            <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" />
-          </div>
-          <div class="inline-btn-row">
-            <button type="button" id="btnApplicaStimato">APPLICA STIMATO</button>
-            <span class="small-note" id="dettaglioStimato"></span>
-          </div>
+      <!-- Riga etichette, riga caselle e riga pulsanti perfettamente allineate -->
+      <div class="preventivo-align-grid">
+        <label for="prezzo_stimato">Prezzo Stimato</label>
+        <label for="prezzo_medio">Prezzo Medio (ESEGUITI)</label>
+
+        <div class="euro-input-wrap">
+          <span class="euro-prefix">€</span>
+          <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" />
+        </div>
+        <div class="euro-input-wrap">
+          <span class="euro-prefix">€</span>
+          <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0" />
         </div>
 
-        <div class="field">
-          <label for="prezzo_medio">Prezzo Medio (ESEGUITI)</label>
-          <div class="euro-input-wrap">
-            <span class="euro-prefix">€</span>
-            <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0" />
-          </div>
-          <div class="inline-btn-row">
-            <button type="button" id="btnApplicaMedio">APPLICA MEDIO</button>
-            <span class="small-note" id="dettaglioMedio"></span>
-          </div>
+        <div class="preventivo-btn-cell">
+          <button type="button" id="btnApplicaStimato">APPLICA STIMATO</button>
+          <span class="small-note" id="dettaglioStimato"></span>
+        </div>
+        <div class="preventivo-btn-cell">
+          <button type="button" id="btnApplicaMedio">APPLICA MEDIO</button>
+          <span class="small-note" id="dettaglioMedio"></span>
         </div>
       </div>
 
@@ -1108,6 +1200,15 @@
 <script>
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
+const DEFAULT_LOGO_SVG = "data:image/svg+xml;utf8," + encodeURIComponent(
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="32" height="32">
+    <rect x="6" y="14" width="52" height="36" rx="6" fill="#0f172a" stroke="#38bdf8" stroke-width="3"/>
+    <line x1="23" y1="14" x2="23" y2="50" stroke="#38bdf8" stroke-width="2"/>
+    <line x1="41" y1="14" x2="41" y2="50" stroke="#38bdf8" stroke-width="2"/>
+    <line x1="6" y1="32" x2="58" y2="32" stroke="#38bdf8" stroke-width="2"/>
+    <circle cx="50" cy="14" r="6" fill="#facc15"/>
+  </svg>`
+);
 const PREFIX_MAP = {
   'INDUSTRIALI': 'IND',
   'PRIVATI-CONDOMINI': 'PRV',
@@ -1132,6 +1233,31 @@ let filtroMappa = 'TUTTI';
 let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
+
+function initBrandLogo() {
+  const img = document.getElementById('brandLogoImg');
+  const wrap = document.getElementById('brandLogoWrap');
+  const input = document.getElementById('brandLogoInput');
+  if (!img || !wrap || !input) return;
+
+  const savedLogo = localStorage.getItem('brand_logo_dataurl');
+  img.src = savedLogo || DEFAULT_LOGO_SVG;
+
+  wrap.addEventListener('click', () => input.click());
+  input.addEventListener('change', (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const dataUrl = String(reader.result || '');
+      if (dataUrl) {
+        localStorage.setItem('brand_logo_dataurl', dataUrl);
+        img.src = dataUrl;
+      }
+    };
+    reader.readAsDataURL(file);
+  });
+}
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -1228,7 +1354,6 @@ function updateAuthUI() {
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
   document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
   document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
-  document.getElementById('btnNuovaScheda').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('dbStatus').textContent = loggedIn
     ? `Utente: ${currentUser.email}`
@@ -1616,7 +1741,7 @@ function fillForm(item) {
   selectedId = item ? item.id : null;
   document.getElementById('titoloScheda').textContent = item
     ? `Scheda: ${item.codice_cliente || 'Senza codice'} — ${item.nome || ''}`
-    : 'Nuova Scheda Cliente / Intervento';
+    : 'NUOVA SCHEDA CLIENTE / INTERVENTO';
 
   const tip = item?.tipologia_intervento || item?.categoria_mappa || 'PRIVATI-CONDOMINI';
   document.getElementById('stato').value = item?.stato || 'PREVENTIVI IN ATTESA';
@@ -2325,6 +2450,7 @@ function renderAll() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  initBrandLogo();
   initSupabaseFromStorage();
   await loadComuni();
   await checkSession();
@@ -2389,8 +2515,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnNuovaScheda').addEventListener('click', () => {
     setActivePage('clienti');
     fillForm(null);
+    renderAll();
   });
-  document.getElementById('btnResetForm').addEventListener('click', () => fillForm(null));
+  document.getElementById('btnResetForm').addEventListener('click', () => {
+    fillForm(null);
+    renderAll();
+  });
   document.getElementById('btnSalvaScheda').addEventListener('click', salvaScheda);
   document.getElementById('btnEliminaScheda').addEventListener('click', eliminaScheda);
 
@@ -2596,7 +2726,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
-    if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password') return;
+    if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password' || el.type === 'file') return;
     el.addEventListener('focus', () => clearIfZeroPlaceholder(el));
     el.addEventListener('pointerdown', () => {
       if (document.activeElement === el) clearIfZeroPlaceholder(el);

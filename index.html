@@ -566,9 +566,11 @@
     .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
     .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
-    .btn-add-storico-2righe { height: 42px; padding: 0 10px; font-size: 0.76rem; line-height: 1.15; text-align: center; white-space: normal; width: auto; }
-    .storico-table { table-layout: fixed; }
-    .storico-table th, .storico-table td { padding: 7px 5px; font-size: 0.78rem; word-wrap: break-word; }
+    .btn-add-storico-2righe { height: 36px; padding: 0 10px; font-size: 0.74rem; line-height: 1.1; text-align: center; white-space: normal; width: auto; align-self: end; }
+    .storico-table { table-layout: fixed; width: 100%; }
+    .storico-table th, .storico-table td { padding: 7px 5px; font-size: 0.78rem; word-wrap: break-word; vertical-align: middle; }
+    .storico-table th:last-child, .storico-table td:last-child { text-align: right; width: 58px; }
+    .storico-durata-stack { display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
     @media (max-width: 780px) {
       .storico-flags-row { flex-wrap: wrap; }
       .prossimo-inline-row, .storico-dp-grid, .storico-tempi-row { grid-template-columns: 1fr; }
@@ -990,7 +992,7 @@
         </div>
 
         <div class="field">
-          <label for="prezzo_equilibrato">Prezzo Equilibrato (ESEGUITI simili)</label>
+          <label for="prezzo_equilibrato">Prezzo Medio (ESEGUITI)</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
             <input type="number" id="prezzo_equilibrato" class="euro-input" min="0" step="0.01" value="0" />
@@ -1504,8 +1506,11 @@ function formattaRiepilogoTempiStorico(row) {
     return '<span class="small-note">—</span>';
   }
   return `
-    <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
-    <div class="small-note">Allest.: ${oreDecimaliAFormatoOrario(allOre)} · Lav.: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+    <div class="storico-durata-stack">
+      <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
+      <div class="small-note">Allest.: ${oreDecimaliAFormatoOrario(allOre)}</div>
+      <div class="small-note">Lav.: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+    </div>
   `;
 }
 

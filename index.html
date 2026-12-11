@@ -1901,24 +1901,18 @@ function renderMapMarkers() {
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const hasLavAttivo = hasLav && (confermatoInCorso || filtroMappa === 'LAVAGGI');
-    const haFlagCategoria = hasSop || hasDis || hasLavAttivo;
 
-    const borderColor = (confermatoInCorso && (haFlagCategoria || filtroMappa !== 'TUTTI'))
-      ? '#0284c7'
-      : '#0f172a';
-    const confClass = borderColor === '#0284c7' ? ' is-confermato' : '';
+    const borderColor = '#0f172a';
+    const confClass = '';
 
     const tags = [];
     if (hasSop) tags.push('SOPRALLUOGHI');
     if (hasDis) tags.push('DISSUASORI');
     if (hasLav) tags.push('LAVAGGI');
-    const extraInfo = tags.length ? `<br>Flag Mappa: ${tags.join(', ')}` : '';
+    const extraInfo = tags.length ? `<br>Servizi: ${tags.join(', ')}` : '';
 
     let marker;
-    const showLavaggiAsMain = hasLav && (
-      filtroMappa === 'LAVAGGI' ||
-      (confermatoInCorso && (filtroMappa === 'TUTTI' || item.categoria_mappa === filtroMappa))
-    );
+    const showLavaggiAsMain = hasLavAttivo;
 
     if (showLavaggiAsMain && (hasSop || hasDis)) {
       const isBothSopDis = hasSop && hasDis;
@@ -1956,14 +1950,8 @@ function renderMapMarkers() {
       });
       marker = L.marker([item.latitudine, item.longitudine], { icon: splitIcon }).addTo(markersLayer);
     } else {
-      let fillColor = STATO_COLORS[item.stato] || '#38bdf8';
-      if (filtroMappa === 'SOPRALLUOGHI') {
-        fillColor = '#facc15';
-      } else if (filtroMappa === 'DISSUASORI') {
-        fillColor = '#0f172a';
-      } else if (filtroMappa === 'LAVAGGI') {
-        fillColor = '#38bdf8';
-      } else if (hasSop) {
+      let fillColor = '#cbd5e1';
+      if (hasSop) {
         fillColor = '#facc15';
       } else if (hasDis) {
         fillColor = '#0f172a';
@@ -1981,7 +1969,7 @@ function renderMapMarkers() {
     }
 
     marker.bindPopup(
-      `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Categoria: ${item.categoria_mappa}<br>Stato: ${item.stato}${extraInfo}`
+      `<b>${item.codice_cliente} - ${item.nome}</b><br>${item.indirizzo}, ${item.comune}<br>Stato: ${item.stato}${extraInfo}`
     );
     marker.on('click', () => {
       fillForm(item);

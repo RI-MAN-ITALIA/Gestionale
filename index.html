@@ -2109,6 +2109,30 @@ function showMapDetailCard(item) {
   });
 }
 
+function parseCoord(val) {
+  if (val === null || val === undefined || val === '') return null;
+  const num = Number(String(val).replace(',', '.').trim());
+  return Number.isFinite(num) ? num : null;
+}
+
+function getItemCoords(item) {
+  let lat = parseCoord(item?.latitudine);
+  let lon = parseCoord(item?.longitudine);
+  if ((lat === null || lon === null) && item?.coordinate_gps) {
+    const parts = String(item.coordinate_gps).split(',');
+    if (parts.length === 2) {
+      const pLat = parseCoord(parts[0]);
+      const pLon = parseCoord(parts[1]);
+      if (pLat !== null && pLon !== null) {
+        lat = pLat;
+        lon = pLon;
+      }
+    }
+  }
+  if (lat === null || lon === null) return null;
+  return { lat, lon };
+}
+
 function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
@@ -2116,14 +2140,14 @@ function renderMapMarkers() {
   const STATI_ESCLUSI_MAPPA = new Set([
     'ESEGUITO',
     'ESEGUITI',
-    'CONFERMATO ANNO SUCCESSIVO',
-    'CONFERMATI ANNO SUCCESSIVO',
     'RIFIUTATO',
     'RIFIUTATI'
   ]);
 
   const mapItems = interventi.filter(item => {
-    if (!item.latitudine || !item.longitudine) return false;
+    const coords = getItemCoords(item);
+    if (!coords) return false;
+
     const statoNorm = String(item.stato || '').trim().toUpperCase();
     if (STATI_ESCLUSI_MAPPA.has(statoNorm)) return false;
 
@@ -2131,6 +2155,8 @@ function renderMapMarkers() {
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
+    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO' || statoNorm === 'CONFERMATI ANNO SUCCESSIVO';
+    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
 
     if (filtroMappa === 'SOPRALLUOGHI') {
       return hasSop;
@@ -2142,30 +2168,36 @@ function renderMapMarkers() {
       return hasLav;
     }
 
-    const visibilePerFlag = hasSop || hasDis || (hasLav && confermatoInCorso);
-    const baseVisible = confermatoInCorso || visibilePerFlag;
-    if (!baseVisible) return false;
+    // Se l'utente filtra per una specifica tipologia (es. INDUSTRIALI, PRIVATI-CONDOMINI, PARCHI, ALTRI INTERVENTI),
+    // mostriamo tutte le schede attive (non escluse per stato) di quella tipologia
+    if (filtroMappa !== 'TUTTI') {
+      if (tipCat !== filtroMappa) return false;
+      return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav || tipCat === 'ALTRI INTERVENTI';
+    }
 
-    if (filtroMappa !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== filtroMappa) return false;
-    return true;
+    // Vista TUTTI: confermati anno in corso, confermati anno successivo oppure schede con flag attivi
+    return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav;
   });
 
   for (const item of mapItems) {
+    const coords = getItemCoords(item);
+    if (!coords) continue;
+
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
+    const confermatoInCorso = isConfermato(item);
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
     const isAltriInterventi = tipCat === 'ALTRI INTERVENTI';
-
-    if (!hasSop && !hasDis && !hasLav && !isAltriInterventi) continue;
 
     const tags = [];
     if (hasDis) tags.push('DISSUASORI');
     if (hasSop) tags.push('SOPRALLUOGHI');
     if (hasLav) tags.push('LAVAGGI');
     if (!tags.length && isAltriInterventi) tags.push('ALTRI INTERVENTI');
-    const titleText = tags.join(' + ');
-    const extraInfo = `<br>Servizi: ${tags.join(', ')}`;
+    if (!tags.length && confermatoInCorso) tags.push('CONFERMATO ANNO IN CORSO');
+    const titleText = tags.join(' + ') || 'INTERVENTO';
+    const extraInfo = tags.length ? `<br>Servizi / Stato: ${tags.join(', ')}` : '';
 
     const hasCyanBorder = hasLav && (hasDis || hasSop);
     const borderCss = hasCyanBorder ? '3px solid #38bdf8' : 'none';
@@ -2179,8 +2211,11 @@ function renderMapMarkers() {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
     } else if (hasLav) {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
-    } else {
+    } else if (isAltriInterventi) {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #8b5cf6; --pin-border: 2px solid #ffffff;"></div>`;
+    } else {
+      const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: ${statoCol}; --pin-border: 2px solid #ffffff;"></div>`;
     }
 
     const icon = L.divIcon({
@@ -2191,7 +2226,7 @@ function renderMapMarkers() {
       popupAnchor: [0, -9]
     });
 
-    const marker = L.marker([item.latitudine, item.longitudine], { icon }).addTo(markersLayer);
+    const marker = L.marker([coords.lat, coords.lon], { icon }).addTo(markersLayer);
     const telHrefPopup = normalizzaTelefonoHref(item.telefono);
     const telPopupHtml = telHrefPopup
       ? `<a class="map-detail-link" href="tel:${escapeHtml(telHrefPopup)}">${escapeHtml(item.telefono)}</a>`

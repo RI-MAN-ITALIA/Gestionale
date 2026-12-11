@@ -237,7 +237,7 @@
       color: #1e3a8a;
       outline: 2px solid #2563eb;
     }
-        table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; white-space: nowrap; }
     th { background: #f8fafc; font-weight: 700; }
     tr.selected-row { background: #eff6ff; }
@@ -740,7 +740,7 @@
     </div>
   </div>
 
-  <!-- Barra Filtro Mappa (solo per categoria, default CONFERMATI ANNO IN CORSO) -->
+  <!-- Barra Filtro Mappa -->
   <div class="panel filter-bar" id="mappaFilterBar" style="display:none;">
     <div class="filter-row">
       <span class="filter-label">Categoria Mappa</span>
@@ -1133,6 +1133,14 @@ let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
 
+function escapeHtml(str) {
+  return String(str ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
 function aggiornaStileSelectStato() {
   const sel = document.getElementById('stato');
   sel.setAttribute('data-stato', sel.value || '');
@@ -1151,7 +1159,7 @@ function setActivePage(pageName) {
   if (pageName === 'mappa') {
     initMap();
     hideMapDetailCard();
-      renderMapMarkers();
+    renderMapMarkers();
   }
 }
 
@@ -1226,8 +1234,8 @@ function updateAuthUI() {
     ? `Utente: ${currentUser.email}`
     : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
 
-  if (loggedIn) {
-    setActivePage(activePage);
+  if (loggedIn && activePage === 'mappa') {
+    setActivePage('mappa');
   }
 }
 
@@ -1431,7 +1439,7 @@ function calcolaPrezziSuggeriti() {
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
   const mq = moduli * 2.4;
 
-  // Formula corretta:
+  // Formula:
   // - Prezzo all'ora: (1 minuto a pannello + 1 ora fissa aggiuntiva) * 180 €/h = ((moduli / 60) + 1) * 180
   // - Prezzo al kW: 10 € * kW + 100 € fisso
   // - Prezzo al mq: 2 € * mq + 100 € fisso
@@ -1507,9 +1515,9 @@ function formattaRiepilogoTempiStorico(row) {
   }
   return `
     <div class="storico-durata-stack">
-      <div><b>Totale: ${oreDecimaliAFormatoOrario(totOre)}</b></div>
-      <div class="small-note">Allest.: ${oreDecimaliAFormatoOrario(allOre)}</div>
-      <div class="small-note">Lav.: ${oreDecimaliAFormatoOrario(lavOre)}</div>
+      <div><b>Totale: ${escapeHtml(oreDecimaliAFormatoOrario(totOre))}</b></div>
+      <div class="small-note">Allest.: ${escapeHtml(oreDecimaliAFormatoOrario(allOre))}</div>
+      <div class="small-note">Lav.: ${escapeHtml(oreDecimaliAFormatoOrario(lavOre))}</div>
     </div>
   `;
 }
@@ -1525,7 +1533,7 @@ function renderStorico() {
     const tr = document.createElement('tr');
     const prezzoNum = Number(row.prezzo) || 0;
     tr.innerHTML = `
-      <td>${formatDateSlash(row.data)}</td>
+      <td>${escapeHtml(formatDateSlash(row.data))}</td>
       <td>€ ${prezzoNum.toFixed(2)}</td>
       <td>${formattaRiepilogoTempiStorico(row)}</td>
       <td><button type="button" class="danger btn-del-storico" title="Rimuovi riga">✕</button></td>
@@ -1776,12 +1784,12 @@ function formatDateSlash(val) {
   const isoMatch = raw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
   if (isoMatch) {
     const [, y, m, d] = isoMatch;
-    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+    return `${y}/${m.padStart(2, '0')}/${d.padStart(2, '0')}`;
   }
   const euMatch = raw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
   if (euMatch) {
     const [, d, m, y] = euMatch;
-    return `${d.padStart(2, '0')}/${m.padStart(2, '0')}/${y}`;
+    return `${y}/${m.padStart(2, '0')}/${d.padStart(2, '0')}`;
   }
   return raw.replace(/-/g, '/');
 }
@@ -1789,7 +1797,7 @@ function formatDateSlash(val) {
 function getUltimoInterventoInfo(item) {
   const storico = Array.isArray(item?.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
   if (storico.length > 0) {
-    const ordinato = [...storico].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    const ordinato = [...storico].sort((a, b) => formatDateSlash(b.data).localeCompare(formatDateSlash(a.data)));
     const ultimo = ordinato[0];
     const prezzoNum = Number(ultimo.prezzo);
     const hasPrice = !Number.isNaN(prezzoNum);
@@ -1910,15 +1918,15 @@ function getSortedAndFilteredClienti() {
       if (!pB) return -1;
       cmp = pA.localeCompare(pB, 'it', { sensitivity: 'base' });
     } else if (sortField === 'ultimo_data') {
-      const dA = uA.data;
-      const dB = uB.data;
+      const dA = uA.data ? formatDateSlash(uA.data) : '';
+      const dB = uB.data ? formatDateSlash(uB.data) : '';
       if (!dA && !dB) return 0;
       if (!dA) return 1;
       if (!dB) return -1;
       cmp = dA.localeCompare(dB);
     } else if (sortField === 'prossimo_data') {
-      const pA = String(a.prossimo_intervento_richiesto || '').trim();
-      const pB = String(b.prossimo_intervento_richiesto || '').trim();
+      const pA = String(a.prossimo_intervento_richiesto || '').trim() ? formatDateSlash(a.prossimo_intervento_richiesto) : '';
+      const pB = String(b.prossimo_intervento_richiesto || '').trim() ? formatDateSlash(b.prossimo_intervento_richiesto) : '';
       if (!pA && !pB) return 0;
       if (!pA) return 1;
       if (!pB) return -1;
@@ -1968,7 +1976,6 @@ function aggiornaIndicatoriOrdinamento() {
   }
 }
 
-
 function formatTipologiaEstesa(val) {
   const mapTip = {
     'INDUSTRIALI': 'Industriale',
@@ -2006,14 +2013,6 @@ function buildWhatsAppUrl(item) {
     `Buongiorno ${item?.nome || ''}, la contatto in merito all'intervento${item?.comune ? ' a ' + item.comune : ''}.`
   );
   return `https://wa.me/${digits}?text=${testo}`;
-}
-
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;');
 }
 
 function hideMapDetailCard() {
@@ -2161,7 +2160,7 @@ function renderMapMarkers() {
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
-    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO' || statoNorm === 'CONFERMATO ANNO SUCCESSIVO';
+    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO';
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
 
     if (filtroMappa === 'SOPRALLUOGHI') {
@@ -2174,14 +2173,11 @@ function renderMapMarkers() {
       return hasLav;
     }
 
-    // Se l'utente filtra per una specifica tipologia (es. INDUSTRIALI, PRIVATI-CONDOMINI, PARCHI, ALTRI INTERVENTI),
-    // mostriamo solo le schede non escluse (mai preventivi, eliminati, eseguiti o rifiutati)
     if (filtroMappa !== 'TUTTI') {
       if (tipCat !== filtroMappa) return false;
       return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav || tipCat === 'ALTRI INTERVENTI';
     }
 
-    // Vista TUTTI: confermati anno in corso, confermati anno successivo oppure schede con flag attivi
     return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav;
   });
 
@@ -2202,8 +2198,8 @@ function renderMapMarkers() {
     if (hasLav) tags.push('LAVAGGI');
     if (!tags.length && isAltriInterventi) tags.push('ALTRI INTERVENTI');
     if (!tags.length && confermatoInCorso) tags.push('CONFERMATO ANNO IN CORSO');
-    const titleText = tags.join(' + ') || 'INTERVENTO';
-    const extraInfo = tags.length ? `<br>Servizi / Stato: ${tags.join(', ')}` : '';
+    const titleText = escapeHtml(tags.join(' + ') || 'INTERVENTO');
+    const extraInfo = tags.length ? `<br>Servizi / Stato: ${escapeHtml(tags.join(', '))}` : '';
 
     const hasCyanBorder = hasLav && (hasDis || hasSop);
     const borderCss = hasCyanBorder ? '3px solid #38bdf8' : 'none';
@@ -2268,7 +2264,7 @@ function renderAdminBadges(item) {
   ];
   const renderRiga = (voci) =>
     `<div class="admin-badges-row">${voci.map(v =>
-      `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${v.title}">${v.sigla}</span>`
+      `<span class="admin-badge ${v.active ? v.onClass : 'is-off'}" title="${escapeHtml(v.title)}">${escapeHtml(v.sigla)}</span>`
     ).join('')}</div>`;
   return `<div class="admin-badges">${renderRiga(riga1)}${renderRiga(riga2)}</div>`;
 }
@@ -2300,19 +2296,19 @@ function renderAll() {
     const tr = document.createElement('tr');
     if (item.id === selectedId) tr.classList.add('selected-row');
     const ultimoInfo = getUltimoInterventoInfo(item);
-    const prossimoData = item.prossimo_intervento_richiesto || '—';
+    const prossimoData = item.prossimo_intervento_richiesto ? formatDateSlash(item.prossimo_intervento_richiesto) : '—';
 
-    const statoAttr = item.stato ? ` data-stato="${item.stato}"` : '';
+    const statoAttr = item.stato ? ` data-stato="${escapeHtml(item.stato)}"` : '';
     const dotsHtml = renderMapFlagDots(item) || '<span class="small-note">—</span>';
     tr.innerHTML = `
-      <td><span class="cliente-name-pill"${statoAttr}>${item.nome || '—'}</span><br><span class="small-note">${item.codice_cliente || ''}</span></td>
-      <td>${item.provenienza || '—'}</td>
+      <td><span class="cliente-name-pill"${statoAttr}>${escapeHtml(item.nome || '—')}</span><br><span class="small-note">${escapeHtml(item.codice_cliente || '')}</span></td>
+      <td>${escapeHtml(item.provenienza || '—')}</td>
       <td>${dotsHtml}</td>
-      <td>${item.comune || '—'}</td>
-      <td class="col-data-interv">${ultimoInfo.dataLabel}</td>
-      <td class="col-data-interv">${prossimoData}</td>
+      <td>${escapeHtml(item.comune || '—')}</td>
+      <td class="col-data-interv">${escapeHtml(ultimoInfo.dataLabel)}</td>
+      <td class="col-data-interv">${escapeHtml(prossimoData)}</td>
       <td class="col-admin">${renderAdminBadges(item)}</td>
-      <td><b>${ultimoInfo.prezzoLabel}</b></td>
+      <td><b>${escapeHtml(ultimoInfo.prezzoLabel)}</b></td>
     `;
     tr.addEventListener('click', () => {
       fillForm(item);
@@ -2417,7 +2413,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
     sugBox.innerHTML = matches.map(m =>
-      `<div class="autocomplete-item" data-nome="${m.nome}" data-cap="${m.cap}">${m.nome} (${m.provincia}) — CAP ${m.cap}</div>`
+      `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-cap="${escapeHtml(m.cap)}">${escapeHtml(m.nome)} (${escapeHtml(m.provincia)}) — CAP ${escapeHtml(m.cap)}</div>`
     ).join('');
     sugBox.style.display = 'block';
   });
@@ -2515,8 +2511,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderStorico();
   });
 
-
-
   document.getElementById('filtroTipologia').addEventListener('change', renderAll);
   document.getElementById('filtroRicerca').addEventListener('input', renderAll);
 
@@ -2585,7 +2579,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  // Rimuove automaticamente lo "0" (o "0:00" / "0.00") precompilato quando l'utente entra o digita in un campo
+  // Svuota automaticamente lo "0" (o "0:00" / "0.00") precompilato su focus, pointerdown, digitazione o incolla
   const isZeroPlaceholder = (val) => {
     const trimmed = String(val ?? '').trim();
     if (!trimmed) return false;
@@ -2594,22 +2588,25 @@ document.addEventListener('DOMContentLoaded', async () => {
     return !Number.isNaN(num) && num === 0;
   };
 
+  const clearIfZeroPlaceholder = (el) => {
+    if (isZeroPlaceholder(el.value)) {
+      el.value = '';
+    }
+  };
+
   document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
     if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password') return;
-    el.addEventListener('focus', () => {
-      if (isZeroPlaceholder(el.value)) {
-        el.value = '';
-      }
-    });
+    el.addEventListener('focus', () => clearIfZeroPlaceholder(el));
     el.addEventListener('pointerdown', () => {
-      if (document.activeElement === el && isZeroPlaceholder(el.value)) {
-        el.value = '';
-      }
+      if (document.activeElement === el) clearIfZeroPlaceholder(el);
     });
     el.addEventListener('keydown', (e) => {
-      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey && isZeroPlaceholder(el.value)) {
-        el.value = '';
+      if (e.key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        clearIfZeroPlaceholder(el);
       }
+    });
+    el.addEventListener('paste', () => {
+      clearIfZeroPlaceholder(el);
     });
   });
 });

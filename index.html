@@ -883,14 +883,54 @@
       background: #f8fafc;
       border: 1px solid #cbd5e1;
       border-radius: 8px;
-      padding: 12px 14px;
-      margin: 12px 0 16px;
+      padding: 10px 12px;
+      margin: 12px 0 14px;
       text-align: left;
-      font-size: 0.86rem;
-      line-height: 1.45;
+      font-size: 0.83rem;
+      line-height: 1.35;
     }
-    .dup-summary-row {
-      margin: 4px 0;
+    .dup-compare-grid {
+      display: grid;
+      grid-template-columns: 118px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 6px 8px;
+      align-items: center;
+    }
+    .dup-col-head {
+      font-weight: 700;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      color: #334155;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #cbd5e1;
+    }
+    .dup-field-lbl {
+      font-weight: 700;
+      color: #475569;
+      font-size: 0.78rem;
+      padding: 4px 0;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dup-cell-val {
+      padding: 4px 7px;
+      border-radius: 5px;
+      border-bottom: 1px solid #e2e8f0;
+      word-break: break-word;
+      min-height: 26px;
+      display: flex;
+      align-items: center;
+    }
+    .dup-cell-val.is-match {
+      background: #fee2e2;
+      color: #b91c1c;
+      font-weight: 700;
+      border: 1px solid #fca5a5;
+    }
+    @media (max-width: 600px) {
+      .dup-compare-grid {
+        grid-template-columns: 92px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px 6px;
+      }
     }
     .dup-choice-stack {
       display: flex;
@@ -922,7 +962,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 71</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 72</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -988,7 +1028,7 @@
 
 <!-- Finestra Modale Gestione Duplicati Importazione Excel -->
 <div class="modal-backdrop" id="duplicateImportModal" role="dialog" aria-modal="true" aria-labelledby="dupImportTitle">
-  <div class="modal-card" style="max-width: 520px; text-align: center;">
+  <div class="modal-card" style="max-width: 720px; text-align: center;">
     <h2 id="dupImportTitle">Cliente duplicato rilevato</h2>
     <p class="modal-sub" id="dupImportProgress" style="margin-bottom: 6px;"></p>
     <p style="font-weight: 600; font-size: 0.92rem; color: var(--text); margin: 0 0 8px;">
@@ -1462,7 +1502,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 71;
+const APP_RELEASE = 72;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2825,24 +2865,69 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
   };
 }
 
-function findDuplicateCliente(incoming) {
-  const inNome = String(incoming.nome || '').trim().toLowerCase().replace(/\s+/g, ' ');
-  const inEmail = String(incoming.email || '').trim().toLowerCase();
-  const inTel = String(incoming.telefono || '').replace(/[^\d]/g, '');
-
-  return interventi.find(ex => {
-    const exNome = String(ex.nome || '').trim().toLowerCase().replace(/\s+/g, ' ');
-    const exEmail = String(ex.email || '').trim().toLowerCase();
-    const exTel = String(ex.telefono || '').replace(/[^\d]/g, '');
-
-    if (inNome && exNome && inNome === exNome) return true;
-    if (inEmail && exEmail && inEmail === exEmail) return true;
-    if (inTel && exTel && inTel === exTel) return true;
-    return false;
-  }) || null;
+function normalizeTextMatch(val) {
+  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function showDuplicateImportModal(incoming, existing, currentIndex, totalCount) {
+function normalizePhoneMatch(val) {
+  return String(val || '').replace(/[^\d]/g, '');
+}
+
+function evaluateDuplicateMatch(incoming, existing) {
+  const inNome = normalizeTextMatch(incoming.nome);
+  const exNome = normalizeTextMatch(existing.nome);
+  const nomeMatch = !!(inNome && exNome && inNome === exNome);
+
+  const inEmail = normalizeTextMatch(incoming.email);
+  const exEmail = normalizeTextMatch(existing.email);
+  const emailMatch = !!(inEmail && exEmail && inEmail === exEmail);
+
+  const inTel = normalizePhoneMatch(incoming.telefono);
+  const exTel = normalizePhoneMatch(existing.telefono);
+  const telMatch = !!(inTel && exTel && inTel === exTel);
+
+  const inComune = normalizeTextMatch(incoming.comune);
+  const exComune = normalizeTextMatch(existing.comune);
+  const inIndirizzo = normalizeTextMatch(incoming.indirizzo);
+  const exIndirizzo = normalizeTextMatch(existing.indirizzo);
+  const comuneIndirizzoMatch = !!(
+    inComune && exComune && inComune === exComune &&
+    inIndirizzo && exIndirizzo && inIndirizzo === exIndirizzo
+  );
+
+  const inStato = normalizeTextMatch(incoming.stato);
+  const exStato = normalizeTextMatch(existing.stato);
+  const statoMatch = !!(inStato && exStato && inStato === exStato);
+
+  const inTip = normalizeTextMatch(incoming.tipologia_intervento || incoming.categoria_mappa);
+  const exTip = normalizeTextMatch(existing.tipologia_intervento || existing.categoria_mappa);
+  const tipologiaMatch = !!(inTip && exTip && inTip === exTip);
+
+  const isDuplicate = nomeMatch || emailMatch || telMatch || comuneIndirizzoMatch;
+
+  return {
+    isDuplicate,
+    nomeMatch,
+    emailMatch,
+    telMatch,
+    comuneMatch: comuneIndirizzoMatch,
+    indirizzoMatch: comuneIndirizzoMatch,
+    statoMatch,
+    tipologiaMatch
+  };
+}
+
+function findDuplicateCliente(incoming) {
+  for (const ex of interventi) {
+    const matchInfo = evaluateDuplicateMatch(incoming, ex);
+    if (matchInfo.isDuplicate) {
+      return { existing: ex, matchInfo };
+    }
+  }
+  return null;
+}
+
+function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, matchInfo = null) {
   return new Promise((resolve) => {
     const modal = document.getElementById('duplicateImportModal');
     const progEl = document.getElementById('dupImportProgress');
@@ -2851,23 +2936,37 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount) 
     const btnKeepEx = document.getElementById('btnDupKeepExisting');
     const btnKeepBoth = document.getElementById('btnDupKeepBoth');
 
+    const info = matchInfo || evaluateDuplicateMatch(incoming, existing);
+
     progEl.textContent = `Duplicato ${currentIndex} di ${totalCount} (Codice esistente: ${existing.codice_cliente || '—'})`;
 
-    const indirizzoFull = [
-      incoming.indirizzo || existing.indirizzo || '',
-      [incoming.cap || existing.cap || '', incoming.comune || existing.comune || ''].filter(Boolean).join(' ')
-    ].filter(Boolean).join(', ') || '—';
+    const exStato = existing.stato || '—';
+    const inStato = incoming.stato || '—';
+    const exTip = formatTipologiaEstesa(existing.tipologia_intervento || existing.categoria_mappa || '');
+    const inTip = formatTipologiaEstesa(incoming.tipologia_intervento || incoming.categoria_mappa || '');
 
-    const statoLabel = incoming.stato || existing.stato || '—';
-    const tipologiaLabel = formatTipologiaEstesa(incoming.tipologia_intervento || existing.tipologia_intervento || '');
+    const renderRow = (label, exVal, inVal, isMatched) => {
+      const cls = isMatched ? 'dup-cell-val is-match' : 'dup-cell-val';
+      return `
+        <div class="dup-field-lbl">${escapeHtml(label)}</div>
+        <div class="${cls}">${escapeHtml(exVal || '—')}</div>
+        <div class="${cls}">${escapeHtml(inVal || '—')}</div>
+      `;
+    };
 
     sumEl.innerHTML = `
-      <div class="dup-summary-row"><b>Nominativo:</b> ${escapeHtml(incoming.nome || existing.nome || '—')}</div>
-      <div class="dup-summary-row"><b>Stato:</b> ${escapeHtml(statoLabel)}</div>
-      <div class="dup-summary-row"><b>Tipologia:</b> ${escapeHtml(tipologiaLabel)}</div>
-      <div class="dup-summary-row"><b>Indirizzo e Comune:</b> ${escapeHtml(indirizzoFull)}</div>
-      <div class="dup-summary-row"><b>Telefono:</b> ${escapeHtml(incoming.telefono || existing.telefono || '—')}</div>
-      <div class="dup-summary-row"><b>Email:</b> ${escapeHtml(incoming.email || existing.email || '—')}</div>
+      <div class="dup-compare-grid">
+        <div class="dup-col-head">Campo</div>
+        <div class="dup-col-head">Scheda esistente</div>
+        <div class="dup-col-head">Scheda in ingresso</div>
+        ${renderRow('Nominativo', existing.nome, incoming.nome, info.nomeMatch)}
+        ${renderRow('Stato', exStato, inStato, info.statoMatch)}
+        ${renderRow('Tipologia', exTip, inTip, info.tipologiaMatch)}
+        ${renderRow('Comune', existing.comune, incoming.comune, info.comuneMatch)}
+        ${renderRow('Indirizzo', existing.indirizzo, incoming.indirizzo, info.indirizzoMatch)}
+        ${renderRow('Telefono', existing.telefono, incoming.telefono, info.telMatch)}
+        ${renderRow('Email', existing.email, incoming.email, info.emailMatch)}
+      </div>
     `;
 
     modal.classList.add('is-open');
@@ -2932,9 +3031,9 @@ async function importaExcelFile(file) {
     const duplicates = [];
 
     for (const rec of parsedRecords) {
-      const existing = findDuplicateCliente(rec);
-      if (existing) {
-        duplicates.push({ incoming: rec, existing });
+      const found = findDuplicateCliente(rec);
+      if (found) {
+        duplicates.push({ incoming: rec, existing: found.existing, matchInfo: found.matchInfo });
       } else {
         nonDuplicates.push(rec);
       }
@@ -2945,8 +3044,8 @@ async function importaExcelFile(file) {
     const extraCodePool = [...toInsert];
 
     for (let i = 0; i < duplicates.length; i++) {
-      const { incoming, existing } = duplicates[i];
-      const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length);
+      const { incoming, existing, matchInfo } = duplicates[i];
+      const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
 
       if (choice === 'replace') {
         toUpdate.push({

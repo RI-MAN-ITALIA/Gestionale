@@ -962,7 +962,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 72</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 73</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1502,7 +1502,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 72;
+const APP_RELEASE = 73;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2640,8 +2640,108 @@ const EXCEL_HEADERS = [
   'Dissuasori',
   'Lavaggi',
   'Prossimo Intervento',
+  'Storico Interventi',
   'Note Generali'
 ];
+
+function formatStoricoForExcel(storicoArr) {
+  if (!Array.isArray(storicoArr) || !storicoArr.length) return '';
+  return storicoArr.map(row => {
+    const dataStr = formatDateSlash(row?.data || '');
+    const prezzoNum = Number(row?.prezzo) || 0;
+    const allOre = Number(row?.tempo_allestimento_ore) || 0;
+    const lavOre = Number(row?.tempo_lavaggio_ore) || 0;
+    const totOre = (row?.tempo_totale_ore !== undefined && row?.tempo_totale_ore !== null)
+      ? (Number(row.tempo_totale_ore) || 0)
+      : (allOre + lavOre);
+    const allStr = oreDecimaliAFormatoOrario(allOre);
+    const lavStr = oreDecimaliAFormatoOrario(lavOre);
+    const totStr = oreDecimaliAFormatoOrario(totOre);
+    return `${dataStr} | € ${prezzoNum.toFixed(2)} | Tot: ${totStr} (All: ${allStr}, Lav: ${lavStr})`;
+  }).join(' ; ');
+}
+
+function parseStoricoFromExcel(rawVal) {
+  if (Array.isArray(rawVal)) {
+    return rawVal.filter(x => x && typeof x === 'object');
+  }
+  const text = String(rawVal ?? '').trim();
+  if (!text) return [];
+
+  if (text.startsWith('[') || text.startsWith('{')) {
+    try {
+      const parsed = JSON.parse(text);
+      const arr = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : []);
+      return arr
+        .filter(item => item && typeof item === 'object')
+        .map(item => {
+          const allOre = Math.max(0, Number(item.tempo_allestimento_ore ?? formatoOrarioAOreDecimali(item.allestimento)) || 0);
+          const lavOre = Math.max(0, Number(item.tempo_lavaggio_ore ?? formatoOrarioAOreDecimali(item.lavaggio)) || 0);
+          const totOre = (item.tempo_totale_ore !== undefined && item.tempo_totale_ore !== null)
+            ? Math.max(0, Number(item.tempo_totale_ore) || 0)
+            : (allOre + lavOre);
+          const isoDate = normalizeExcelDate(item.data) || String(item.data || '').trim();
+          return {
+            data: isoDate,
+            prezzo: Math.max(0, parseExcelNumber(item.prezzo, 0)),
+            tempo_allestimento_ore: allOre,
+            tempo_lavaggio_ore: lavOre,
+            tempo_totale_ore: totOre
+          };
+        })
+        .filter(r => r.data);
+    } catch (_) {}
+  }
+
+  const entries = text.split(/\s*;\s*|?
++/).map(s => s.trim()).filter(Boolean);
+  const result = [];
+
+  for (const entry of entries) {
+    const parts = entry.split('|').map(p => p.trim());
+    const datePart = parts[0] || '';
+    const isoDate = normalizeExcelDate(datePart) || datePart;
+    if (!isoDate) continue;
+
+    let prezzoVal = 0;
+    let allOre = 0;
+    let lavOre = 0;
+    let totOre = null;
+
+    for (let i = 1; i < parts.length; i++) {
+      const seg = parts[i];
+      const allMatch = seg.match(/All(?:est\.?|estimento)?[:\s]+(\d+:\d{1,2})/i);
+      const lavMatch = seg.match(/Lav(?:aggio)?[:\s]+(\d+:\d{1,2})/i);
+      const totMatch = seg.match(/Tot(?:ale)?[:\s]+(\d+:\d{1,2})/i);
+
+      if (allMatch) allOre = formatoOrarioAOreDecimali(allMatch[1]);
+      if (lavMatch) lavOre = formatoOrarioAOreDecimali(lavMatch[1]);
+      if (totMatch) totOre = formatoOrarioAOreDecimali(totMatch[1]);
+
+      if (!allMatch && !lavMatch && !totMatch) {
+        const numMatch = seg.replace(/€/g, '').trim().match(/^-?\d+(?:[.,]\d+)?$/);
+        if (numMatch) {
+          prezzoVal = Math.max(0, parseFloat(numMatch[0].replace(',', '.')) || 0);
+        }
+      }
+    }
+
+    if (allOre === 0 && lavOre === 0 && totOre !== null && totOre > 0) {
+      lavOre = totOre;
+    }
+    const finalTot = totOre !== null ? totOre : (allOre + lavOre);
+
+    result.push({
+      data: isoDate,
+      prezzo: prezzoVal,
+      tempo_allestimento_ore: allOre,
+      tempo_lavaggio_ore: lavOre,
+      tempo_totale_ore: finalTot
+    });
+  }
+
+  return result;
+}
 
 function itemToExcelRow(item) {
   return {
@@ -2681,6 +2781,7 @@ function itemToExcelRow(item) {
     'Dissuasori': item.flag_dissuasori ? 'SI' : 'NO',
     'Lavaggi': item.flag_lavaggi ? 'SI' : 'NO',
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
+    'Storico Interventi': formatStoricoForExcel(item.storico_eseguiti),
     'Note Generali': item.note || ''
   };
 }
@@ -2703,11 +2804,12 @@ function generaModelloExcel() {
     alert('Libreria Excel non disponibile.');
     return;
   }
-  const emptyRow = {};
+  const sampleRow = {};
   for (const h of EXCEL_HEADERS) {
-    emptyRow[h] = '';
+    sampleRow[h] = '';
   }
-  const ws = window.XLSX.utils.json_to_sheet([emptyRow], { header: EXCEL_HEADERS });
+  sampleRow['Storico Interventi'] = '2026/05/12 | € 350.00 | Tot: 2:30 (All: 0:45, Lav: 1:45) ; 2025/05/10 | € 320.00 | Tot: 2:00 (All: 0:30, Lav: 1:30)';
+  const ws = window.XLSX.utils.json_to_sheet([sampleRow], { header: EXCEL_HEADERS });
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'Modello Clienti');
   window.XLSX.writeFile(wb, 'modello_importazione_clienti.xlsx');
@@ -2858,7 +2960,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     flag_sopralluoghi: parseExcelBool(pick('sopralluoghi', 'flag_sopralluoghi')),
     flag_dissuasori: parseExcelBool(pick('dissuasori', 'flag_dissuasori')),
     flag_lavaggi: parseExcelBool(pick('lavaggi', 'flag_lavaggi')),
-    storico_eseguiti: [],
+    storico_eseguiti: parseStoricoFromExcel(pick('storico interventi', 'storico_eseguiti', 'storico')),
     prossimo_intervento_richiesto: normalizeExcelDate(pick('prossimo intervento', 'prossimo_intervento_richiesto')),
     note: String(pick('note generali', 'note') || '').trim(),
     updated_at: new Date().toISOString()
@@ -3048,11 +3150,24 @@ async function importaExcelFile(file) {
       const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
 
       if (choice === 'replace') {
+        const exStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
+        const inStorico = Array.isArray(incoming.storico_eseguiti) ? incoming.storico_eseguiti : [];
+        const mergedStorico = [...exStorico];
+        for (const row of inStorico) {
+          const existsSame = mergedStorico.some(
+            s => String(s?.data || '') === String(row?.data || '') &&
+                 Number(s?.prezzo || 0) === Number(row?.prezzo || 0) &&
+                 Number(s?.tempo_totale_ore || 0) === Number(row?.tempo_totale_ore || 0)
+          );
+          if (!existsSame) {
+            mergedStorico.push(row);
+          }
+        }
         toUpdate.push({
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          storico_eseguiti: Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [],
+          storico_eseguiti: mergedStorico,
           updated_at: new Date().toISOString()
         });
       } else if (choice === 'keep_both') {

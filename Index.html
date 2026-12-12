@@ -1,0 +1,26 @@
+<!-- ... existing code ... -->
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>RI-MAN Gestionale Interventi</title>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+<!-- ... existing code ... -->
+let map = null, markersLayer = null;
+
+const FIXED_BROWSER_TITLE = "RI-MAN Gestionale Interventi";
+function enforceFixedBrowserTitle() {
+  if (document.title !== FIXED_BROWSER_TITLE) {
+    document.title = FIXED_BROWSER_TITLE;
+  }
+}
+enforceFixedBrowserTitle();
+(function protectBrowserTitle() {
+  const titleEl = document.querySelector("title");
+  if (titleEl && typeof MutationObserver !== "undefined") {
+    const observer = new MutationObserver(() => enforceFixedBrowserTitle());
+    observer.observe(titleEl, { childList: true, characterData: true, subtree: true });
+  }
+  window.addEventListener("load", enforceFixedBrowserTitle);
+})();
+
+function initBrandLogo() {
+<!-- ... existing code ... -->

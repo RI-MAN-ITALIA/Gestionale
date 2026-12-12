@@ -96,6 +96,20 @@
       border-color: var(--accent);
     }
     .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+    .header-rev-sep {
+      width: 1px;
+      height: 18px;
+      background: rgba(226, 232, 240, 0.35);
+      margin: 0 2px;
+      display: inline-block;
+    }
+    .header-rev-badge {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
     button {
       cursor: pointer;
       border: 1px solid var(--border);
@@ -908,6 +922,8 @@
     </div>
   </div>
   <div class="header-actions">
+    <span class="header-rev-badge" id="appRevBadge">Rev. 71</span>
+    <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
     <button type="button" id="btnConfigDb" class="settings-icon-btn" title="Parametri Supabase" aria-label="Parametri Supabase">
@@ -1446,6 +1462,7 @@
 </div>
 
 <script>
+const APP_RELEASE = 71;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -3337,6 +3354,8 @@ function renderAll() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  const revEl = document.getElementById('appRevBadge');
+  if (revEl) revEl.textContent = `Rev. ${APP_RELEASE}`;
   initBrandLogo();
   initSupabaseFromStorage();
   await loadComuni();

@@ -1262,7 +1262,6 @@
       <div class="card-footer-bar">
         <div class="inline-btn-row">
           <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
-          <button type="button" id="btnResetForm">Pulisci / Nuova</button>
         </div>
         <button type="button" class="danger" id="btnEliminaScheda">Elimina scheda</button>
       </div>
@@ -2645,10 +2644,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('stato').addEventListener('change', aggiornaStileSelectStato);
   document.getElementById('btnNuovaScheda').addEventListener('click', () => {
     setActivePage('clienti');
-    fillForm(null);
-    renderAll();
-  });
-  document.getElementById('btnResetForm').addEventListener('click', () => {
     fillForm(null);
     renderAll();
   });

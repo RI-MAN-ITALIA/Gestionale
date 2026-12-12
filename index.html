@@ -950,23 +950,12 @@
 <body>
 <header>
   <div class="header-left">
-    <div class="brand-box">
-      <div class="brand-logo-wrap" id="brandLogoWrap" aria-label="Logo Aziendale" draggable="false">
-        <img id="brandLogoImg" src="img/Logo_intero_sfondobianco.png" alt="Logo Aziendale" draggable="false" />
-      </div>
-      <h1>GESTIONALE INTERVENTI</h1>
-    </div>
-    <div class="nav-tabs" id="navTabs" style="display:none;">
-      <button type="button" class="nav-tab active-tab" data-page="clienti">Schede Clienti</button>
-      <button type="button" class="nav-tab" data-page="mappa">Mappa</button>
-    </div>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 73</span>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 73</span>
-    <span class="header-rev-sep" aria-hidden="true"></span>
-    <span class="status-banner" id="dbStatus">Accesso richiesto</span>
+    <span class="status-banner" id="dbStatus" style="display:none;">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
-    <button type="button" id="btnConfigDb" class="settings-icon-btn" title="Parametri Supabase" aria-label="Parametri Supabase">
+    <button type="button" id="btnConfigDb" class="settings-icon-btn" title="Parametri Supabase" aria-label="Parametri Supabase" style="display:none;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"></circle>
         <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
@@ -1727,8 +1716,8 @@ function updateAuthUI() {
   const loggedIn = !!currentUser;
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
   document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
-  document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
-  document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
+  const navTabsEl = document.getElementById('navTabs'); if (navTabsEl) navTabsEl.style.display = 'none';
+  const btnLogoutEl = document.getElementById('btnLogout'); if (btnLogoutEl) btnLogoutEl.style.display = 'none';
   document.getElementById('dbStatus').textContent = loggedIn
     ? `Utente: ${currentUser.email}`
     : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
@@ -1773,7 +1762,7 @@ function generaCodiceProgressivo(tipologia, extraRecords = []) {
   const allItems = [...interventi, ...extraRecords];
   for (const item of allItems) {
     const code = (item?.codice_cliente || '').trim().toUpperCase();
-    const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
+    const match = code.match(new RegExp(`^${prefix}-(\d+)$`));
     if (match) {
       const n = parseInt(match[1], 10);
       if (n > maxNum) maxNum = n;
@@ -2344,7 +2333,7 @@ async function salvaScheda() {
       const updatedRow = Array.isArray(data) ? data[0] : data;
       if (!updatedRow) {
         alert(
-          'Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l\'aggiornamento.'
+          'Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l'aggiornamento.'
         );
         return;
       }
@@ -2640,110 +2629,59 @@ const EXCEL_HEADERS = [
   'Dissuasori',
   'Lavaggi',
   'Prossimo Intervento',
-  'Storico Interventi',
+  'Storico Date Interventi',
+  'Storico Prezzi (€)',
+  'Storico Allestimento (ore:min)',
+  'Storico Lavaggio (ore:min)',
+  'Storico Tempo Totale (ore:min)',
   'Note Generali'
 ];
 
-function formatStoricoForExcel(storicoArr) {
-  if (!Array.isArray(storicoArr) || !storicoArr.length) return '';
-  return storicoArr.map(row => {
-    const dataStr = formatDateSlash(row?.data || '');
-    const prezzoNum = Number(row?.prezzo) || 0;
-    const allOre = Number(row?.tempo_allestimento_ore) || 0;
-    const lavOre = Number(row?.tempo_lavaggio_ore) || 0;
-    const totOre = (row?.tempo_totale_ore !== undefined && row?.tempo_totale_ore !== null)
+function storicoToDedicatedColumns(storicoArr) {
+  const list = Array.isArray(storicoArr) ? storicoArr.filter(Boolean) : [];
+  if (!list.length) {
+    return {
+      dateStr: '',
+      prezziStr: '',
+      allestimentoStr: '',
+      lavaggioStr: '',
+      totaleTempoStr: ''
+    };
+  }
+  const dateList = [];
+  const prezziList = [];
+  const allList = [];
+  const lavList = [];
+  const totList = [];
+
+  for (const row of list) {
+    const dNorm = normalizeExcelDate(row.data) || String(row.data || '').trim();
+    const pNum = Number(row.prezzo);
+    const pVal = Number.isFinite(pNum) ? pNum.toFixed(2) : '0.00';
+    const allOre = Number(row.tempo_allestimento_ore) || 0;
+    const lavOre = Number(row.tempo_lavaggio_ore) || 0;
+    const totOre = (row.tempo_totale_ore !== undefined && row.tempo_totale_ore !== null)
       ? (Number(row.tempo_totale_ore) || 0)
       : (allOre + lavOre);
-    const allStr = oreDecimaliAFormatoOrario(allOre);
-    const lavStr = oreDecimaliAFormatoOrario(lavOre);
-    const totStr = oreDecimaliAFormatoOrario(totOre);
-    return `${dataStr} | € ${prezzoNum.toFixed(2)} | Tot: ${totStr} (All: ${allStr}, Lav: ${lavStr})`;
-  }).join(' ; ');
-}
 
-function parseStoricoFromExcel(rawVal) {
-  if (Array.isArray(rawVal)) {
-    return rawVal.filter(x => x && typeof x === 'object');
-  }
-  const text = String(rawVal ?? '').trim();
-  if (!text) return [];
-
-  if (text.startsWith('[') || text.startsWith('{')) {
-    try {
-      const parsed = JSON.parse(text);
-      const arr = Array.isArray(parsed) ? parsed : (parsed && typeof parsed === 'object' ? [parsed] : []);
-      return arr
-        .filter(item => item && typeof item === 'object')
-        .map(item => {
-          const allOre = Math.max(0, Number(item.tempo_allestimento_ore ?? formatoOrarioAOreDecimali(item.allestimento)) || 0);
-          const lavOre = Math.max(0, Number(item.tempo_lavaggio_ore ?? formatoOrarioAOreDecimali(item.lavaggio)) || 0);
-          const totOre = (item.tempo_totale_ore !== undefined && item.tempo_totale_ore !== null)
-            ? Math.max(0, Number(item.tempo_totale_ore) || 0)
-            : (allOre + lavOre);
-          const isoDate = normalizeExcelDate(item.data) || String(item.data || '').trim();
-          return {
-            data: isoDate,
-            prezzo: Math.max(0, parseExcelNumber(item.prezzo, 0)),
-            tempo_allestimento_ore: allOre,
-            tempo_lavaggio_ore: lavOre,
-            tempo_totale_ore: totOre
-          };
-        })
-        .filter(r => r.data);
-    } catch (_) {}
+    dateList.push(dNorm);
+    prezziList.push(pVal);
+    allList.push(oreDecimaliAFormatoOrario(allOre));
+    lavList.push(oreDecimaliAFormatoOrario(lavOre));
+    totList.push(oreDecimaliAFormatoOrario(totOre));
   }
 
-  const entries = text.split(/\s*;\s*|?
-+/).map(s => s.trim()).filter(Boolean);
-  const result = [];
-
-  for (const entry of entries) {
-    const parts = entry.split('|').map(p => p.trim());
-    const datePart = parts[0] || '';
-    const isoDate = normalizeExcelDate(datePart) || datePart;
-    if (!isoDate) continue;
-
-    let prezzoVal = 0;
-    let allOre = 0;
-    let lavOre = 0;
-    let totOre = null;
-
-    for (let i = 1; i < parts.length; i++) {
-      const seg = parts[i];
-      const allMatch = seg.match(/All(?:est\.?|estimento)?[:\s]+(\d+:\d{1,2})/i);
-      const lavMatch = seg.match(/Lav(?:aggio)?[:\s]+(\d+:\d{1,2})/i);
-      const totMatch = seg.match(/Tot(?:ale)?[:\s]+(\d+:\d{1,2})/i);
-
-      if (allMatch) allOre = formatoOrarioAOreDecimali(allMatch[1]);
-      if (lavMatch) lavOre = formatoOrarioAOreDecimali(lavMatch[1]);
-      if (totMatch) totOre = formatoOrarioAOreDecimali(totMatch[1]);
-
-      if (!allMatch && !lavMatch && !totMatch) {
-        const numMatch = seg.replace(/€/g, '').trim().match(/^-?\d+(?:[.,]\d+)?$/);
-        if (numMatch) {
-          prezzoVal = Math.max(0, parseFloat(numMatch[0].replace(',', '.')) || 0);
-        }
-      }
-    }
-
-    if (allOre === 0 && lavOre === 0 && totOre !== null && totOre > 0) {
-      lavOre = totOre;
-    }
-    const finalTot = totOre !== null ? totOre : (allOre + lavOre);
-
-    result.push({
-      data: isoDate,
-      prezzo: prezzoVal,
-      tempo_allestimento_ore: allOre,
-      tempo_lavaggio_ore: lavOre,
-      tempo_totale_ore: finalTot
-    });
-  }
-
-  return result;
+  return {
+    dateStr: dateList.join(' | '),
+    prezziStr: prezziList.join(' | '),
+    allestimentoStr: allList.join(' | '),
+    lavaggioStr: lavList.join(' | '),
+    totaleTempoStr: totList.join(' | ')
+  };
 }
 
 function itemToExcelRow(item) {
+  const histCols = storicoToDedicatedColumns(item.storico_eseguiti);
   return {
     'Codice Cliente': item.codice_cliente || '',
     'Stato': item.stato || '',
@@ -2781,7 +2719,11 @@ function itemToExcelRow(item) {
     'Dissuasori': item.flag_dissuasori ? 'SI' : 'NO',
     'Lavaggi': item.flag_lavaggi ? 'SI' : 'NO',
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
-    'Storico Interventi': formatStoricoForExcel(item.storico_eseguiti),
+    'Storico Date Interventi': histCols.dateStr,
+    'Storico Prezzi (€)': histCols.prezziStr,
+    'Storico Allestimento (ore:min)': histCols.allestimentoStr,
+    'Storico Lavaggio (ore:min)': histCols.lavaggioStr,
+    'Storico Tempo Totale (ore:min)': histCols.totaleTempoStr,
     'Note Generali': item.note || ''
   };
 }
@@ -2804,12 +2746,11 @@ function generaModelloExcel() {
     alert('Libreria Excel non disponibile.');
     return;
   }
-  const sampleRow = {};
+  const emptyRow = {};
   for (const h of EXCEL_HEADERS) {
-    sampleRow[h] = '';
+    emptyRow[h] = '';
   }
-  sampleRow['Storico Interventi'] = '2026/05/12 | € 350.00 | Tot: 2:30 (All: 0:45, Lav: 1:45) ; 2025/05/10 | € 320.00 | Tot: 2:00 (All: 0:30, Lav: 1:30)';
-  const ws = window.XLSX.utils.json_to_sheet([sampleRow], { header: EXCEL_HEADERS });
+  const ws = window.XLSX.utils.json_to_sheet([emptyRow], { header: EXCEL_HEADERS });
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'Modello Clienti');
   window.XLSX.writeFile(wb, 'modello_importazione_clienti.xlsx');
@@ -2960,11 +2901,123 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     flag_sopralluoghi: parseExcelBool(pick('sopralluoghi', 'flag_sopralluoghi')),
     flag_dissuasori: parseExcelBool(pick('dissuasori', 'flag_dissuasori')),
     flag_lavaggi: parseExcelBool(pick('lavaggi', 'flag_lavaggi')),
-    storico_eseguiti: parseStoricoFromExcel(pick('storico interventi', 'storico_eseguiti', 'storico')),
+    storico_eseguiti: parseStoricoFromDedicatedColumns(pick),
     prossimo_intervento_richiesto: normalizeExcelDate(pick('prossimo intervento', 'prossimo_intervento_richiesto')),
     note: String(pick('note generali', 'note') || '').trim(),
     updated_at: new Date().toISOString()
   };
+}
+
+function splitHistTokens(val) {
+  if (val === null || val === undefined) return [];
+  const raw = String(val).trim();
+  if (!raw) return [];
+  return raw.split(/[|\n]+/).map(part => part.trim());
+}
+
+function parseStoricoFromDedicatedColumns(pick) {
+  const rawDate = pick(
+    'storico date interventi',
+    'storico_date_interventi',
+    'storico date',
+    'date storico',
+    'data intervento',
+    'data interventi',
+    'storico interventi'
+  );
+  const rawPrezzi = pick(
+    'storico prezzi (€)',
+    'storico prezzi',
+    'storico_prezzi',
+    'prezzi storico',
+    'prezzo storico'
+  );
+  const rawAll = pick(
+    'storico allestimento (ore:min)',
+    'storico allestimento',
+    'storico_allestimento',
+    'allestimento storico'
+  );
+  const rawLav = pick(
+    'storico lavaggio (ore:min)',
+    'storico lavaggio',
+    'storico_lavaggio',
+    'lavaggio storico'
+  );
+  const rawTot = pick(
+    'storico tempo totale (ore:min)',
+    'storico tempo totale',
+    'storico_tempo_totale',
+    'tempo totale storico'
+  );
+
+  const rawCombined = String(rawDate ?? '').trim();
+  const hasCombinedDelimiters = rawCombined.includes(';') && !rawCombined.includes('|');
+  if (hasCombinedDelimiters && !rawPrezzi && !rawAll && !rawLav) {
+    const items = rawCombined.split('|').map(s => s.trim()).filter(Boolean);
+    const parsedCombined = [];
+    for (const chunk of items) {
+      const [dPart, pPart, aPart, lPart] = chunk.split(';').map(s => (s || '').trim());
+      const dNorm = normalizeExcelDate(dPart);
+      if (!dNorm) continue;
+      const pVal = parseExcelNumber(pPart, 0);
+      const aOre = formatoOrarioAOreDecimali(aPart);
+      const lOre = formatoOrarioAOreDecimali(lPart);
+      parsedCombined.push({
+        data: dNorm,
+        prezzo: pVal,
+        tempo_allestimento_ore: aOre,
+        tempo_lavaggio_ore: lOre,
+        tempo_totale_ore: aOre + lOre
+      });
+    }
+    return parsedCombined;
+  }
+
+  const dateTokens = splitHistTokens(rawDate);
+  const prezzoTokens = splitHistTokens(rawPrezzi);
+  const allTokens = splitHistTokens(rawAll);
+  const lavTokens = splitHistTokens(rawLav);
+  const totTokens = splitHistTokens(rawTot);
+
+  const maxLen = Math.max(
+    dateTokens.length,
+    prezzoTokens.length,
+    allTokens.length,
+    lavTokens.length,
+    totTokens.length
+  );
+  if (maxLen === 0) return [];
+
+  const storicoList = [];
+  for (let i = 0; i < maxLen; i++) {
+    const dToken = dateTokens[i] ?? '';
+    const pToken = prezzoTokens[i] ?? '';
+    const aToken = allTokens[i] ?? '';
+    const lToken = lavTokens[i] ?? '';
+    const tToken = totTokens[i] ?? '';
+
+    const dNorm = normalizeExcelDate(dToken);
+    const hasAnyVal = String(dToken).trim() || String(pToken).trim() || String(aToken).trim() || String(lToken).trim() || String(tToken).trim();
+    if (!hasAnyVal) continue;
+    if (!dNorm) continue;
+
+    const pVal = parseExcelNumber(pToken, 0);
+    const aOre = formatoOrarioAOreDecimali(aToken);
+    const lOre = formatoOrarioAOreDecimali(lToken);
+    const tExplicit = tToken ? formatoOrarioAOreDecimali(tToken) : null;
+    const tVal = (aOre > 0 || lOre > 0) ? (aOre + lOre) : (tExplicit !== null ? tExplicit : 0);
+
+    storicoList.push({
+      data: dNorm,
+      prezzo: pVal,
+      tempo_allestimento_ore: aOre,
+      tempo_lavaggio_ore: lOre,
+      tempo_totale_ore: tVal
+    });
+  }
+
+  return storicoList;
 }
 
 function normalizeTextMatch(val) {
@@ -3150,24 +3203,14 @@ async function importaExcelFile(file) {
       const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
 
       if (choice === 'replace') {
-        const exStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
-        const inStorico = Array.isArray(incoming.storico_eseguiti) ? incoming.storico_eseguiti : [];
-        const mergedStorico = [...exStorico];
-        for (const row of inStorico) {
-          const existsSame = mergedStorico.some(
-            s => String(s?.data || '') === String(row?.data || '') &&
-                 Number(s?.prezzo || 0) === Number(row?.prezzo || 0) &&
-                 Number(s?.tempo_totale_ore || 0) === Number(row?.tempo_totale_ore || 0)
-          );
-          if (!existsSame) {
-            mergedStorico.push(row);
-          }
-        }
+        const existingHist = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
+        const incomingHist = Array.isArray(incoming.storico_eseguiti) ? incoming.storico_eseguiti : [];
+        const mergedHist = incomingHist.length > 0 ? incomingHist : existingHist;
         toUpdate.push({
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          storico_eseguiti: mergedStorico,
+          storico_eseguiti: mergedHist,
           updated_at: new Date().toISOString()
         });
       } else if (choice === 'keep_both') {
@@ -3616,7 +3659,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     errBox.style.display = 'none';
 
     if (!supabaseClient) {
-      errBox.textContent = 'Configura prima Supabase URL e Key cliccando sull\'icona impostazioni in alto a destra.';
+      errBox.textContent = 'Configura prima Supabase URL e Key cliccando sull'icona impostazioni in alto a destra.';
       errBox.style.display = 'block';
       openConfigModal();
       return;

@@ -570,6 +570,15 @@
     textarea {
       padding: 8px 10px;
     }
+    input[type="number"]:not(.keep-spinner)::-webkit-outer-spin-button,
+    input[type="number"]:not(.keep-spinner)::-webkit-inner-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    input[type="number"]:not(.keep-spinner) {
+      -moz-appearance: textfield;
+      appearance: textfield;
+    }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
     .euro-input-wrap {
       position: relative;
@@ -823,6 +832,7 @@
         <button type="button" class="quick-filter-btn" data-qfilter="DA_FATTURARE">DA FATTURARE</button>
         <button type="button" class="quick-filter-btn" data-qfilter="DA_PAGARE">DA PAGARE</button>
         <button type="button" class="quick-filter-btn" data-qfilter="PROSSIMO_INTERVENTO">PROSSIMO INTERV.</button>
+        <button type="button" class="quick-filter-btn" data-qfilter="LAVAGGI">LAVAGGI</button>
         <button type="button" class="quick-filter-btn" data-qfilter="SOPRALLUOGHI">SOPRALLUOGHI</button>
         <button type="button" class="quick-filter-btn" data-qfilter="DISSUASORI">DISSUASORI</button>
         <button type="button" id="btnResetFiltriRiga">Reset</button>
@@ -1043,7 +1053,7 @@
       <div class="form-grid-4">
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante (€/L)</label>
-          <input type="number" id="prezzo_carburante_litro" min="0" step="0.001" value="2.20" />
+          <input type="number" id="prezzo_carburante_litro" class="keep-spinner" min="0" step="0.10" value="2.20" />
         </div>
         <div class="field">
           <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
@@ -1100,7 +1110,7 @@
           <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
-            <input type="number" id="sconto_arrotondamento" class="euro-input" step="0.01" value="0" />
+            <input type="number" id="sconto_arrotondamento" class="euro-input keep-spinner" step="0.10" value="0" />
           </div>
         </div>
         <div class="field">
@@ -1737,7 +1747,7 @@ function fillForm(item) {
   document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
   document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
   document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
-  document.getElementById('prezzo_carburante_litro').value = prezzoCarburanteVal;
+  document.getElementById('prezzo_carburante_litro').value = (Number(prezzoCarburanteVal) || 0).toFixed(2);
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = item?.costo_carburante ?? 0;
   document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
@@ -1924,6 +1934,7 @@ function getSortedAndFilteredClienti() {
     if (activeQuickFilters.has('DA_FATTURARE') && !item.flag_fatturato) return false;
     if (activeQuickFilters.has('DA_PAGARE') && !item.flag_pagato) return false;
     if (activeQuickFilters.has('PROSSIMO_INTERVENTO') && !String(item.prossimo_intervento_richiesto || '').trim()) return false;
+    if (activeQuickFilters.has('LAVAGGI') && !item.flag_lavaggi) return false;
     if (activeQuickFilters.has('SOPRALLUOGHI') && !item.flag_sopralluoghi) return false;
     if (activeQuickFilters.has('DISSUASORI') && !item.flag_dissuasori) return false;
 
@@ -2552,6 +2563,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       aggiornaDaModificaManualeCosti(false);
       calcolaPrezziSuggeriti();
     });
+  });
+  document.getElementById('prezzo_carburante_litro').addEventListener('change', (e) => {
+    const val = Math.max(0, parseFloat(e.target.value) || 0);
+    e.target.value = val.toFixed(2);
+    aggiornaDaModificaManualeCosti(false);
+    calcolaPrezziSuggeriti();
   });
 
   ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {

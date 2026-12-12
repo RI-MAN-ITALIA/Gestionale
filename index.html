@@ -823,6 +823,16 @@
   </div>
 </div>
 
+<!-- Finestra Modale Avviso Nuova Scheda -->
+<div class="modal-backdrop" id="newSchedaNoticeModal" role="dialog" aria-modal="true" aria-labelledby="newSchedaNoticeMsg">
+  <div class="modal-card" style="text-align: center;">
+    <p id="newSchedaNoticeMsg" style="font-weight: 700; font-size: 1.05rem; color: var(--primary); margin: 6px 0 20px; line-height: 1.45;"><strong>Creazione nuova scheda cliente completata</strong></p>
+    <div style="display: flex; justify-content: center;">
+      <button type="button" class="success" id="btnNewSchedaOk" style="min-width: 120px;">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- Schermata di Login -->
 <div class="auth-wrapper" id="loginView">
   <div class="auth-card">
@@ -1439,6 +1449,30 @@ function showActionConfirmModal(htmlMessage) {
   });
 }
 
+function showNewSchedaNoticeModal() {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('newSchedaNoticeModal');
+    const btnOk = document.getElementById('btnNewSchedaOk');
+
+    modal.classList.add('is-open');
+
+    const cleanup = () => {
+      modal.classList.remove('is-open');
+      btnOk.removeEventListener('click', onOk);
+      modal.removeEventListener('click', onBackdrop);
+      resolve();
+    };
+
+    const onOk = () => cleanup();
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup();
+    };
+
+    btnOk.addEventListener('click', onOk);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
 function updateAuthUI() {
   const loggedIn = !!currentUser;
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
@@ -1964,7 +1998,9 @@ async function salvaScheda() {
     await fetchInterventi();
     const saved = interventi.find(x => x.id === selectedId);
     if (saved) fillForm(saved);
-    alert('Scheda salvata.');
+    if (!isUpdate) {
+      await showNewSchedaNoticeModal();
+    }
   } finally {
     isSavingScheda = false;
     if (btnSalva) btnSalva.disabled = false;
@@ -1990,7 +2026,6 @@ async function eliminaScheda() {
   selectedId = null;
   fillForm(null);
   await fetchInterventi();
-  alert('Scheda eliminata.');
 }
 
 let sortField = '';

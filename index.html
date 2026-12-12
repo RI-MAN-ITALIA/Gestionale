@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestionale Interventi - V62</title>
+  <title>Gestionale Interventi - V64</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -237,7 +237,7 @@
     .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
     .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
 
-    /* Pulsanti Excel impilati in alto a destra nella zona bianca dei filtri */
+    /* Pulsanti Excel impilati uno sotto l'altro in alto a destra nella zona bianca dei filtri */
     .excel-actions-stack {
       position: absolute;
       top: 12px;
@@ -249,7 +249,7 @@
     }
     .excel-action-btn {
       height: 30px;
-      min-width: 124px;
+      min-width: 128px;
       padding: 0 10px;
       font-size: 0.78rem;
       font-weight: 700;
@@ -603,9 +603,29 @@
 
     #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
-    .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
-    .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
-    .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: end; }
+    .form-grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 12px; align-items: end; }
+
+    /* Griglia uniforme per COSTI SPOSTAMENTO: 4 colonne identiche, etichette su singola riga compatta e campi allineati */
+    .costi-spostamento-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    .costi-spostamento-grid .field {
+      margin-bottom: 0;
+      min-width: 0;
+    }
+    .costi-spostamento-grid .field label {
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      font-size: 0.74rem;
+      letter-spacing: -0.01em;
+    }
 
     /* Griglia allineata per Prezzo Stimato e Prezzo Medio (etichette, caselle e pulsanti sulla stessa riga) */
     .preventivo-align-grid {
@@ -635,13 +655,15 @@
     }
 
     @media (max-width: 780px) {
-      .form-grid-3, .form-grid-4, .form-grid-2, .preventivo-align-grid { grid-template-columns: 1fr; }
+      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid { grid-template-columns: 1fr; }
+      .costi-spostamento-grid .field label { white-space: normal; overflow: visible; text-overflow: clip; }
     }
-    .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; }
+    .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; min-width: 0; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
     .field label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     input, select, textarea {
       width: 100%;
+      min-width: 0;
       padding: 0 10px;
       border: 1px solid var(--border);
       border-radius: 6px;
@@ -666,16 +688,17 @@
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
 
-    /* Box Prezzo Carburante con "€/L" tra cifra e freccine su/giù */
+    /* Box Prezzo Carburante con "€/L" tra cifra e freccine su/giù, larghezza identica agli altri campi */
     .fuel-box {
       display: flex;
       align-items: center;
       height: 36px;
       width: 100%;
+      min-width: 0;
       border: 1px solid var(--border);
       border-radius: 6px;
       background: #fff;
-      padding: 0 8px 0 10px;
+      padding: 0 6px 0 10px;
       gap: 4px;
     }
     .fuel-box:focus-within {
@@ -685,7 +708,7 @@
     .fuel-box input[type="number"] {
       flex: 1 1 auto;
       min-width: 0;
-      width: auto;
+      width: 100%;
       height: 100%;
       border: 0;
       padding: 0;
@@ -697,22 +720,26 @@
     .fuel-box input[type="number"]::-webkit-outer-spin-button,
     .fuel-box input[type="number"]::-webkit-inner-spin-button {
       opacity: 1;
-      margin-left: 4px;
+      margin-left: 2px;
+      flex: 0 0 auto;
     }
     .fuel-unit-inline {
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       font-weight: 700;
       color: var(--muted);
       white-space: nowrap;
       user-select: none;
       pointer-events: none;
       line-height: 1;
+      flex: 0 0 auto;
     }
 
-    .euro-input-wrap {
+    .euro-input-wrap, .costo-euro-wrap {
       position: relative;
       display: flex;
       align-items: center;
+      width: 100%;
+      min-width: 0;
     }
     .euro-prefix {
       position: absolute;
@@ -724,11 +751,6 @@
     }
     .euro-input {
       padding-left: 24px !important;
-    }
-    .costo-euro-wrap {
-      position: relative;
-      display: flex;
-      align-items: center;
     }
     .costo-euro-prefix {
       position: absolute;
@@ -1249,7 +1271,7 @@
       <hr class="section-divider" />
       <h2 class="section-title">Costi Spostamento</h2>
 
-      <div class="form-grid-4">
+      <div class="costi-spostamento-grid">
         <div class="field">
           <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore:min)</label>
           <input type="text" id="tempo_tragitto_ore" inputmode="numeric" placeholder="0:00" value="0:00" />
@@ -1274,7 +1296,7 @@
         </div>
       </div>
 
-      <div class="form-grid-4">
+      <div class="costi-spostamento-grid">
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante</label>
           <div class="fuel-box">
@@ -2397,15 +2419,14 @@ function parseStoricoExcel(val) {
 }
 
 function buildRecordFromExcelRow(rawRow, extraRecords = []) {
+  const safeRow = (rawRow && typeof rawRow === 'object') ? rawRow : {};
+  const entries = Object.entries(safeRow).map(([k, v]) => [String(k ?? '').trim().toLowerCase(), v]);
+
   const getVal = (...keys) => {
     for (const k of keys) {
-      if (rawRow[k] !== undefined && rawRow[k] !== null && String(rawRow[k]).trim() !== '') {
-        return rawRow[k];
-      }
-      const foundKey = Object.keys(rawRow).find(rk => rk.trim().toLowerCase() === k.toLowerCase());
-      if (foundKey !== undefined && rawRow[foundKey] !== null && String(rawRow[foundKey]).trim() !== '') {
-        return rawRow[foundKey];
-      }
+      const target = String(k ?? '').trim().toLowerCase();
+      const found = entries.find(([ek, ev]) => ek === target && ev !== undefined && ev !== null && String(ev).trim() !== '');
+      if (found) return found[1];
     }
     return '';
   };
@@ -2509,7 +2530,7 @@ function buildRecordFromExcelRow(rawRow, extraRecords = []) {
 }
 
 function normKey(val) {
-  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  return String(val ?? '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
 function findMatchingExisting(rec) {

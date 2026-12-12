@@ -435,12 +435,6 @@
       white-space: nowrap;
       line-height: 1.2;
     }
-    .cliente-name-cell {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: nowrap;
-    }
     .map-flag-dots {
       display: inline-flex;
       align-items: center;
@@ -1435,6 +1429,17 @@
   </div>
 </div>
 
+
+<div id="appNoticeModal" class="modal-backdrop" role="dialog" aria-modal="true">
+  <div class="modal-card" style="max-width:440px;">
+    <h3 style="margin:0 0 10px 0; font-size:16px;">Avviso</h3>
+    <div id="appNoticeMsg" style="font-size:14px; color:#1e293b; line-height:1.45; margin-bottom:16px;"></div>
+    <div style="display:flex; justify-content:flex-end;">
+      <button type="button" class="primary" id="btnAppNoticeOk">OK</button>
+    </div>
+  </div>
+</div>
+
 <script>
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
@@ -1574,6 +1579,35 @@ function closeConfigModal() {
   document.getElementById('configModal').classList.remove('is-open');
 }
 
+function showNoticeModal(htmlMessage) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('appNoticeModal');
+    const msgEl = document.getElementById('appNoticeMsg');
+    const btnOk = document.getElementById('btnAppNoticeOk');
+    if (!modal || !msgEl || !btnOk) {
+      resolve();
+      return;
+    }
+    msgEl.innerHTML = htmlMessage;
+    modal.classList.add('is-open');
+
+    const cleanup = () => {
+      modal.classList.remove('is-open');
+      btnOk.removeEventListener('click', onOk);
+      modal.removeEventListener('click', onBackdrop);
+      resolve();
+    };
+
+    const onOk = () => cleanup();
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup();
+    };
+
+    btnOk.addEventListener('click', onOk);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
 function showActionConfirmModal(htmlMessage) {
   return new Promise((resolve) => {
     const modal = document.getElementById('actionConfirmModal');
@@ -1658,14 +1692,14 @@ async function checkSession() {
   }
 }
 
-async function fetchInterventi() {
+async async function await fetchInterventi() {
   if (!supabaseClient || !currentUser) return;
   const { data, error } = await supabaseClient
     .from('interventi')
     .select('*')
     .order('created_at', { ascending: false });
   if (error) {
-    alert('Errore caricamento dati: ' + error.message);
+    await showNoticeModal(escapeHtml(String('Errore caricamento dati: ' + error.message)));
     return;
   }
   interventi = Array.isArray(data) ? data : [];
@@ -2113,8 +2147,8 @@ async function salvaScheda() {
       payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
     } else if (!isUpdate && codiceClienteEsiste(payload.codice_cliente)) {
       const suggerito = generaCodiceProgressivo(payload.tipologia_intervento);
-      const usaSuggerito = confirm(
-        `Il codice "${payload.codice_cliente}" è già presente in elenco. Vuoi salvarla con il codice progressivo "${suggerito}"?`
+      const usaSuggerito = await showActionConfirmModal(
+        `Il codice <b>${escapeHtml(payload.codice_cliente)}</b> è già presente in elenco.<br>Vuoi salvarla con il codice progressivo <b>${escapeHtml(suggerito)}</b>?`
       );
       if (usaSuggerito) {
         payload.codice_cliente = suggerito;
@@ -2129,15 +2163,13 @@ async function salvaScheda() {
         .select();
 
       if (error) {
-        alert('Errore aggiornamento Supabase: ' + error.message);
+        await showNoticeModal(escapeHtml(String('Errore aggiornamento Supabase: ' + error.message)));
         return;
       }
 
       const updatedRow = Array.isArray(data) ? data[0] : data;
       if (!updatedRow) {
-        alert(
-          'Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l\'aggiornamento.'
-        );
+        await showNoticeModal(escapeHtml(String('Nessuna riga aggiornata su Supabase. Verifica che la scheda esista ancora o che le policy RLS permettano l\'aggiornamento.')));
         return;
       }
       selectedId = updatedRow.id || payload.id;
@@ -2148,7 +2180,7 @@ async function salvaScheda() {
         .select();
 
       if (error) {
-        alert('Errore inserimento Supabase: ' + error.message);
+        await showNoticeModal(escapeHtml(String('Errore inserimento Supabase: ' + error.message)));
         return;
       }
 
@@ -2168,10 +2200,10 @@ async function salvaScheda() {
   }
 }
 
-async function eliminaScheda() {
+async async function await eliminaScheda() {
   if (!supabaseClient || !currentUser) return;
   if (!selectedId) {
-    alert('Seleziona prima una scheda da eliminare.');
+    await showNoticeModal(escapeHtml(String('Seleziona prima una scheda da eliminare.')));
     return;
   }
   const confermato = await showActionConfirmModal(
@@ -2181,7 +2213,7 @@ async function eliminaScheda() {
 
   const { error } = await supabaseClient.from('interventi').delete().eq('id', selectedId);
   if (error) {
-    alert('Errore eliminazione su Supabase: ' + error.message);
+    await showNoticeModal(escapeHtml(String('Errore eliminazione su Supabase: ' + error.message)));
     return;
   }
   selectedId = null;
@@ -2477,9 +2509,9 @@ function itemToExcelRow(item) {
   };
 }
 
-function esportaExcelFiltrato() {
+async function await esportaExcelFiltrato() {
   if (!window.XLSX) {
-    alert('Libreria Excel non disponibile.');
+    await showNoticeModal(escapeHtml(String('Libreria Excel non disponibile.')));
     return;
   }
   const visibili = getSortedAndFilteredClienti();
@@ -2490,9 +2522,9 @@ function esportaExcelFiltrato() {
   window.XLSX.writeFile(wb, 'schede_clienti_filtrate.xlsx');
 }
 
-function generaModelloExcel() {
+async function await generaModelloExcel() {
   if (!window.XLSX) {
-    alert('Libreria Excel non disponibile.');
+    await showNoticeModal(escapeHtml(String('Libreria Excel non disponibile.')));
     return;
   }
   const emptyRow = {};
@@ -2645,6 +2677,82 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
   };
 }
 
+async function resolveCoordsAndRouteForRecord(rec) {
+  const gpsRaw = String(rec.coordinate_gps || '').trim();
+  let lat = (rec.latitudine !== null && rec.latitudine !== undefined && rec.latitudine !== '') ? Number(rec.latitudine) : null;
+  let lon = (rec.longitudine !== null && rec.longitudine !== undefined && rec.longitudine !== '') ? Number(rec.longitudine) : null;
+
+  if ((lat === null || lon === null || Number.isNaN(lat) || Number.isNaN(lon)) && gpsRaw.includes(',')) {
+    const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
+    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      lat = parts[0];
+      lon = parts[1];
+    }
+  }
+
+  const indirizzo = String(rec.indirizzo || '').trim();
+  const cap = String(rec.cap || '').trim();
+  const comune = String(rec.comune || '').trim();
+
+  if ((lat === null || lon === null || Number.isNaN(lat) || Number.isNaN(lon)) && (indirizzo || comune || cap)) {
+    const queryParts = [indirizzo, [cap, comune].filter(Boolean).join(' '), 'Italia'].filter(Boolean);
+    const q = encodeURIComponent(queryParts.join(', '));
+    try {
+      const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&q=${q}`, {
+        headers: { 'Accept': 'application/json' }
+      });
+      const results = await res.json();
+      if (results && results[0]) {
+        lat = parseFloat(results[0].lat);
+        lon = parseFloat(results[0].lon);
+      }
+    } catch (_) {}
+  }
+
+  if (lat === null || lon === null || Number.isNaN(lat) || Number.isNaN(lon)) {
+    return rec;
+  }
+
+  const updated = {
+    ...rec,
+    latitudine: lat,
+    longitudine: lon,
+    coordinate_gps: `${lat.toFixed(6)}, ${lon.toFixed(6)}`
+  };
+
+  try {
+    const url = `https://router.project-osrm.org/route/v1/driving/${SEDE_DRUENTO.lon},${SEDE_DRUENTO.lat};${lon},${lat}?overview=false&steps=true`;
+    const r = await fetch(url);
+    const json = await r.json();
+    if (json.routes && json.routes[0]) {
+      const route = json.routes[0];
+      const kmAr = (route.distance / 1000) * 2;
+      const oreAr = (route.duration / 3600) * 2;
+      let highwayMeters = 0;
+      for (const leg of route.legs || []) {
+        for (const step of leg.steps || []) {
+          const ref = (step.ref || '').toUpperCase();
+          if (ref.startsWith('A') || (step.name || '').toLowerCase().includes('autostrada')) {
+            highwayMeters += step.distance || 0;
+          }
+        }
+      }
+      const highwayKmAr = (highwayMeters / 1000) * 2;
+      const carbLitro = Number(updated.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
+
+      updated.tempo_tragitto_ore = Number(oreAr.toFixed(4));
+      updated.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
+      updated.km_tragitto = Number(kmAr.toFixed(1));
+      updated.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
+      updated.prezzo_diesel_litro = carbLitro;
+      updated.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
+      updated.pedaggi = Number((highwayKmAr * 0.08).toFixed(2));
+    }
+  } catch (_) {}
+
+  return updated;
+}
+
 function findDuplicateCliente(incoming) {
   const inNome = String(incoming.nome || '').trim().toLowerCase().replace(/\s+/g, ' ');
   const inEmail = String(incoming.email || '').trim().toLowerCase();
@@ -2707,11 +2815,11 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount) 
 
 async function importaExcelFile(file) {
   if (!supabaseClient || !currentUser) {
-    alert('Effettua prima il login su Supabase.');
+    await showNoticeModal(escapeHtml(String('Effettua prima il login su Supabase.')));
     return;
   }
   if (!window.XLSX) {
-    alert('Libreria Excel non disponibile.');
+    await showNoticeModal(escapeHtml(String('Libreria Excel non disponibile.')));
     return;
   }
 
@@ -2720,13 +2828,13 @@ async function importaExcelFile(file) {
     const wb = window.XLSX.read(dataBuffer, { type: 'array' });
     const firstSheet = wb.SheetNames[0];
     if (!firstSheet) {
-      alert('Il file selezionato non contiene fogli validi.');
+      await showNoticeModal(escapeHtml(String('Il file selezionato non contiene fogli validi.')));
       return;
     }
 
     const rawRows = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheet], { defval: '' });
     if (!rawRows.length) {
-      alert('Nessuna riga trovata nel file Excel.');
+      await showNoticeModal(escapeHtml(String('Nessuna riga trovata nel file Excel.')));
       return;
     }
 
@@ -2739,7 +2847,7 @@ async function importaExcelFile(file) {
     }
 
     if (!parsedRecords.length) {
-      alert('Nessuna scheda valida trovata nel file Excel.');
+      await showNoticeModal(escapeHtml(String('Nessuna scheda valida trovata nel file Excel.')));
       return;
     }
 
@@ -2790,17 +2898,38 @@ async function importaExcelFile(file) {
         .update(upd)
         .eq('id', upd.id);
       if (error) {
-        alert('Errore aggiornamento scheda duplicata: ' + error.message);
+        await showNoticeModal(escapeHtml(String('Errore aggiornamento scheda duplicata: ' + error.message)));
         return;
       }
     }
 
-    if (toInsert.length > 0) {
+    const geocodedInsert = [];
+    for (const rec of toInsert) {
+      geocodedInsert.push(await resolveCoordsAndRouteForRecord(rec));
+    }
+
+    const geocodedUpdate = [];
+    for (const upd of toUpdate) {
+      geocodedUpdate.push(await resolveCoordsAndRouteForRecord(upd));
+    }
+
+    for (const upd of geocodedUpdate) {
       const { error } = await supabaseClient
         .from('interventi')
-        .insert(toInsert);
+        .update(upd)
+        .eq('id', upd.id);
       if (error) {
-        alert('Errore inserimento schede importate: ' + error.message);
+        await showNoticeModal(escapeHtml('Errore aggiornamento scheda duplicata: ' + error.message));
+        return;
+      }
+    }
+
+    if (geocodedInsert.length > 0) {
+      const { error } = await supabaseClient
+        .from('interventi')
+        .insert(geocodedInsert);
+      if (error) {
+        await showNoticeModal(escapeHtml(String('Errore inserimento schede importate: ' + error.message)));
         return;
       }
     }
@@ -2810,7 +2939,7 @@ async function importaExcelFile(file) {
       `Importazione Excel completata: <b>${toInsert.length}</b> inserite, <b>${toUpdate.length}</b> sostituite.`
     );
   } catch (err) {
-    alert('Errore lettura file Excel: ' + (err?.message || err));
+    await showNoticeModal(escapeHtml(String('Errore lettura file Excel: ' + (err?.message || err))));
   }
 }
 
@@ -2998,7 +3127,7 @@ function renderMapMarkers() {
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
-    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATO ANNO SUCCESSIVO';
+    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATI ANNO SUCCESSIVO';
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
 
     if (filtroMappa === 'SOPRALLUOGHI') {
@@ -3354,7 +3483,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const totOre = allOre + lavOre;
 
     if (!dataVal) {
-      alert('Inserisci la data di esecuzione.');
+      await showNoticeModal(escapeHtml(String('Inserisci la data di esecuzione.')));
       return;
     }
     storicoCorrente.unshift({

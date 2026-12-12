@@ -1029,7 +1029,7 @@
           <span class="filter-sub-label" style="margin-left: 8px; text-transform: none;">Ordina:</span>
           <select id="sortSelect" style="width: 225px;">
             <option value="">Predefinito</option>
-            <option value="nome">Nome</option>
+            <option value="nome">Nominativo</option>
             <option value="provenienza">Provenienza</option>
             <option value="paese">Comune</option>
             <option value="ultimo_data">Ultimo intervento</option>
@@ -1088,13 +1088,13 @@
     <div class="panel list-column">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
         <h2 class="section-title" style="margin:0;">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
-        <input type="text" id="filtroRicerca" placeholder="Cerca nome, codice, comune, indirizzo..." style="max-width: 320px; flex: 1 1 220px;" />
+        <input type="text" id="filtroRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="max-width: 320px; flex: 1 1 220px;" />
       </div>
       <div style="max-height: 780px; overflow: auto;">
         <table>
           <thead>
             <tr>
-              <th class="th-sort" data-sort="nome">Nome e Cognome <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th class="th-sort" data-sort="nome">Nominativo <span class="sort-arrow" id="arrow-nome"></span></th>
               <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
               <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
               <th class="th-sort" data-sort="paese">Paese <span class="sort-arrow" id="arrow-paese"></span></th>
@@ -1144,7 +1144,7 @@
         <label class="checkbox-item"><input type="checkbox" id="flag_lavaggi" /> LAVAGGI</label>
       </div>
 
-      <!-- Riga 2: Codice Cliente - Provenienza - Nome -->
+      <!-- Riga 2: Codice Cliente - Provenienza - Nominativo -->
       <div class="form-grid-3">
         <div class="field">
           <label for="codice_cliente">Codice Cliente</label>
@@ -1155,8 +1155,8 @@
           <input type="text" id="provenienza" placeholder="Es. Passaparola, Sito, Google..." />
         </div>
         <div class="field">
-          <label for="nome">Nome</label>
-          <input type="text" id="nome" placeholder="Nome cliente o azienda" />
+          <label for="nome">Nominativo</label>
+          <input type="text" id="nome" placeholder="Nominativo cliente o azienda" />
         </div>
       </div>
 
@@ -2513,7 +2513,7 @@ const EXCEL_HEADERS = [
   'Stato',
   'Tipologia Intervento',
   'Provenienza',
-  'Nome',
+  'Nominativo',
   'Telefono',
   'Email',
   'Comune',
@@ -2554,7 +2554,7 @@ function itemToExcelRow(item) {
     'Stato': item.stato || '',
     'Tipologia Intervento': item.tipologia_intervento || item.categoria_mappa || '',
     'Provenienza': item.provenienza || '',
-    'Nome': item.nome || '',
+    'Nominativo': item.nome || '',
     'Telefono': item.telefono || '',
     'Email': item.email || '',
     'Comune': item.comune || '',
@@ -2673,7 +2673,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     return '';
   };
 
-  let nome = String(pick('nome', 'nome e cognome', 'cliente') || '').trim();
+  let nome = String(pick('nominativo', 'nome', 'nome e cognome', 'cliente') || '').trim();
   const cognome = String(pick('cognome') || '').trim();
   if (cognome && nome && !nome.toLowerCase().includes(cognome.toLowerCase())) {
     nome = `${cognome} ${nome}`.trim();
@@ -2804,7 +2804,7 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount) 
     ].filter(Boolean).join(', ') || '—';
 
     sumEl.innerHTML = `
-      <div class="dup-summary-row"><b>Cognome / Nome:</b> ${escapeHtml(incoming.nome || existing.nome || '—')}</div>
+      <div class="dup-summary-row"><b>Nominativo:</b> ${escapeHtml(incoming.nome || existing.nome || '—')}</div>
       <div class="dup-summary-row"><b>Indirizzo e Comune:</b> ${escapeHtml(indirizzoFull)}</div>
       <div class="dup-summary-row"><b>Telefono:</b> ${escapeHtml(incoming.telefono || existing.telefono || '—')}</div>
       <div class="dup-summary-row"><b>Email:</b> ${escapeHtml(incoming.email || existing.email || '—')}</div>
@@ -3040,7 +3040,7 @@ function showMapDetailCard(item) {
 
     <div class="map-detail-sec">
       <div class="map-detail-sec-title">Cliente &amp; Contatti &amp; Navigazione</div>
-      <div class="map-detail-line"><b>Cognome / Nome:</b> ${nomeCompleto}</div>
+      <div class="map-detail-line"><b>Nominativo:</b> ${nomeCompleto}</div>
       <div class="map-detail-line"><b>Telefono:</b> ${telHtml}</div>
       <div class="map-detail-line"><b>Indirizzo:</b> ${mapsHtml}</div>
     </div>

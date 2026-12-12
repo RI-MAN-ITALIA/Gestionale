@@ -812,6 +812,17 @@
   </div>
 </div>
 
+<!-- Finestra Modale di Conferma Operazione -->
+<div class="modal-backdrop" id="actionConfirmModal" role="dialog" aria-modal="true" aria-labelledby="actionConfirmMsg">
+  <div class="modal-card" style="text-align: center;">
+    <p id="actionConfirmMsg" style="font-weight: 700; font-size: 1.05rem; color: var(--primary); margin: 6px 0 20px; line-height: 1.45;"></p>
+    <div style="display: flex; gap: 12px; justify-content: center;">
+      <button type="button" class="success" id="btnActionConfirmYes" style="min-width: 120px;">CONFERMA</button>
+      <button type="button" class="danger" id="btnActionConfirmNo" style="min-width: 120px;">ANNULLA</button>
+    </div>
+  </div>
+</div>
+
 <!-- Schermata di Login -->
 <div class="auth-wrapper" id="loginView">
   <div class="auth-card">
@@ -1398,6 +1409,36 @@ function closeConfigModal() {
   document.getElementById('configModal').classList.remove('is-open');
 }
 
+function showActionConfirmModal(htmlMessage) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('actionConfirmModal');
+    const msgEl = document.getElementById('actionConfirmMsg');
+    const btnYes = document.getElementById('btnActionConfirmYes');
+    const btnNo = document.getElementById('btnActionConfirmNo');
+
+    msgEl.innerHTML = htmlMessage;
+    modal.classList.add('is-open');
+
+    const cleanup = (result) => {
+      modal.classList.remove('is-open');
+      btnYes.removeEventListener('click', onYes);
+      btnNo.removeEventListener('click', onNo);
+      modal.removeEventListener('click', onBackdrop);
+      resolve(result);
+    };
+
+    const onYes = () => cleanup(true);
+    const onNo = () => cleanup(false);
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup(false);
+    };
+
+    btnYes.addEventListener('click', onYes);
+    btnNo.addEventListener('click', onNo);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
 function updateAuthUI() {
   const loggedIn = !!currentUser;
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
@@ -1857,13 +1898,21 @@ function codiceClienteEsiste(codice, excludeId = null) {
 
 async function salvaScheda() {
   if (!supabaseClient || !currentUser || isSavingScheda) return;
+  const isUpdate = !!selectedId;
+
+  if (isUpdate) {
+    const confermato = await showActionConfirmModal(
+      'ATTENZIONE - Confermi di voler MODIFICARE una scheda esistente'
+    );
+    if (!confermato) return;
+  }
+
   const btnSalva = document.getElementById('btnSalvaScheda');
   isSavingScheda = true;
   if (btnSalva) btnSalva.disabled = true;
 
   try {
     const payload = getFormData();
-    const isUpdate = !!selectedId;
 
     if (!payload.codice_cliente) {
       payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
@@ -1928,9 +1977,10 @@ async function eliminaScheda() {
     alert('Seleziona prima una scheda da eliminare.');
     return;
   }
-  const item = interventi.find(x => x.id === selectedId);
-  const label = item ? `${item.codice_cliente} - ${item.nome}` : selectedId;
-  if (!confirm(`Confermi l'eliminazione definitiva della scheda "${label}"?`)) return;
+  const confermato = await showActionConfirmModal(
+    'ATTENZIONE - Confermi di voler <span style="color: #dc2626;">ELIMINARE</span> una scheda esistente'
+  );
+  if (!confermato) return;
 
   const { error } = await supabaseClient.from('interventi').delete().eq('id', selectedId);
   if (error) {

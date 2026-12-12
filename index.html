@@ -3,10 +3,11 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Gestionale Interventi</title>
+  <title>Gestionale Interventi - V62</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -229,12 +230,47 @@
     .scheda-header-row .section-title {
       margin: 0;
     }
-    .filter-bar { display: flex; flex-direction: column; gap: 10px; }
+    .filter-bar { display: flex; flex-direction: column; gap: 10px; position: relative; }
     .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
     .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 145px; }
     .filter-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
     .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
+
+    /* Pulsanti Excel impilati in alto a destra nella zona bianca dei filtri */
+    .excel-actions-stack {
+      position: absolute;
+      top: 12px;
+      right: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 5;
+    }
+    .excel-action-btn {
+      height: 30px;
+      min-width: 124px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      border-radius: 6px;
+      border: 1px solid #94a3b8;
+      background: #f8fafc;
+      color: #0f172a;
+      justify-content: center;
+    }
+    .excel-action-btn:hover {
+      background: #e2e8f0;
+      filter: none;
+    }
+    @media (max-width: 960px) {
+      .excel-actions-stack {
+        position: static;
+        flex-direction: row;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
+      }
+    }
 
     /* Colorazione pulsanti, selettore Stato e pill nome cliente in base allo Stato */
     .stato-btn[data-stato="TUTTI"] { background: #e2e8f0; border-color: #94a3b8; color: #0f172a; }
@@ -629,6 +665,50 @@
       appearance: textfield;
     }
     input[readonly] { background: #f1f5f9; color: #334155; font-weight: 600; }
+
+    /* Box Prezzo Carburante con "€/L" tra cifra e freccine su/giù */
+    .fuel-box {
+      display: flex;
+      align-items: center;
+      height: 36px;
+      width: 100%;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      background: #fff;
+      padding: 0 8px 0 10px;
+      gap: 4px;
+    }
+    .fuel-box:focus-within {
+      border-color: var(--accent);
+      outline: 1px solid var(--accent);
+    }
+    .fuel-box input[type="number"] {
+      flex: 1 1 auto;
+      min-width: 0;
+      width: auto;
+      height: 100%;
+      border: 0;
+      padding: 0;
+      background: transparent;
+      font-size: 0.88rem;
+      color: var(--text);
+      outline: none;
+    }
+    .fuel-box input[type="number"]::-webkit-outer-spin-button,
+    .fuel-box input[type="number"]::-webkit-inner-spin-button {
+      opacity: 1;
+      margin-left: 4px;
+    }
+    .fuel-unit-inline {
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+      user-select: none;
+      pointer-events: none;
+      line-height: 1;
+    }
+
     .euro-input-wrap {
       position: relative;
       display: flex;
@@ -764,6 +844,51 @@
       color: #1e3a8a !important;
       font-weight: 700 !important;
     }
+
+    .dup-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 12px 0 16px;
+      text-align: left;
+    }
+    @media (max-width: 560px) {
+      .dup-grid { grid-template-columns: 1fr; }
+    }
+    .dup-col {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px;
+      font-size: 0.8rem;
+    }
+    .dup-col-title {
+      font-weight: 700;
+      font-size: 0.76rem;
+      text-transform: uppercase;
+      color: #334155;
+      margin-bottom: 6px;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .dup-row {
+      margin: 3px 0;
+      line-height: 1.3;
+      word-break: break-word;
+    }
+    .dup-btn-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .dup-btn-stack button {
+      width: 100%;
+      height: auto;
+      min-height: 38px;
+      padding: 7px 12px;
+      white-space: normal;
+      text-align: center;
+    }
   </style>
 </head>
 <body>
@@ -833,6 +958,24 @@
   </div>
 </div>
 
+<!-- Finestra Modale Duplicato Importazione Excel -->
+<div class="modal-backdrop" id="duplicateImportModal" role="dialog" aria-modal="true" aria-labelledby="dupModalTitle">
+  <div class="modal-card" style="max-width: 560px; text-align: center;">
+    <h2 id="dupModalTitle">Scheda duplicata rilevata</h2>
+    <p class="modal-sub" id="dupModalCounter" style="margin-bottom: 8px;"></p>
+    <p style="font-weight: 700; font-size: 0.96rem; color: var(--primary); margin: 4px 0 10px; line-height: 1.35;">
+      È già presente una scheda corrispondente nel database. Come vuoi procedere?
+    </p>
+    <div class="dup-grid" id="dupComparisonBox"></div>
+    <div class="dup-btn-stack">
+      <button type="button" class="primary" id="btnDupOption1">1. Sostituisci quella già presente con quella del file Excel (eredita numero cliente)</button>
+      <button type="button" id="btnDupOption2">2. Mantieni quella già presente nel database</button>
+      <button type="button" class="success" id="btnDupOption3">3. Mantienile entrambe (assegna nuovo numero cliente progressivo)</button>
+      <button type="button" class="danger" id="btnDupAbort" style="margin-top: 2px;">Annulla importazione</button>
+    </div>
+  </div>
+</div>
+
 <!-- Schermata di Login -->
 <div class="auth-wrapper" id="loginView">
   <div class="auth-card">
@@ -859,6 +1002,13 @@
 <div class="container" id="appView" style="display:none;">
   <!-- Barra Filtri Schede Clienti -->
   <div class="panel filter-bar" id="clientiFilterBar">
+    <div class="excel-actions-stack" id="excelActionsStack">
+      <button type="button" class="excel-action-btn" id="btnEsportaExcel" title="Esporta solo le schede attualmente filtrate/visibili">Esporta Excel</button>
+      <button type="button" class="excel-action-btn" id="btnImportaExcel" title="Importa schede da file Excel/CSV aggiungendole a quelle esistenti">Importa Excel</button>
+      <button type="button" class="excel-action-btn" id="btnGeneraModello" title="Scarica un file modello Excel/CSV con le intestazioni colonne">Genera Modello</button>
+      <input type="file" id="excelFileInput" accept=".xlsx,.xls,.csv" style="display:none;" />
+    </div>
+
     <div class="filter-row">
       <span class="filter-label">Stato</span>
       <div class="filter-group">
@@ -1126,11 +1276,14 @@
 
       <div class="form-grid-4">
         <div class="field">
-          <label for="prezzo_carburante_litro">Prezzo Carburante (€/L)</label>
-          <input type="number" id="prezzo_carburante_litro" class="keep-spinner" min="0" step="0.10" value="2.20" />
+          <label for="prezzo_carburante_litro">Prezzo Carburante</label>
+          <div class="fuel-box">
+            <input type="number" id="prezzo_carburante_litro" class="keep-spinner" min="0" step="0.10" value="2.20" />
+            <span class="fuel-unit-inline">€/L</span>
+          </div>
         </div>
         <div class="field">
-          <label for="costo_carburante">Costo Carburante (15km/l * €2,2/l)</label>
+          <label for="costo_carburante">Costo Carburante (15km/l*€2,2/l)</label>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
             <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0.00" />
@@ -1472,6 +1625,97 @@ function showNewSchedaNoticeModal() {
   });
 }
 
+function estraiCognomeNome(rawNome) {
+  const s = String(rawNome || '').trim();
+  if (!s) return { cognome: '—', nome: '—' };
+  if (s.includes(',')) {
+    const [cog, ...rest] = s.split(',');
+    return {
+      cognome: (cog || '').trim() || '—',
+      nome: rest.join(',').trim() || '—'
+    };
+  }
+  const parts = s.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) {
+    return { cognome: parts[0], nome: '—' };
+  }
+  return {
+    cognome: parts[0],
+    nome: parts.slice(1).join(' ')
+  };
+}
+
+function formatIndirizzoCompleto(rec) {
+  const ind = String(rec?.indirizzo || '').trim();
+  const cap = String(rec?.cap || '').trim();
+  const com = String(rec?.comune || '').trim();
+  const citta = [cap, com].filter(Boolean).join(' ');
+  const full = [ind, citta].filter(Boolean).join(', ');
+  return full || '—';
+}
+
+function showDuplicateImportModal(incomingRec, existingRec, indexNum, totalDups) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('duplicateImportModal');
+    const counterEl = document.getElementById('dupModalCounter');
+    const boxEl = document.getElementById('dupComparisonBox');
+    const btn1 = document.getElementById('btnDupOption1');
+    const btn2 = document.getElementById('btnDupOption2');
+    const btn3 = document.getElementById('btnDupOption3');
+    const btnAbort = document.getElementById('btnDupAbort');
+
+    counterEl.textContent = `Duplicato ${indexNum} di ${totalDups}`;
+
+    const exCN = estraiCognomeNome(existingRec?.nome);
+    const inCN = estraiCognomeNome(incomingRec?.nome);
+
+    boxEl.innerHTML = `
+      <div class="dup-col">
+        <div class="dup-col-title">Scheda già presente (${escapeHtml(existingRec?.codice_cliente || '—')})</div>
+        <div class="dup-row"><b>Cognome:</b> ${escapeHtml(exCN.cognome)}</div>
+        <div class="dup-row"><b>Nome:</b> ${escapeHtml(exCN.nome)}</div>
+        <div class="dup-row"><b>Indirizzo completo:</b> ${escapeHtml(formatIndirizzoCompleto(existingRec))}</div>
+        <div class="dup-row"><b>Telefono:</b> ${escapeHtml(existingRec?.telefono || '—')}</div>
+        <div class="dup-row"><b>Email:</b> ${escapeHtml(existingRec?.email || '—')}</div>
+      </div>
+      <div class="dup-col">
+        <div class="dup-col-title">Nuova scheda da Excel (${escapeHtml(incomingRec?.codice_cliente || '—')})</div>
+        <div class="dup-row"><b>Cognome:</b> ${escapeHtml(inCN.cognome)}</div>
+        <div class="dup-row"><b>Nome:</b> ${escapeHtml(inCN.nome)}</div>
+        <div class="dup-row"><b>Indirizzo completo:</b> ${escapeHtml(formatIndirizzoCompleto(incomingRec))}</div>
+        <div class="dup-row"><b>Telefono:</b> ${escapeHtml(incomingRec?.telefono || '—')}</div>
+        <div class="dup-row"><b>Email:</b> ${escapeHtml(incomingRec?.email || '—')}</div>
+      </div>
+    `;
+
+    modal.classList.add('is-open');
+
+    const cleanup = (choice) => {
+      modal.classList.remove('is-open');
+      btn1.removeEventListener('click', on1);
+      btn2.removeEventListener('click', on2);
+      btn3.removeEventListener('click', on3);
+      btnAbort.removeEventListener('click', onAbort);
+      modal.removeEventListener('click', onBackdrop);
+      resolve(choice);
+    };
+
+    const on1 = () => cleanup('replace');
+    const on2 = () => cleanup('keep_existing');
+    const on3 = () => cleanup('keep_both');
+    const onAbort = () => cleanup('abort');
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup('abort');
+    };
+
+    btn1.addEventListener('click', on1);
+    btn2.addEventListener('click', on2);
+    btn3.addEventListener('click', on3);
+    btnAbort.addEventListener('click', onAbort);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
 function updateAuthUI() {
   const loggedIn = !!currentUser;
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
@@ -1516,11 +1760,12 @@ async function fetchInterventi() {
   renderAll();
 }
 
-function generaCodiceProgressivo(tipologia) {
+function generaCodiceProgressivo(tipologia, extraRecords = []) {
   const prefix = PREFIX_MAP[tipologia] || 'XTR';
   let maxNum = 0;
-  for (const item of interventi) {
-    const code = (item.codice_cliente || '').trim().toUpperCase();
+  const allItems = [...interventi, ...extraRecords];
+  for (const item of allItems) {
+    const code = (item?.codice_cliente || '').trim().toUpperCase();
     const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
     if (match) {
       const n = parseInt(match[1], 10);
@@ -1541,10 +1786,15 @@ function ricalcolaTecnica() {
   calcolaPrezziSuggeriti();
 }
 
+function formatSingleDecimalComma(num) {
+  const n = Number(num) || 0;
+  return n.toFixed(1).replace('.', ',');
+}
+
 function aggiornaEtichettaCarburante(prezzoLitro) {
   const lbl = document.querySelector('label[for="costo_carburante"]');
   if (lbl) {
-    lbl.textContent = `Costo Carburante (15km/l * €${prezzoLitro.toFixed(2).replace('.', ',')}/l)`;
+    lbl.textContent = `Costo Carburante (15km/l*€${formatSingleDecimalComma(prezzoLitro)}/l)`;
   }
 }
 
@@ -1791,6 +2041,14 @@ function renderStorico() {
   });
 }
 
+function generateUuid() {
+  return crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
+    const r = Math.random() * 16 | 0;
+    const v = c === 'x' ? r : (r & 0x3 | 0x8);
+    return v.toString(16);
+  });
+}
+
 function getFormData() {
   const gpsRaw = document.getElementById('coordinate_gps').value.trim();
   const parts = gpsRaw.split(',').map(s => parseFloat(s.trim()));
@@ -1800,11 +2058,7 @@ function getFormData() {
   const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
   const prezzoMedioVal = parseFloat(document.getElementById('prezzo_medio').value) || 0;
 
-  const generatedId = selectedId || (crypto.randomUUID ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => {
-    const r = Math.random() * 16 | 0;
-    const v = c === 'x' ? r : (r & 0x3 | 0x8);
-    return v.toString(16);
-  }));
+  const generatedId = selectedId || generateUuid();
 
   return {
     id: generatedId,
@@ -2025,6 +2279,364 @@ async function eliminaScheda() {
   selectedId = null;
   fillForm(null);
   await fetchInterventi();
+}
+
+/* =========================================================================
+   ESPORTA EXCEL, IMPORTA EXCEL (con modale duplicati) E GENERA MODELLO
+   ========================================================================= */
+const EXCEL_COLUMNS = [
+  'codice_cliente',
+  'stato',
+  'tipologia_intervento',
+  'provenienza',
+  'nome',
+  'telefono',
+  'email',
+  'comune',
+  'cap',
+  'indirizzo',
+  'coordinate_gps',
+  'n_moduli',
+  'kw_totali',
+  'disponibilita_acqua',
+  'disponibilita_corrente',
+  'presenza_linea_vita',
+  'modalita_accesso',
+  'criticita',
+  'note_tecniche',
+  'tempo_tragitto_ore',
+  'costo_tempo_tragitto',
+  'km_tragitto',
+  'costo_km_usura',
+  'prezzo_diesel_litro',
+  'costo_carburante',
+  'pedaggi',
+  'prezzo_ipotetico',
+  'prezzo_equilibrato',
+  'sconto_arrotondamento',
+  'prezzo_definitivo',
+  'flag_ordine',
+  'flag_pin',
+  'flag_wapp',
+  'flag_fatturato',
+  'flag_pagato',
+  'flag_sopralluoghi',
+  'flag_dissuasori',
+  'flag_lavaggi',
+  'prossimo_intervento_richiesto',
+  'storico_eseguiti',
+  'note'
+];
+
+function serializeItemForExcel(item) {
+  const row = {};
+  for (const col of EXCEL_COLUMNS) {
+    if (col === 'storico_eseguiti') {
+      row[col] = Array.isArray(item.storico_eseguiti) && item.storico_eseguiti.length
+        ? JSON.stringify(item.storico_eseguiti)
+        : '';
+    } else if (typeof item[col] === 'boolean') {
+      row[col] = item[col] ? 'SI' : 'NO';
+    } else {
+      row[col] = item[col] ?? '';
+    }
+  }
+  return row;
+}
+
+function esportaExcelFiltrato() {
+  if (!window.XLSX) {
+    alert('Libreria Excel non caricata.');
+    return;
+  }
+  const visibleItems = getSortedAndFilteredClienti();
+  const rows = visibleItems.map(serializeItemForExcel);
+  const ws = window.XLSX.utils.json_to_sheet(rows, { header: EXCEL_COLUMNS });
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, 'Schede_Filtrate');
+  const oggi = new Date().toISOString().slice(0, 10);
+  window.XLSX.writeFile(wb, `schede_clienti_${oggi}.xlsx`);
+}
+
+function generaModelloExcel() {
+  if (!window.XLSX) {
+    alert('Libreria Excel non caricata.');
+    return;
+  }
+  const ws = window.XLSX.utils.aoa_to_sheet([EXCEL_COLUMNS]);
+  const wb = window.XLSX.utils.book_new();
+  window.XLSX.utils.book_append_sheet(wb, ws, 'Modello_Schede');
+  window.XLSX.writeFile(wb, 'modello_importazione_schede.xlsx');
+}
+
+function parseBoolExcel(val) {
+  if (typeof val === 'boolean') return val;
+  const s = String(val ?? '').trim().toUpperCase();
+  return ['SI', 'SÌ', 'TRUE', '1', 'V', 'X', 'YES'].includes(s);
+}
+
+function parseNumExcel(val, fallback = 0) {
+  if (val === null || val === undefined || String(val).trim() === '') return fallback;
+  if (typeof val === 'number') return Number.isFinite(val) ? val : fallback;
+  const cleaned = String(val).replace('€', '').replace(',', '.').trim();
+  const n = parseFloat(cleaned);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function parseStoricoExcel(val) {
+  if (!val) return [];
+  if (Array.isArray(val)) return val;
+  const raw = String(val).trim();
+  if (!raw) return [];
+  try {
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function buildRecordFromExcelRow(rawRow, extraRecords = []) {
+  const getVal = (...keys) => {
+    for (const k of keys) {
+      if (rawRow[k] !== undefined && rawRow[k] !== null && String(rawRow[k]).trim() !== '') {
+        return rawRow[k];
+      }
+      const foundKey = Object.keys(rawRow).find(rk => rk.trim().toLowerCase() === k.toLowerCase());
+      if (foundKey !== undefined && rawRow[foundKey] !== null && String(rawRow[foundKey]).trim() !== '') {
+        return rawRow[foundKey];
+      }
+    }
+    return '';
+  };
+
+  let nome = String(getVal('nome', 'Nome', 'Nome e Cognome') || '').trim();
+  const cognome = String(getVal('cognome', 'Cognome') || '').trim();
+  if (cognome && nome && !nome.toLowerCase().includes(cognome.toLowerCase())) {
+    nome = `${cognome} ${nome}`.trim();
+  } else if (cognome && !nome) {
+    nome = cognome;
+  }
+
+  const tipRaw = String(getVal('tipologia_intervento', 'categoria_mappa', 'Tipologia') || 'PRIVATI-CONDOMINI').trim().toUpperCase();
+  const validTip = Object.keys(PREFIX_MAP).includes(tipRaw) ? tipRaw : 'PRIVATI-CONDOMINI';
+
+  const statoRaw = String(getVal('stato', 'Stato') || 'PREVENTIVI IN ATTESA').trim().toUpperCase();
+  const validStati = Object.keys(STATO_COLORS);
+  const stato = validStati.includes(statoRaw) ? statoRaw : 'PREVENTIVI IN ATTESA';
+
+  let codice = String(getVal('codice_cliente', 'Codice Cliente', 'Codice') || '').trim().toUpperCase();
+  if (!codice) {
+    codice = generaCodiceProgressivo(validTip, extraRecords);
+  }
+
+  const gpsRaw = String(getVal('coordinate_gps', 'Coordinate GPS') || '').trim();
+  let lat = parseNumExcel(getVal('latitudine'), null);
+  let lon = parseNumExcel(getVal('longitudine'), null);
+  if ((lat === null || lon === null) && gpsRaw.includes(',')) {
+    const [a, b] = gpsRaw.split(',');
+    const pLat = parseNumExcel(a, null);
+    const pLon = parseNumExcel(b, null);
+    if (pLat !== null && pLon !== null) {
+      lat = pLat;
+      lon = pLon;
+    }
+  }
+
+  const storicoArr = parseStoricoExcel(getVal('storico_eseguiti'));
+  const nextDateRaw = String(getVal('prossimo_intervento_richiesto', 'Prossimo Intervento') || '').trim();
+  let prossimoData = null;
+  if (nextDateRaw) {
+    const isoM = nextDateRaw.match(/^(\d{4})[-/](\d{1,2})[-/](\d{1,2})/);
+    const euM = nextDateRaw.match(/^(\d{1,2})[-/](\d{1,2})[-/](\d{4})/);
+    if (isoM) {
+      prossimoData = `${isoM[1]}-${isoM[2].padStart(2, '0')}-${isoM[3].padStart(2, '0')}`;
+    } else if (euM) {
+      prossimoData = `${euM[3]}-${euM[2].padStart(2, '0')}-${euM[1].padStart(2, '0')}`;
+    } else {
+      prossimoData = nextDateRaw;
+    }
+  }
+
+  return {
+    id: generateUuid(),
+    stato,
+    tipologia_intervento: validTip,
+    categoria_mappa: validTip,
+    codice_cliente: codice,
+    provenienza: String(getVal('provenienza', 'Provenienza') || '').trim(),
+    nome,
+    telefono: String(getVal('telefono', 'Telefono') || '').trim(),
+    email: String(getVal('email', 'Email') || '').trim(),
+    comune: String(getVal('comune', 'Comune', 'Paese') || '').trim(),
+    cap: String(getVal('cap', 'CAP') || '').trim(),
+    indirizzo: String(getVal('indirizzo', 'Indirizzo') || '').trim(),
+    coordinate_gps: gpsRaw,
+    latitudine: lat,
+    longitudine: lon,
+    n_moduli: Math.max(0, Math.round(parseNumExcel(getVal('n_moduli', 'N. Moduli'), 0))),
+    kw_totali: Math.max(0, parseNumExcel(getVal('kw_totali', 'kW Totali'), 0)),
+    disponibilita_acqua: parseBoolExcel(getVal('disponibilita_acqua')),
+    disponibilita_corrente: parseBoolExcel(getVal('disponibilita_corrente')),
+    presenza_linea_vita: parseBoolExcel(getVal('presenza_linea_vita')),
+    modalita_accesso: String(getVal('modalita_accesso') || 'Scala Terra').trim() || 'Scala Terra',
+    criticita: String(getVal('criticita') || '').trim(),
+    note_tecniche: String(getVal('note_tecniche') || '').trim(),
+    tempo_tragitto_ore: formatoOrarioAOreDecimali(getVal('tempo_tragitto_ore', 0)),
+    costo_tempo_tragitto: parseNumExcel(getVal('costo_tempo_tragitto'), 0),
+    km_tragitto: parseNumExcel(getVal('km_tragitto'), 0),
+    costo_km_usura: parseNumExcel(getVal('costo_km_usura'), 0),
+    prezzo_diesel_litro: parseNumExcel(getVal('prezzo_diesel_litro'), DEFAULT_PREZZO_CARBURANTE),
+    costo_carburante: parseNumExcel(getVal('costo_carburante'), 0),
+    pedaggi: parseNumExcel(getVal('pedaggi'), 0),
+    prezzo_ipotetico: parseNumExcel(getVal('prezzo_ipotetico'), 0),
+    prezzo_equilibrato: parseNumExcel(getVal('prezzo_equilibrato'), 0),
+    sconto_arrotondamento: parseNumExcel(getVal('sconto_arrotondamento'), 0),
+    prezzo_definitivo: parseNumExcel(getVal('prezzo_definitivo'), 0),
+    flag_ordine: parseBoolExcel(getVal('flag_ordine')),
+    flag_pin: parseBoolExcel(getVal('flag_pin')),
+    flag_wapp: parseBoolExcel(getVal('flag_wapp')),
+    flag_fatturato: parseBoolExcel(getVal('flag_fatturato')),
+    flag_pagato: parseBoolExcel(getVal('flag_pagato')),
+    flag_sopralluoghi: parseBoolExcel(getVal('flag_sopralluoghi')),
+    flag_dissuasori: parseBoolExcel(getVal('flag_dissuasori')),
+    flag_lavaggi: parseBoolExcel(getVal('flag_lavaggi')),
+    prossimo_intervento_richiesto: prossimoData,
+    storico_eseguiti: storicoArr,
+    note: String(getVal('note', 'Note') || '').trim(),
+    updated_at: new Date().toISOString()
+  };
+}
+
+function normKey(val) {
+  return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
+}
+
+function findMatchingExisting(rec) {
+  const cod = normKey(rec.codice_cliente);
+  const nome = normKey(rec.nome);
+  const email = normKey(rec.email);
+  const tel = String(rec.telefono || '').replace(/[^\d+]/g, '');
+  const ind = normKey(rec.indirizzo);
+  const com = normKey(rec.comune);
+
+  return interventi.find(ex => {
+    if (cod && normKey(ex.codice_cliente) === cod) return true;
+    const sameName = nome && normKey(ex.nome) === nome;
+    const sameContact = (email && normKey(ex.email) === email) || (tel && String(ex.telefono || '').replace(/[^\d+]/g, '') === tel);
+    const sameAddress = ind && normKey(ex.indirizzo) === ind && (!com || normKey(ex.comune) === com);
+    return (sameName && (sameContact || sameAddress)) || (sameContact && sameAddress);
+  }) || null;
+}
+
+async function handleExcelFileImport(file) {
+  if (!supabaseClient || !currentUser) {
+    alert('Devi essere autenticato per importare schede.');
+    return;
+  }
+  if (!window.XLSX) {
+    alert('Libreria Excel non caricata.');
+    return;
+  }
+
+  try {
+    const buffer = await file.arrayBuffer();
+    const wb = window.XLSX.read(buffer, { type: 'array' });
+    const firstSheetName = wb.SheetNames[0];
+    if (!firstSheetName) {
+      alert('Il file selezionato non contiene fogli.');
+      return;
+    }
+    const rawRows = window.XLSX.utils.sheet_to_json(wb.Sheets[firstSheetName], { defval: '' });
+    if (!rawRows.length) {
+      alert('Il file Excel non contiene righe di dati.');
+      return;
+    }
+
+    const candidates = [];
+    for (const r of rawRows) {
+      const rec = buildRecordFromExcelRow(r, candidates);
+      const hasAnyData = rec.nome || rec.telefono || rec.email || rec.indirizzo || rec.comune;
+      if (hasAnyData) {
+        candidates.push(rec);
+      }
+    }
+
+    if (!candidates.length) {
+      alert('Nessuna scheda valida trovata nel file.');
+      return;
+    }
+
+    const duplicatePairs = [];
+    const directInserts = [];
+    for (const cand of candidates) {
+      const match = findMatchingExisting(cand);
+      if (match) {
+        duplicatePairs.push({ incoming: cand, existing: match });
+      } else {
+        directInserts.push(cand);
+      }
+    }
+
+    const toInsert = [...directInserts];
+    const toUpdate = [];
+    const reservedExtra = [...toInsert];
+
+    for (let i = 0; i < duplicatePairs.length; i++) {
+      const { incoming, existing } = duplicatePairs[i];
+      const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicatePairs.length);
+
+      if (choice === 'abort') {
+        return;
+      }
+      if (choice === 'replace') {
+        toUpdate.push({
+          ...incoming,
+          id: existing.id,
+          codice_cliente: existing.codice_cliente || incoming.codice_cliente,
+          updated_at: new Date().toISOString()
+        });
+      } else if (choice === 'keep_both') {
+        const nuovoCodice = generaCodiceProgressivo(incoming.tipologia_intervento, reservedExtra);
+        const cloneRec = {
+          ...incoming,
+          id: generateUuid(),
+          codice_cliente: nuovoCodice,
+          updated_at: new Date().toISOString()
+        };
+        toInsert.push(cloneRec);
+        reservedExtra.push(cloneRec);
+      }
+    }
+
+    for (const upd of toUpdate) {
+      const { error } = await supabaseClient
+        .from('interventi')
+        .update(upd)
+        .eq('id', upd.id);
+      if (error) {
+        alert('Errore durante la sostituzione di una scheda: ' + error.message);
+        return;
+      }
+    }
+
+    if (toInsert.length > 0) {
+      const { error } = await supabaseClient
+        .from('interventi')
+        .insert(toInsert);
+      if (error) {
+        alert('Errore durante l\'inserimento delle nuove schede: ' + error.message);
+        return;
+      }
+    }
+
+    await fetchInterventi();
+    await showActionConfirmModal(
+      `Importazione completata: <b>${toInsert.length}</b> nuove schede aggiunte e <b>${toUpdate.length}</b> sostituite.`
+    );
+  } catch (err) {
+    alert('Errore lettura file Excel: ' + (err?.message || err));
+  }
 }
 
 let sortField = '';
@@ -2602,6 +3214,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     initSupabaseFromStorage();
     closeConfigModal();
     await checkSession();
+  });
+
+  document.getElementById('btnEsportaExcel').addEventListener('click', esportaExcelFiltrato);
+  document.getElementById('btnGeneraModello').addEventListener('click', generaModelloExcel);
+  const excelFileInput = document.getElementById('excelFileInput');
+  document.getElementById('btnImportaExcel').addEventListener('click', () => {
+    excelFileInput.value = '';
+    excelFileInput.click();
+  });
+  excelFileInput.addEventListener('change', async (e) => {
+    const file = e.target.files && e.target.files[0];
+    if (file) {
+      await handleExcelFileImport(file);
+    }
   });
 
   document.getElementById('loginForm').addEventListener('submit', async (e) => {

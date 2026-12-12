@@ -960,6 +960,16 @@
   </div>
 </div>
 
+<!-- Finestra Modale Avviso Informativo (solo OK) -->
+<div class="modal-backdrop" id="infoNoticeModal" role="dialog" aria-modal="true" aria-labelledby="infoNoticeMsg">
+  <div class="modal-card" style="text-align: center;">
+    <p id="infoNoticeMsg" style="font-weight: 700; font-size: 1.05rem; color: var(--primary); margin: 6px 0 20px; line-height: 1.45;"></p>
+    <div style="display: flex; justify-content: center;">
+      <button type="button" class="success" id="btnInfoNoticeOk" style="min-width: 120px;">OK</button>
+    </div>
+  </div>
+</div>
+
 <!-- Finestra Modale Gestione Duplicati Importazione Excel -->
 <div class="modal-backdrop" id="duplicateImportModal" role="dialog" aria-modal="true" aria-labelledby="dupImportTitle">
   <div class="modal-card" style="max-width: 520px; text-align: center;">
@@ -1609,6 +1619,34 @@ function showNewSchedaNoticeModal() {
     const modal = document.getElementById('newSchedaNoticeModal');
     const btnOk = document.getElementById('btnNewSchedaOk');
 
+    const msgEl = document.getElementById('newSchedaNoticeMsg');
+    if (msgEl) msgEl.innerHTML = '<strong>Creazione nuova scheda cliente completata</strong>';
+    modal.classList.add('is-open');
+
+    const cleanup = () => {
+      modal.classList.remove('is-open');
+      btnOk.removeEventListener('click', onOk);
+      modal.removeEventListener('click', onBackdrop);
+      resolve();
+    };
+
+    const onOk = () => cleanup();
+    const onBackdrop = (e) => {
+      if (e.target === modal) cleanup();
+    };
+
+    btnOk.addEventListener('click', onOk);
+    modal.addEventListener('click', onBackdrop);
+  });
+}
+
+function showInfoNoticeModal(htmlMessage) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('infoNoticeModal');
+    const msgEl = document.getElementById('infoNoticeMsg');
+    const btnOk = document.getElementById('btnInfoNoticeOk');
+
+    msgEl.innerHTML = htmlMessage;
     modal.classList.add('is-open');
 
     const cleanup = () => {
@@ -2226,8 +2264,8 @@ async function salvaScheda() {
       payload.codice_cliente = generaCodiceProgressivo(payload.tipologia_intervento);
     } else if (!isUpdate && codiceClienteEsiste(payload.codice_cliente)) {
       const suggerito = generaCodiceProgressivo(payload.tipologia_intervento);
-      const usaSuggerito = confirm(
-        `Il codice "${payload.codice_cliente}" è già presente in elenco. Vuoi salvarla con il codice progressivo "${suggerito}"?`
+      const usaSuggerito = await showActionConfirmModal(
+        `Il codice "<b>${escapeHtml(payload.codice_cliente)}</b>" è già presente in elenco.<br>Vuoi salvarla con il codice progressivo "<b>${escapeHtml(suggerito)}</b>"?`
       );
       if (usaSuggerito) {
         payload.codice_cliente = suggerito;
@@ -2803,8 +2841,13 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount) 
       [incoming.cap || existing.cap || '', incoming.comune || existing.comune || ''].filter(Boolean).join(' ')
     ].filter(Boolean).join(', ') || '—';
 
+    const statoLabel = incoming.stato || existing.stato || '—';
+    const tipologiaLabel = formatTipologiaEstesa(incoming.tipologia_intervento || existing.tipologia_intervento || '');
+
     sumEl.innerHTML = `
       <div class="dup-summary-row"><b>Nominativo:</b> ${escapeHtml(incoming.nome || existing.nome || '—')}</div>
+      <div class="dup-summary-row"><b>Stato:</b> ${escapeHtml(statoLabel)}</div>
+      <div class="dup-summary-row"><b>Tipologia:</b> ${escapeHtml(tipologiaLabel)}</div>
       <div class="dup-summary-row"><b>Indirizzo e Comune:</b> ${escapeHtml(indirizzoFull)}</div>
       <div class="dup-summary-row"><b>Telefono:</b> ${escapeHtml(incoming.telefono || existing.telefono || '—')}</div>
       <div class="dup-summary-row"><b>Email:</b> ${escapeHtml(incoming.email || existing.email || '—')}</div>
@@ -2938,7 +2981,7 @@ async function importaExcelFile(file) {
     }
 
     await fetchInterventi();
-    await showActionConfirmModal(
+    await showInfoNoticeModal(
       `Importazione Excel completata: <b>${toInsert.length}</b> inserite, <b>${toUpdate.length}</b> sostituite.`
     );
   } catch (err) {

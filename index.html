@@ -410,7 +410,35 @@
     th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; vertical-align: middle; white-space: nowrap; }
     th { background: #f8fafc; font-weight: 700; }
     tr.selected-row { background: #eff6ff; }
+    tr.multi-checked-row { background: #fef9c3; }
+    tr.selected-row.multi-checked-row { background: #e0f2fe; }
     tr:hover { background: #f8fafc; cursor: pointer; }
+    .col-select-chk {
+      width: 28px;
+      text-align: center !important;
+      padding-left: 4px !important;
+      padding-right: 4px !important;
+    }
+    .col-select-chk input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      vertical-align: middle;
+      margin: 0;
+    }
+    .list-toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 8px;
+      flex: 1 1 auto;
+    }
+    .btn-select-toggle.is-active {
+      background: #0f172a;
+      color: #ffffff;
+      border-color: #0f172a;
+    }
 
     th.col-data-interv, td.col-data-interv {
       padding-left: 6px;
@@ -962,7 +990,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v74</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v75</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1154,12 +1182,20 @@
     <div class="panel list-column">
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
         <h2 class="section-title" style="margin:0;">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
-        <input type="text" id="filtroRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="max-width: 320px; flex: 1 1 220px;" />
+        <div class="list-toolbar-right">
+          <button type="button" id="btnToggleSelectMode" class="btn-select-toggle">Seleziona</button>
+          <button type="button" id="btnEsportaSelezionati" class="excel-action-btn" style="display:none; width:auto; height:36px; padding:0 11px;">Esporta selezionati (<span id="countSelExport">0</span>)</button>
+          <button type="button" id="btnEliminaSelezionati" class="danger" style="display:none; height:36px; padding:0 11px;">Elimina selezionati (<span id="countSelDelete">0</span>)</button>
+          <input type="text" id="filtroRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="max-width: 280px; flex: 1 1 190px;" />
+        </div>
       </div>
       <div style="max-height: 780px; overflow: auto;">
         <table>
           <thead>
             <tr>
+              <th id="thSelectAll" class="col-select-chk" style="display:none;" title="Seleziona / Deseleziona tutti i visibili">
+                <input type="checkbox" id="chkSelectAllVisible" aria-label="Seleziona tutti i clienti visibili" />
+              </th>
               <th class="th-sort" data-sort="nome">Nominativo <span class="sort-arrow" id="arrow-nome"></span></th>
               <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
               <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
@@ -1502,7 +1538,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 74;
+const APP_RELEASE = 75;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2400,6 +2436,8 @@ async function eliminaScheda() {
 let sortField = '';
 let sortDir = 'asc';
 const activeQuickFilters = new Set();
+let isMultiSelectMode = false;
+const selectedMultiIds = new Set();
 
 function formatDateSlash(val) {
   const raw = String(val || '').trim();
@@ -2731,22 +2769,77 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
   return row;
 }
 
-function esportaExcelFiltrato() {
+function exportRecordsToExcel(records, filename) {
   if (!window.XLSX) {
     alert('Libreria Excel non disponibile.');
     return;
   }
-  const visibili = getSortedAndFilteredClienti();
-  const maxStorico = visibili.reduce((maxVal, item) => {
+  const list = Array.isArray(records) ? records : [];
+  const maxStorico = list.reduce((maxVal, item) => {
     const len = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean).length : 0;
     return Math.max(maxVal, len);
   }, 1);
   const headers = buildExcelHeadersWithStorico(maxStorico);
-  const rows = visibili.map(item => itemToExcelRow(item, maxStorico));
+  const rows = list.map(item => itemToExcelRow(item, maxStorico));
   const ws = window.XLSX.utils.json_to_sheet(rows, { header: headers });
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'Schede Clienti');
-  window.XLSX.writeFile(wb, 'schede_clienti_filtrate.xlsx');
+  window.XLSX.writeFile(wb, filename);
+}
+
+function esportaExcelFiltrato() {
+  const visibili = getSortedAndFilteredClienti();
+  exportRecordsToExcel(visibili, 'schede_clienti_filtrate.xlsx');
+}
+
+function esportaExcelSelezionati() {
+  const selezionati = interventi.filter(item => selectedMultiIds.has(item.id));
+  if (!selezionati.length) {
+    alert('Seleziona almeno una scheda da esportare.');
+    return;
+  }
+  exportRecordsToExcel(selezionati, 'schede_clienti_selezionate.xlsx');
+}
+
+async function eliminaSchedeSelezionate() {
+  if (!supabaseClient || !currentUser) return;
+  const idsToDelete = interventi
+    .filter(item => selectedMultiIds.has(item.id))
+    .map(item => item.id);
+
+  if (!idsToDelete.length) {
+    alert('Seleziona almeno una scheda da eliminare.');
+    return;
+  }
+
+  const labelSchede = idsToDelete.length === 1
+    ? '<b>1</b> scheda selezionata'
+    : `<b>${idsToDelete.length}</b> schede selezionate`;
+
+  const confermato = await showActionConfirmModal(
+    `ATTENZIONE - Confermi di voler <span style="color: #dc2626;">ELIMINARE</span> ${labelSchede}?`
+  );
+  if (!confermato) return;
+
+  const { error } = await supabaseClient
+    .from('interventi')
+    .delete()
+    .in('id', idsToDelete);
+
+  if (error) {
+    alert('Errore eliminazione multipla su Supabase: ' + error.message);
+    return;
+  }
+
+  const deletedSet = new Set(idsToDelete);
+  idsToDelete.forEach(id => selectedMultiIds.delete(id));
+
+  if (selectedId && deletedSet.has(selectedId)) {
+    selectedId = null;
+    fillForm(null);
+  }
+
+  await fetchInterventi();
 }
 
 function generaModelloExcel() {
@@ -3553,23 +3646,71 @@ function renderMapFlagDots(item) {
   return `<span class="map-flag-dots">${dots.join('')}</span>`;
 }
 
+function updateMultiSelectUI(visibleList = null) {
+  const existingIds = new Set(interventi.map(x => x.id));
+  for (const id of [...selectedMultiIds]) {
+    if (!existingIds.has(id)) selectedMultiIds.delete(id);
+  }
+
+  const btnToggle = document.getElementById('btnToggleSelectMode');
+  const btnExpSel = document.getElementById('btnEsportaSelezionati');
+  const btnDelSel = document.getElementById('btnEliminaSelezionati');
+  const thSelAll = document.getElementById('thSelectAll');
+  const chkAll = document.getElementById('chkSelectAllVisible');
+
+  const count = selectedMultiIds.size;
+  const cExp = document.getElementById('countSelExport');
+  const cDel = document.getElementById('countSelDelete');
+  if (cExp) cExp.textContent = count;
+  if (cDel) cDel.textContent = count;
+
+  if (btnToggle) {
+    btnToggle.classList.toggle('is-active', isMultiSelectMode);
+    btnToggle.textContent = isMultiSelectMode ? 'Annulla selez.' : 'Seleziona';
+  }
+  if (btnExpSel) btnExpSel.style.display = isMultiSelectMode ? 'inline-flex' : 'none';
+  if (btnDelSel) btnDelSel.style.display = isMultiSelectMode ? 'inline-flex' : 'none';
+  if (thSelAll) thSelAll.style.display = isMultiSelectMode ? 'table-cell' : 'none';
+
+  if (chkAll && isMultiSelectMode) {
+    const list = visibleList || getSortedAndFilteredClienti();
+    if (!list.length) {
+      chkAll.checked = false;
+      chkAll.indeterminate = false;
+    } else {
+      const checkedVisible = list.filter(x => selectedMultiIds.has(x.id)).length;
+      chkAll.checked = checkedVisible === list.length;
+      chkAll.indeterminate = checkedVisible > 0 && checkedVisible < list.length;
+    }
+  }
+}
+
 function renderAll() {
   aggiornaIndicatoriOrdinamento();
   const list = getSortedAndFilteredClienti();
   document.getElementById('conteggioSchede').textContent = list.length;
+  updateMultiSelectUI(list);
 
   const tbody = document.getElementById('tabellaBody');
   tbody.innerHTML = '';
 
   for (const item of list) {
     const tr = document.createElement('tr');
+    const isChecked = isMultiSelectMode && selectedMultiIds.has(item.id);
     if (item.id === selectedId) tr.classList.add('selected-row');
+    if (isChecked) tr.classList.add('multi-checked-row');
+
     const ultimoInfo = getUltimoInterventoInfo(item);
     const prossimoData = item.prossimo_intervento_richiesto ? formatDateSlash(item.prossimo_intervento_richiesto) : '—';
 
     const statoAttr = item.stato ? ` data-stato="${escapeHtml(item.stato)}"` : '';
     const dotsHtml = renderMapFlagDots(item) || '<span class="small-note">—</span>';
+    const chkCellHtml = isMultiSelectMode
+      ? `<td class="col-select-chk"><input type="checkbox" class="row-multi-chk" ${isChecked ? 'checked' : ''} aria-label="Seleziona ${escapeHtml(item.nome || 'cliente')}" /></td>`
+      : '';
+
     tr.innerHTML = `
+      ${chkCellHtml}
       <td><span class="cliente-name-pill"${statoAttr}>${escapeHtml(item.nome || '—')}</span><br><span class="small-note">${escapeHtml(item.codice_cliente || '')}</span></td>
       <td>${escapeHtml(item.provenienza || '—')}</td>
       <td>${dotsHtml}</td>
@@ -3579,6 +3720,30 @@ function renderAll() {
       <td class="col-admin">${renderAdminBadges(item)}</td>
       <td><b>${escapeHtml(ultimoInfo.prezzoLabel)}</b></td>
     `;
+
+    if (isMultiSelectMode) {
+      const chkEl = tr.querySelector('.row-multi-chk');
+      const chkCell = tr.querySelector('.col-select-chk');
+      if (chkEl) {
+        chkEl.addEventListener('click', (e) => e.stopPropagation());
+        chkEl.addEventListener('change', (e) => {
+          if (e.target.checked) selectedMultiIds.add(item.id);
+          else selectedMultiIds.delete(item.id);
+          tr.classList.toggle('multi-checked-row', e.target.checked);
+          updateMultiSelectUI(list);
+        });
+      }
+      if (chkCell) {
+        chkCell.addEventListener('click', (e) => {
+          e.stopPropagation();
+          if (e.target !== chkEl && chkEl) {
+            chkEl.checked = !chkEl.checked;
+            chkEl.dispatchEvent(new Event('change'));
+          }
+        });
+      }
+    }
+
     tr.addEventListener('click', () => {
       fillForm(item);
       renderAll();
@@ -3622,6 +3787,24 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btnEsportaExcel').addEventListener('click', esportaExcelFiltrato);
+  document.getElementById('btnToggleSelectMode').addEventListener('click', () => {
+    isMultiSelectMode = !isMultiSelectMode;
+    if (!isMultiSelectMode) {
+      selectedMultiIds.clear();
+    }
+    renderAll();
+  });
+  document.getElementById('chkSelectAllVisible').addEventListener('change', (e) => {
+    const visibili = getSortedAndFilteredClienti();
+    if (e.target.checked) {
+      visibili.forEach(item => selectedMultiIds.add(item.id));
+    } else {
+      visibili.forEach(item => selectedMultiIds.delete(item.id));
+    }
+    renderAll();
+  });
+  document.getElementById('btnEsportaSelezionati').addEventListener('click', esportaExcelSelezionati);
+  document.getElementById('btnEliminaSelezionati').addEventListener('click', eliminaSchedeSelezionate);
   document.getElementById('btnGeneraModello').addEventListener('click', generaModelloExcel);
   const inputImportaExcel = document.getElementById('inputImportaExcel');
   document.getElementById('btnImportaExcel').addEventListener('click', () => {

@@ -962,7 +962,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 72</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 73</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1502,7 +1502,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 72;
+const APP_RELEASE = 73;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2603,7 +2603,7 @@ function aggiornaIndicatoriOrdinamento() {
 /* =========================================================================
    FUNZIONI EXCEL: ESPORTA FILTRATO, GENERA MODELLO, IMPORTA + MODALE DUPLICATI
    ========================================================================= */
-const EXCEL_HEADERS = [
+const EXCEL_BASE_HEADERS = [
   'Codice Cliente',
   'Stato',
   'Tipologia Intervento',
@@ -2643,8 +2643,25 @@ const EXCEL_HEADERS = [
   'Note Generali'
 ];
 
-function itemToExcelRow(item) {
-  return {
+function getStoricoHeadersForCount(count) {
+  const cols = [];
+  const total = Math.max(1, Number(count) || 1);
+  for (let i = 1; i <= total; i++) {
+    cols.push(`Storico ${i} - Data`);
+    cols.push(`Storico ${i} - Prezzo (€)`);
+    cols.push(`Storico ${i} - Allestimento (ore:min)`);
+    cols.push(`Storico ${i} - Lavaggio (ore:min)`);
+    cols.push(`Storico ${i} - Tempo Totale (ore:min)`);
+  }
+  return cols;
+}
+
+function getExcelHeaders(maxStoricoCount = 1) {
+  return [...EXCEL_BASE_HEADERS, ...getStoricoHeadersForCount(maxStoricoCount)];
+}
+
+function itemToExcelRow(item, maxStoricoCount = 1) {
+  const row = {
     'Codice Cliente': item.codice_cliente || '',
     'Stato': item.stato || '',
     'Tipologia Intervento': item.tipologia_intervento || item.categoria_mappa || '',
@@ -2683,6 +2700,34 @@ function itemToExcelRow(item) {
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
     'Note Generali': item.note || ''
   };
+
+  const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
+  const totalSlots = Math.max(1, Number(maxStoricoCount) || 1);
+
+  for (let i = 0; i < totalSlots; i++) {
+    const idx = i + 1;
+    const entry = storicoList[i];
+    if (entry) {
+      const allOre = Number(entry.tempo_allestimento_ore) || 0;
+      const lavOre = Number(entry.tempo_lavaggio_ore) || 0;
+      const totOre = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null)
+        ? (Number(entry.tempo_totale_ore) || 0)
+        : (allOre + lavOre);
+      row[`Storico ${idx} - Data`] = entry.data || '';
+      row[`Storico ${idx} - Prezzo (€)`] = Number(entry.prezzo) || 0;
+      row[`Storico ${idx} - Allestimento (ore:min)`] = oreDecimaliAFormatoOrario(allOre);
+      row[`Storico ${idx} - Lavaggio (ore:min)`] = oreDecimaliAFormatoOrario(lavOre);
+      row[`Storico ${idx} - Tempo Totale (ore:min)`] = oreDecimaliAFormatoOrario(totOre);
+    } else {
+      row[`Storico ${idx} - Data`] = '';
+      row[`Storico ${idx} - Prezzo (€)`] = '';
+      row[`Storico ${idx} - Allestimento (ore:min)`] = '';
+      row[`Storico ${idx} - Lavaggio (ore:min)`] = '';
+      row[`Storico ${idx} - Tempo Totale (ore:min)`] = '';
+    }
+  }
+
+  return row;
 }
 
 function esportaExcelFiltrato() {
@@ -2691,8 +2736,13 @@ function esportaExcelFiltrato() {
     return;
   }
   const visibili = getSortedAndFilteredClienti();
-  const rows = visibili.map(itemToExcelRow);
-  const ws = window.XLSX.utils.json_to_sheet(rows, { header: EXCEL_HEADERS });
+  const maxStorico = visibili.reduce((max, item) => {
+    const len = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean).length : 0;
+    return Math.max(max, len);
+  }, 1);
+  const headers = getExcelHeaders(maxStorico);
+  const rows = visibili.map(item => itemToExcelRow(item, maxStorico));
+  const ws = window.XLSX.utils.json_to_sheet(rows, { header: headers });
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'Schede Clienti');
   window.XLSX.writeFile(wb, 'schede_clienti_filtrate.xlsx');
@@ -2703,11 +2753,12 @@ function generaModelloExcel() {
     alert('Libreria Excel non disponibile.');
     return;
   }
+  const headers = getExcelHeaders(1);
   const emptyRow = {};
-  for (const h of EXCEL_HEADERS) {
+  for (const h of headers) {
     emptyRow[h] = '';
   }
-  const ws = window.XLSX.utils.json_to_sheet([emptyRow], { header: EXCEL_HEADERS });
+  const ws = window.XLSX.utils.json_to_sheet([emptyRow], { header: headers });
   const wb = window.XLSX.utils.book_new();
   window.XLSX.utils.book_append_sheet(wb, ws, 'Modello Clienti');
   window.XLSX.writeFile(wb, 'modello_importazione_clienti.xlsx');
@@ -2728,9 +2779,16 @@ function parseExcelNumber(val, fallback = 0) {
 }
 
 function normalizeExcelDate(val) {
-  if (val === null || val === undefined) return null;
+  if (val === null || val === undefined || val === '') return null;
   if (val instanceof Date && !Number.isNaN(val.getTime())) {
     return val.toISOString().slice(0, 10);
+  }
+  if (typeof val === 'number' && Number.isFinite(val) && val > 20000 && val < 90000) {
+    const utcDays = Math.floor(val - 25569);
+    const d = new Date(utcDays * 86400 * 1000);
+    if (!Number.isNaN(d.getTime())) {
+      return d.toISOString().slice(0, 10);
+    }
   }
   const raw = String(val).trim();
   if (!raw) return null;
@@ -2743,6 +2801,93 @@ function normalizeExcelDate(val) {
     return `${euM[3]}-${euM[2].padStart(2, '0')}-${euM[1].padStart(2, '0')}`;
   }
   return null;
+}
+
+function parseExcelDurationHours(val) {
+  if (val === null || val === undefined || String(val).trim() === '') return 0;
+  if (val instanceof Date && !Number.isNaN(val.getTime())) {
+    return val.getUTCHours() + (val.getUTCMinutes() / 60);
+  }
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    if (val > 0 && val < 1) {
+      return val * 24;
+    }
+    return Math.max(0, val);
+  }
+  return formatoOrarioAOreDecimali(val);
+}
+
+function parseStoricoFromExcelMap(normalizedMap) {
+  const indices = new Set();
+  for (const key of normalizedMap.keys()) {
+    const m = key.match(/^storico\s*(\d+)\s*-/);
+    if (m) {
+      indices.add(parseInt(m[1], 10));
+    }
+  }
+
+  const pickRaw = (...aliases) => {
+    for (const alias of aliases) {
+      const k = String(alias).toLowerCase();
+      if (normalizedMap.has(k)) {
+        const v = normalizedMap.get(k);
+        if (v !== undefined && v !== null && String(v).trim() !== '') {
+          return v;
+        }
+      }
+    }
+    return '';
+  };
+
+  const sortedIndices = [...indices].sort((a, b) => a - b);
+  const storico = [];
+
+  for (const idx of sortedIndices) {
+    const dataRaw = pickRaw(
+      `storico ${idx} - data`,
+      `storico ${idx} - data intervento`,
+      `storico_${idx}_data`
+    );
+    const prezzoRaw = pickRaw(
+      `storico ${idx} - prezzo (€)`,
+      `storico ${idx} - prezzo`,
+      `storico_${idx}_prezzo`
+    );
+    const allRaw = pickRaw(
+      `storico ${idx} - allestimento (ore:min)`,
+      `storico ${idx} - allestimento`,
+      `storico_${idx}_allestimento`
+    );
+    const lavRaw = pickRaw(
+      `storico ${idx} - lavaggio (ore:min)`,
+      `storico ${idx} - lavaggio`,
+      `storico_${idx}_lavaggio`
+    );
+    const totRaw = pickRaw(
+      `storico ${idx} - tempo totale (ore:min)`,
+      `storico ${idx} - tempo totale`,
+      `storico_${idx}_tempo_totale`
+    );
+
+    const dataNorm = normalizeExcelDate(dataRaw);
+    const hasAnyValue = Boolean(dataNorm || prezzoRaw !== '' || allRaw !== '' || lavRaw !== '' || totRaw !== '');
+    if (!hasAnyValue) continue;
+
+    const prezzoNum = Math.max(0, parseExcelNumber(prezzoRaw, 0));
+    const allOre = parseExcelDurationHours(allRaw);
+    const lavOre = parseExcelDurationHours(lavRaw);
+    const totOre = totRaw !== '' ? parseExcelDurationHours(totRaw) : (allOre + lavOre);
+
+    storico.push({
+      data: dataNorm || '',
+      prezzo: Number(prezzoNum.toFixed(2)),
+      tempo_allestimento_ore: Number(allOre.toFixed(4)),
+      tempo_lavaggio_ore: Number(lavOre.toFixed(4)),
+      tempo_totale_ore: Number(totOre.toFixed(4))
+    });
+  }
+
+  return storico;
 }
 
 function mapExcelRowToPayload(rawRow, extraRecords = []) {
@@ -2858,7 +3003,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     flag_sopralluoghi: parseExcelBool(pick('sopralluoghi', 'flag_sopralluoghi')),
     flag_dissuasori: parseExcelBool(pick('dissuasori', 'flag_dissuasori')),
     flag_lavaggi: parseExcelBool(pick('lavaggi', 'flag_lavaggi')),
-    storico_eseguiti: [],
+    storico_eseguiti: parseStoricoFromExcelMap(normalizedMap),
     prossimo_intervento_richiesto: normalizeExcelDate(pick('prossimo intervento', 'prossimo_intervento_richiesto')),
     note: String(pick('note generali', 'note') || '').trim(),
     updated_at: new Date().toISOString()
@@ -3048,11 +3193,14 @@ async function importaExcelFile(file) {
       const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
 
       if (choice === 'replace') {
+        const mergedStorico = (Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0)
+          ? incoming.storico_eseguiti
+          : (Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : []);
         toUpdate.push({
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          storico_eseguiti: Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [],
+          storico_eseguiti: mergedStorico,
           updated_at: new Date().toISOString()
         });
       } else if (choice === 'keep_both') {

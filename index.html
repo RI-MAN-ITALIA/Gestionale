@@ -168,7 +168,7 @@
     }
     .modal-card {
       width: 100%;
-      max-width: 460px;
+      max-width: 480px;
       background: var(--card);
       border: 1px solid var(--border);
       border-radius: 12px;
@@ -973,6 +973,59 @@
       white-space: normal;
       text-align: center;
     }
+    .mfa-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 14px;
+      margin-top: 12px;
+      text-align: left;
+    }
+    .mfa-qr-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 8px;
+      padding: 10px;
+      margin: 10px 0;
+    }
+    .mfa-qr-wrap img {
+      max-width: 190px;
+      max-height: 190px;
+      display: block;
+    }
+    .mfa-secret-box {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.8rem;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 6px 8px;
+      word-break: break-all;
+      color: #0f172a;
+      margin: 6px 0 10px;
+    }
+    .mfa-status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+    .mfa-status-pill.is-enabled {
+      background: #dcfce7;
+      color: #166534;
+      border: 1px solid #86efac;
+    }
+    .mfa-status-pill.is-disabled {
+      background: #fef9c3;
+      color: #854d0e;
+      border: 1px solid #fde047;
+    }
   </style>
 </head>
 <body>
@@ -990,10 +1043,16 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v75</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v76</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
+    <button type="button" id="btnConfig2fa" class="settings-icon-btn" title="Sicurezza e 2FA (Authenticator)" aria-label="Sicurezza e 2FA (Authenticator)" style="display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+        <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+      </svg>
+    </button>
     <button type="button" id="btnConfigDb" class="settings-icon-btn" title="Parametri Supabase" aria-label="Parametri Supabase">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3"></circle>
@@ -1019,6 +1078,57 @@
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
       <button type="button" class="primary" id="btnSalvaConfig">Salva Parametri</button>
+    </div>
+  </div>
+</div>
+
+<!-- Finestra Modale Gestione 2FA (Authenticator TOTP) -->
+<div class="modal-backdrop" id="mfaManageModal" role="dialog" aria-modal="true" aria-labelledby="mfaManageTitle">
+  <div class="modal-card">
+    <h2 id="mfaManageTitle">Autenticazione a Due Fattori (2FA)</h2>
+    <p class="modal-sub">Proteggi il tuo account con un'app Authenticator (Google Authenticator, Microsoft Authenticator, Authy).</p>
+
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:10px;">
+      <span class="small-note" id="mfaAccountLabel">Account: —</span>
+      <span id="mfaStatusBadge" class="mfa-status-pill is-disabled">2FA non attiva</span>
+    </div>
+
+    <div class="auth-error" id="mfaManageError"></div>
+    <div id="mfaManageSuccess" style="display:none; background:#dcfce7; color:#166534; border:1px solid #86efac; padding:8px 10px; border-radius:6px; font-size:0.84rem; margin-bottom:12px;"></div>
+
+    <div id="mfaActiveSection" style="display:none;" class="mfa-box">
+      <p style="margin:0 0 10px; font-size:0.86rem;">
+        La verifica in due passaggi tramite app Authenticator è <b>attiva</b> su questo account.
+      </p>
+      <div id="mfaEnrolledList" style="font-size:0.8rem; color:#475569; margin-bottom:10px;"></div>
+      <button type="button" class="danger" id="btnDisableMfa">Disattiva 2FA</button>
+    </div>
+
+    <div id="mfaEnrollStartSection" class="mfa-box">
+      <p style="margin:0 0 10px; font-size:0.86rem;">
+        Attiva la 2FA per richiedere un codice a 6 cifre dall'app Authenticator ad ogni accesso.
+      </p>
+      <button type="button" class="primary" id="btnStartMfaEnroll">Configura 2FA con Authenticator</button>
+    </div>
+
+    <div id="mfaEnrollStepSection" style="display:none;" class="mfa-box">
+      <div style="font-weight:700; font-size:0.86rem; margin-bottom:4px;">1. Scansiona il QR Code con la tua app Authenticator</div>
+      <div class="mfa-qr-wrap" id="mfaQrContainer"></div>
+      <div class="small-note">Oppure inserisci manualmente questa chiave segreta:</div>
+      <div class="mfa-secret-box" id="mfaSecretText"></div>
+
+      <div class="field" style="margin-top:8px;">
+        <label for="mfaEnrollCode">2. Inserisci il codice a 6 cifre generato dall'app</label>
+        <input type="text" id="mfaEnrollCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+      </div>
+      <div class="inline-btn-row" style="margin-top:8px; justify-content:flex-end;">
+        <button type="button" id="btnCancelMfaEnroll">Annulla</button>
+        <button type="button" class="success" id="btnVerifyMfaEnroll">Attiva 2FA</button>
+      </div>
+    </div>
+
+    <div class="inline-btn-row" style="margin-top: 16px; justify-content: flex-end;">
+      <button type="button" id="btnChiudiMfaModal">Chiudi</button>
     </div>
   </div>
 </div>
@@ -1078,16 +1188,32 @@
     <p class="auth-sub">Inserisci le credenziali utente configurate su Supabase Auth.</p>
     <div class="auth-error" id="loginError"></div>
     <form id="loginForm">
-      <div class="field">
-        <label for="loginEmail">Email</label>
-        <input type="email" id="loginEmail" required autocomplete="username" placeholder="nome@esempio.it" />
+      <div id="loginCredentialsStep">
+        <div class="field">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required autocomplete="username" placeholder="nome@esempio.it" />
+        </div>
+        <div class="field">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
+        </div>
+        <div class="inline-btn-row" style="margin-top: 14px;">
+          <button type="submit" class="primary" id="btnLoginSubmit" style="width: 100%;">Accedi</button>
+        </div>
       </div>
-      <div class="field">
-        <label for="loginPassword">Password</label>
-        <input type="password" id="loginPassword" required autocomplete="current-password" placeholder="••••••••" />
-      </div>
-      <div class="inline-btn-row" style="margin-top: 14px;">
-        <button type="submit" class="primary" style="width: 100%;">Accedi</button>
+
+      <div id="loginMfaStep" style="display:none;">
+        <p class="modal-sub" style="margin-bottom:10px;">
+          Inserisci il codice a 6 cifre dalla tua app Authenticator per completare l'accesso.
+        </p>
+        <div class="field">
+          <label for="loginMfaCode">Codice Authenticator (6 cifre)</label>
+          <input type="text" id="loginMfaCode" inputmode="numeric" maxlength="6" autocomplete="one-time-code" placeholder="000000" />
+        </div>
+        <div class="inline-btn-row" style="margin-top: 14px; justify-content: space-between;">
+          <button type="button" id="btnBackToCredentials">Indietro</button>
+          <button type="submit" class="primary" id="btnVerifyLoginMfa" style="flex: 1 1 auto;">Verifica Codice</button>
+        </div>
       </div>
     </form>
   </div>
@@ -1538,7 +1664,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 75;
+const APP_RELEASE = 76;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -1560,6 +1686,8 @@ const STATO_COLORS = {
 
 let supabaseClient = null;
 let currentUser = null;
+let pendingMfaFactorId = null;
+let pendingEnrollFactorId = null;
 let interventi = [];
 let selectedId = null;
 let activePage = 'clienti';
@@ -1759,12 +1887,44 @@ function showInfoNoticeModal(htmlMessage) {
   });
 }
 
+function resetLoginMfaStep() {
+  pendingMfaFactorId = null;
+  const credStep = document.getElementById('loginCredentialsStep');
+  const mfaStep = document.getElementById('loginMfaStep');
+  const mfaInput = document.getElementById('loginMfaCode');
+  const emailInput = document.getElementById('loginEmail');
+  const passInput = document.getElementById('loginPassword');
+  if (credStep) credStep.style.display = 'block';
+  if (mfaStep) mfaStep.style.display = 'none';
+  if (mfaInput) mfaInput.value = '';
+  if (emailInput) emailInput.required = true;
+  if (passInput) passInput.required = true;
+}
+
+function showLoginMfaStep(factorId) {
+  pendingMfaFactorId = factorId;
+  const credStep = document.getElementById('loginCredentialsStep');
+  const mfaStep = document.getElementById('loginMfaStep');
+  const mfaInput = document.getElementById('loginMfaCode');
+  const emailInput = document.getElementById('loginEmail');
+  const passInput = document.getElementById('loginPassword');
+  if (credStep) credStep.style.display = 'none';
+  if (mfaStep) mfaStep.style.display = 'block';
+  if (emailInput) emailInput.required = false;
+  if (passInput) passInput.required = false;
+  if (mfaInput) {
+    mfaInput.value = '';
+    setTimeout(() => mfaInput.focus(), 50);
+  }
+}
+
 function updateAuthUI() {
   const loggedIn = !!currentUser;
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
   document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
   document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
   document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
+  document.getElementById('btnConfig2fa').style.display = loggedIn ? 'inline-flex' : 'none';
   document.getElementById('dbStatus').textContent = loggedIn
     ? `Utente: ${currentUser.email}`
     : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
@@ -1777,16 +1937,122 @@ function updateAuthUI() {
 async function checkSession() {
   if (!supabaseClient) {
     currentUser = null;
+    resetLoginMfaStep();
     updateAuthUI();
     return;
   }
   const { data } = await supabaseClient.auth.getSession();
-  currentUser = data?.session?.user || null;
+  const session = data?.session || null;
+  const user = session?.user || null;
+
+  if (user && supabaseClient.auth.mfa) {
+    try {
+      const { data: aalData } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (aalData && aalData.nextLevel === 'aal2' && aalData.currentLevel !== 'aal2') {
+        const { data: factorsData } = await supabaseClient.auth.mfa.listFactors();
+        const verifiedTotp = (factorsData?.totp || []).find(f => f.status === 'verified');
+        if (verifiedTotp) {
+          currentUser = null;
+          updateAuthUI();
+          showLoginMfaStep(verifiedTotp.id);
+          return;
+        }
+      }
+    } catch (_) {}
+  }
+
+  currentUser = user;
+  if (currentUser) resetLoginMfaStep();
   updateAuthUI();
   if (currentUser) {
     await fetchInterventi();
     fillForm(null);
   }
+}
+
+function renderQrFromSvgOrUri(container, totpData) {
+  if (!container) return;
+  container.innerHTML = '';
+  const qrCode = totpData?.qr_code || '';
+  const uri = totpData?.uri || '';
+
+  if (qrCode && qrCode.trim().startsWith('<svg')) {
+    container.innerHTML = qrCode;
+    const svg = container.querySelector('svg');
+    if (svg) {
+      svg.style.width = '180px';
+      svg.style.height = '180px';
+    }
+    return;
+  }
+
+  if (qrCode && (qrCode.startsWith('data:image') || qrCode.startsWith('http'))) {
+    const img = document.createElement('img');
+    img.src = qrCode;
+    img.alt = 'QR Code 2FA';
+    container.appendChild(img);
+    return;
+  }
+
+  if (uri) {
+    const img = document.createElement('img');
+    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}`;
+    img.alt = 'QR Code 2FA';
+    img.onerror = () => {
+      container.innerHTML = `<span class="small-note">QR non caricabile offline: usa la chiave segreta qui sotto.</span>`;
+    };
+    container.appendChild(img);
+  }
+}
+
+async function openMfaModal() {
+  if (!supabaseClient || !currentUser || !supabaseClient.auth.mfa) return;
+  const modal = document.getElementById('mfaManageModal');
+  const errEl = document.getElementById('mfaManageError');
+  const okEl = document.getElementById('mfaManageSuccess');
+  const accEl = document.getElementById('mfaAccountLabel');
+  const badgeEl = document.getElementById('mfaStatusBadge');
+  const activeSec = document.getElementById('mfaActiveSection');
+  const startSec = document.getElementById('mfaEnrollStartSection');
+  const stepSec = document.getElementById('mfaEnrollStepSection');
+  const listEl = document.getElementById('mfaEnrolledList');
+
+  if (errEl) { errEl.style.display = 'none'; errEl.textContent = ''; }
+  if (okEl) { okEl.style.display = 'none'; okEl.textContent = ''; }
+  if (accEl) accEl.textContent = `Account: ${currentUser.email || '—'}`;
+  if (stepSec) stepSec.style.display = 'none';
+  pendingEnrollFactorId = null;
+
+  const { data, error } = await supabaseClient.auth.mfa.listFactors();
+  const verifiedFactors = error ? [] : (data?.totp || []).filter(f => f.status === 'verified');
+
+  if (verifiedFactors.length > 0) {
+    if (badgeEl) {
+      badgeEl.className = 'mfa-status-pill is-enabled';
+      badgeEl.textContent = '2FA attiva';
+    }
+    if (activeSec) activeSec.style.display = 'block';
+    if (startSec) startSec.style.display = 'none';
+    if (listEl) {
+      listEl.innerHTML = verifiedFactors.map(f =>
+        `Dispositivo registrato: <b>${escapeHtml(f.friendly_name || 'Authenticator')}</b>`
+      ).join('<br>');
+    }
+  } else {
+    if (badgeEl) {
+      badgeEl.className = 'mfa-status-pill is-disabled';
+      badgeEl.textContent = '2FA non attiva';
+    }
+    if (activeSec) activeSec.style.display = 'none';
+    if (startSec) startSec.style.display = 'block';
+  }
+
+  modal.classList.add('is-open');
+}
+
+function closeMfaModal() {
+  pendingEnrollFactorId = null;
+  document.getElementById('mfaManageModal')?.classList.remove('is-open');
 }
 
 async function fetchInterventi() {
@@ -3830,6 +4096,44 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    if (pendingMfaFactorId) {
+      const code = (document.getElementById('loginMfaCode').value || '').trim();
+      if (!/^\d{6}$/.test(code)) {
+        errBox.textContent = 'Inserisci un codice a 6 cifre valido.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const { data: challengeData, error: challengeErr } = await supabaseClient.auth.mfa.challenge({
+        factorId: pendingMfaFactorId
+      });
+      if (challengeErr) {
+        errBox.textContent = 'Errore avvio verifica 2FA: ' + challengeErr.message;
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const { data: verifyData, error: verifyErr } = await supabaseClient.auth.mfa.verify({
+        factorId: pendingMfaFactorId,
+        challengeId: challengeData.id,
+        code
+      });
+      if (verifyErr) {
+        errBox.textContent = 'Codice 2FA non valido o scaduto.';
+        errBox.style.display = 'block';
+        return;
+      }
+
+      const { data: sessData } = await supabaseClient.auth.getSession();
+      currentUser = verifyData?.user || sessData?.session?.user || null;
+      document.getElementById('loginPassword').value = '';
+      resetLoginMfaStep();
+      updateAuthUI();
+      await fetchInterventi();
+      fillForm(null);
+      return;
+    }
+
     const email = document.getElementById('loginEmail').value.trim();
     const password = document.getElementById('loginPassword').value;
 
@@ -3840,11 +4144,162 @@ document.addEventListener('DOMContentLoaded', async () => {
       return;
     }
 
+    if (supabaseClient.auth.mfa) {
+      try {
+        const { data: aalData } = await supabaseClient.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (aalData && aalData.nextLevel === 'aal2' && aalData.currentLevel !== 'aal2') {
+          const { data: factorsData } = await supabaseClient.auth.mfa.listFactors();
+          const verifiedTotp = (factorsData?.totp || []).find(f => f.status === 'verified');
+          if (verifiedTotp) {
+            document.getElementById('loginPassword').value = '';
+            showLoginMfaStep(verifiedTotp.id);
+            return;
+          }
+        }
+      } catch (_) {}
+    }
+
     currentUser = data.user;
     document.getElementById('loginPassword').value = '';
+    resetLoginMfaStep();
     updateAuthUI();
     await fetchInterventi();
     fillForm(null);
+  });
+
+  document.getElementById('btnBackToCredentials').addEventListener('click', async () => {
+    document.getElementById('loginError').style.display = 'none';
+    if (supabaseClient) {
+      try { await supabaseClient.auth.signOut(); } catch (_) {}
+    }
+    currentUser = null;
+    resetLoginMfaStep();
+    updateAuthUI();
+  });
+
+  document.getElementById('btnConfig2fa').addEventListener('click', openMfaModal);
+  document.getElementById('btnChiudiMfaModal').addEventListener('click', closeMfaModal);
+  document.getElementById('mfaManageModal').addEventListener('click', (e) => {
+    if (e.target.id === 'mfaManageModal') closeMfaModal();
+  });
+
+  document.getElementById('btnStartMfaEnroll').addEventListener('click', async () => {
+    const errEl = document.getElementById('mfaManageError');
+    const okEl = document.getElementById('mfaManageSuccess');
+    if (errEl) errEl.style.display = 'none';
+    if (okEl) okEl.style.display = 'none';
+
+    const { data, error } = await supabaseClient.auth.mfa.enroll({
+      factorType: 'totp',
+      friendlyName: 'RI-MAN Authenticator'
+    });
+    if (error) {
+      if (errEl) {
+        errEl.textContent = 'Impossibile avviare la configurazione 2FA: ' + error.message;
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    pendingEnrollFactorId = data.id;
+    renderQrFromSvgOrUri(document.getElementById('mfaQrContainer'), data.totp);
+    const secretEl = document.getElementById('mfaSecretText');
+    if (secretEl) secretEl.textContent = data.totp?.secret || '—';
+    const codeInput = document.getElementById('mfaEnrollCode');
+    if (codeInput) codeInput.value = '';
+
+    document.getElementById('mfaEnrollStartSection').style.display = 'none';
+    document.getElementById('mfaEnrollStepSection').style.display = 'block';
+    if (codeInput) setTimeout(() => codeInput.focus(), 50);
+  });
+
+  document.getElementById('btnCancelMfaEnroll').addEventListener('click', async () => {
+    if (pendingEnrollFactorId && supabaseClient?.auth?.mfa) {
+      try { await supabaseClient.auth.mfa.unenroll({ factorId: pendingEnrollFactorId }); } catch (_) {}
+    }
+    pendingEnrollFactorId = null;
+    document.getElementById('mfaEnrollStepSection').style.display = 'none';
+    document.getElementById('mfaEnrollStartSection').style.display = 'block';
+  });
+
+  document.getElementById('btnVerifyMfaEnroll').addEventListener('click', async () => {
+    const errEl = document.getElementById('mfaManageError');
+    const okEl = document.getElementById('mfaManageSuccess');
+    if (errEl) errEl.style.display = 'none';
+    if (okEl) okEl.style.display = 'none';
+
+    const code = (document.getElementById('mfaEnrollCode').value || '').trim();
+    if (!/^\d{6}$/.test(code)) {
+      if (errEl) {
+        errEl.textContent = 'Inserisci un codice a 6 cifre valido.';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+    if (!pendingEnrollFactorId) return;
+
+    const { data: challengeData, error: challengeErr } = await supabaseClient.auth.mfa.challenge({
+      factorId: pendingEnrollFactorId
+    });
+    if (challengeErr) {
+      if (errEl) {
+        errEl.textContent = 'Errore challenge 2FA: ' + challengeErr.message;
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    const { error: verifyErr } = await supabaseClient.auth.mfa.verify({
+      factorId: pendingEnrollFactorId,
+      challengeId: challengeData.id,
+      code
+    });
+    if (verifyErr) {
+      if (errEl) {
+        errEl.textContent = 'Codice non valido. Riprova.';
+        errEl.style.display = 'block';
+      }
+      return;
+    }
+
+    pendingEnrollFactorId = null;
+    if (okEl) {
+      okEl.textContent = 'Autenticazione a due fattori (2FA) attivata correttamente!';
+      okEl.style.display = 'block';
+    }
+    await openMfaModal();
+  });
+
+  document.getElementById('btnDisableMfa').addEventListener('click', async () => {
+    const errEl = document.getElementById('mfaManageError');
+    const okEl = document.getElementById('mfaManageSuccess');
+    if (errEl) errEl.style.display = 'none';
+    if (okEl) okEl.style.display = 'none';
+
+    const confermato = await showActionConfirmModal(
+      'ATTENZIONE - Confermi di voler <span style="color: #dc2626;">DISATTIVARE</span> la 2FA su questo account?'
+    );
+    if (!confermato) return;
+
+    const { data, error } = await supabaseClient.auth.mfa.listFactors();
+    if (error) return;
+    const verifiedFactors = (data?.totp || []).filter(f => f.status === 'verified');
+    for (const f of verifiedFactors) {
+      const { error: unErr } = await supabaseClient.auth.mfa.unenroll({ factorId: f.id });
+      if (unErr) {
+        if (errEl) {
+          errEl.textContent = 'Errore disattivazione 2FA: ' + unErr.message;
+          errEl.style.display = 'block';
+        }
+        return;
+      }
+    }
+
+    if (okEl) {
+      okEl.textContent = '2FA disattivata.';
+      okEl.style.display = 'block';
+    }
+    await openMfaModal();
   });
 
   document.getElementById('btnLogout').addEventListener('click', async () => {
@@ -3852,6 +4307,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     currentUser = null;
     interventi = [];
     selectedId = null;
+    resetLoginMfaStep();
     updateAuthUI();
   });
 

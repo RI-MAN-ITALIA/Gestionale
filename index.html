@@ -1043,7 +1043,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v76</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v77</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1664,7 +1664,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 76;
+const APP_RELEASE = 77;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -4189,9 +4189,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (errEl) errEl.style.display = 'none';
     if (okEl) okEl.style.display = 'none';
 
+    try {
+      const { data: existingData } = await supabaseClient.auth.mfa.listFactors();
+      const unverifiedTotp = (existingData?.totp || []).filter(f => f.status !== 'verified');
+      for (const oldF of unverifiedTotp) {
+        await supabaseClient.auth.mfa.unenroll({ factorId: oldF.id });
+      }
+      const allFactors = existingData?.all || [];
+      for (const oldAll of allFactors) {
+        if (oldAll.status !== 'verified') {
+          await supabaseClient.auth.mfa.unenroll({ factorId: oldAll.id });
+        }
+      }
+    } catch (_) {}
+
     const { data, error } = await supabaseClient.auth.mfa.enroll({
       factorType: 'totp',
-      friendlyName: 'RI-MAN Authenticator'
+      friendlyName: `RI-MAN Authenticator (${new Date().toLocaleDateString('it-IT')})`
     });
     if (error) {
       if (errEl) {

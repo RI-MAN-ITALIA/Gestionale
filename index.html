@@ -695,21 +695,22 @@
       margin-bottom: 0;
     }
     .costi-spostamento-grid .field label {
-      white-space: normal;
+      white-space: nowrap;
       word-break: normal;
-      overflow-wrap: break-word;
+      overflow-wrap: normal;
       line-height: 1.25;
       font-size: 0.77rem;
     }
     .carburante-input-wrap {
       display: flex;
-      align-items: stretch;
+      align-items: center;
       width: 100%;
+      height: 36px;
       min-width: 0;
-      border: 1px solid #cbd5e1;
-      border-radius: 8px;
+      border: 1px solid var(--border);
+      border-radius: 6px;
       background: #fff;
-      overflow: hidden;
+      padding-right: 6px;
     }
     .carburante-input-wrap:focus-within {
       border-color: #2563eb;
@@ -718,50 +719,22 @@
     .carburante-litro-input {
       border: none !important;
       box-shadow: none !important;
+      background: transparent !important;
       padding-right: 4px !important;
       flex: 1 1 auto;
       min-width: 0;
-      -moz-appearance: textfield;
-    }
-    .carburante-litro-input::-webkit-inner-spin-button,
-    .carburante-litro-input::-webkit-outer-spin-button {
-      -webkit-appearance: none;
-      margin: 0;
+      height: 34px;
     }
     .carburante-unit-inside {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      padding: 0 6px 0 2px;
+      padding: 0 4px 0 2px;
       font-size: 0.82rem;
       font-weight: 700;
       color: #475569;
       user-select: none;
-    }
-    .carburante-spin-btns {
-      display: flex;
-      flex-direction: column;
-      border-left: 1px solid #e2e8f0;
-      width: 22px;
+      white-space: nowrap;
       flex-shrink: 0;
-    }
-    .carburante-spin-btns button {
-      flex: 1;
-      border: none;
-      border-radius: 0;
-      background: #f8fafc;
-      color: #475569;
-      font-size: 0.62rem;
-      line-height: 1;
-      padding: 0;
-      min-height: 0;
-      cursor: pointer;
-    }
-    .carburante-spin-btns button:hover {
-      background: #e2e8f0;
-      color: #0f172a;
-    }
-    .carburante-spin-btns button:first-child {
-      border-bottom: 1px solid #e2e8f0;
     }
 
     /* Griglia allineata per Prezzo Stimato e Prezzo Medio (etichette, caselle e pulsanti sulla stessa riga) */
@@ -1551,7 +1524,7 @@
         </div>
         <div class="field">
           <label for="km_tragitto">Km tragitto A/R</label>
-          <input type="number" id="km_tragitto" min="0" step="0.1" value="0" />
+          <input type="number" id="km_tragitto" min="0" step="0.1" value="0.0" />
         </div>
         <div class="field">
           <label for="costo_km_usura">Costo km (€0,25/km)</label>
@@ -1566,12 +1539,8 @@
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante</label>
           <div class="carburante-input-wrap">
-            <input type="number" id="prezzo_carburante_litro" class="carburante-litro-input" min="0" step="0.10" value="2.20" />
+            <input type="number" id="prezzo_carburante_litro" class="carburante-litro-input keep-spinner" min="0" step="0.10" value="2.20" />
             <span class="carburante-unit-inside">€/L</span>
-            <div class="carburante-spin-btns">
-              <button type="button" onclick="stepInputNumber('prezzo_carburante_litro', 0.10, 2)" aria-label="Aumenta prezzo carburante">▲</button>
-              <button type="button" onclick="stepInputNumber('prezzo_carburante_litro', -0.10, 2)" aria-label="Diminuisci prezzo carburante">▼</button>
-            </div>
           </div>
         </div>
         <div class="field">
@@ -1731,7 +1700,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 82;
+const APP_RELEASE = 83;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2568,12 +2537,12 @@ function getFormData() {
     criticita: document.getElementById('criticita').value.trim(),
     note_tecniche: document.getElementById('note_tecniche').value.trim(),
     tempo_tragitto_ore: formatoOrarioAOreDecimali(document.getElementById('tempo_tragitto_ore').value),
-    costo_tempo_tragitto: parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0,
+    costo_tempo_tragitto: Number((parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0).toFixed(2)),
     km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
-    costo_km_usura: parseFloat(document.getElementById('costo_km_usura').value) || 0,
+    costo_km_usura: Number((parseFloat(document.getElementById('costo_km_usura').value) || 0).toFixed(2)),
     prezzo_diesel_litro: prezzoCarburante,
-    costo_carburante: parseFloat(document.getElementById('costo_carburante').value) || 0,
-    pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
+    costo_carburante: Number((parseFloat(document.getElementById('costo_carburante').value) || 0).toFixed(2)),
+    pedaggi: Number((parseFloat(document.getElementById('pedaggi').value) || 0).toFixed(2)),
     prezzo_ipotetico: prezzoStimato,
     prezzo_equilibrato: prezzoMedioVal,
     costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
@@ -2623,13 +2592,13 @@ function fillForm(item) {
 
   const prezzoCarburanteVal = item?.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE;
   document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(item?.tempo_tragitto_ore ?? 0);
-  document.getElementById('costo_tempo_tragitto').value = item?.costo_tempo_tragitto ?? 0;
-  document.getElementById('km_tragitto').value = item?.km_tragitto ?? 0;
-  document.getElementById('costo_km_usura').value = item?.costo_km_usura ?? 0;
+  document.getElementById('costo_tempo_tragitto').value = (Number(item?.costo_tempo_tragitto) || 0).toFixed(2);
+  document.getElementById('km_tragitto').value = (Number(item?.km_tragitto) || 0).toFixed(1);
+  document.getElementById('costo_km_usura').value = (Number(item?.costo_km_usura) || 0).toFixed(2);
   document.getElementById('prezzo_carburante_litro').value = (Number(prezzoCarburanteVal) || 0).toFixed(2);
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
-  document.getElementById('costo_carburante').value = item?.costo_carburante ?? 0;
-  document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
+  document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
+  document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
   aggiornaTotaleCostiSpostamento();
 
   document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_ipotetico ?? 0);
@@ -4544,7 +4513,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
-    document.getElementById(id).addEventListener('input', aggiornaTotaleCostiSpostamento);
+    const el = document.getElementById(id);
+    el.addEventListener('input', aggiornaTotaleCostiSpostamento);
+    el.addEventListener('change', (e) => {
+      const val = Math.max(0, parseFloat(e.target.value) || 0);
+      e.target.value = val.toFixed(2);
+      aggiornaTotaleCostiSpostamento();
+    });
   });
 
   document.getElementById('btnApplicaStimato').addEventListener('click', () => {

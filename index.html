@@ -1050,7 +1050,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v78</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v79</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1678,7 +1678,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 78;
+const APP_RELEASE = 79;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -3824,12 +3824,16 @@ function renderMapMarkers() {
     const statoNorm = String(item.stato || '').trim().toUpperCase();
     if (isStatoEsclusoMappa(statoNorm)) return false;
 
+    if (statoNorm === 'CONFERMATI ANNO SUCCESSIVO') return false;
+
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
-    const confermatoAnnoSuccessivo = statoNorm === 'CONFERMATI ANNO SUCCESSIVO';
+    const matchesAllowedMapScope = confermatoInCorso || hasSop || hasDis || hasLav;
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
+
+    if (!matchesAllowedMapScope) return false;
 
     if (filtroMappa === 'SOPRALLUOGHI') {
       return hasSop;
@@ -3842,11 +3846,10 @@ function renderMapMarkers() {
     }
 
     if (filtroMappa !== 'TUTTI') {
-      if (tipCat !== filtroMappa) return false;
-      return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav || tipCat === 'ALTRI INTERVENTI';
+      return tipCat === filtroMappa;
     }
 
-    return confermatoInCorso || confermatoAnnoSuccessivo || hasSop || hasDis || hasLav;
+    return true;
   });
 
   for (const item of mapItems) {
@@ -3857,14 +3860,11 @@ function renderMapMarkers() {
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
     const confermatoInCorso = isConfermato(item);
-    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
-    const isAltriInterventi = tipCat === 'ALTRI INTERVENTI';
 
     const tags = [];
     if (hasDis) tags.push('DISSUASORI');
     if (hasSop) tags.push('SOPRALLUOGHI');
     if (hasLav) tags.push('LAVAGGI');
-    if (!tags.length && isAltriInterventi) tags.push('ALTRI INTERVENTI');
     if (!tags.length && confermatoInCorso) tags.push('CONFERMATO ANNO IN CORSO');
     const titleText = escapeHtml(tags.join(' + ') || 'INTERVENTO');
     const extraInfo = tags.length ? `<br>Servizi / Stato: ${escapeHtml(tags.join(', '))}` : '';
@@ -3881,8 +3881,6 @@ function renderMapMarkers() {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
     } else if (hasLav) {
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
-    } else if (isAltriInterventi) {
-      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #8b5cf6; --pin-border: 2px solid #ffffff;"></div>`;
     } else {
       const statoCol = STATO_COLORS[item.stato] || '#2563eb';
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: ${statoCol}; --pin-border: 2px solid #ffffff;"></div>`;

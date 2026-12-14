@@ -305,7 +305,29 @@
     }
 
     .filter-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
-    .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 145px; }
+    .filter-label { font-weight: 700; font-size: 0.82rem; color: var(--muted); min-width: 72px; }
+    .settings-icon-btn { position: relative; }
+    .trash-count-badge {
+      position: absolute;
+      top: -5px;
+      right: -5px;
+      min-width: 17px;
+      height: 17px;
+      padding: 0 4px;
+      border-radius: 999px;
+      background: #ef4444;
+      color: #ffffff;
+      font-size: 0.66rem;
+      font-weight: 800;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      border: 1.5px solid #0f172a;
+      line-height: 1;
+    }
+    .trash-table { width: 100%; border-collapse: collapse; font-size: 0.82rem; }
+    .trash-table th, .trash-table td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: left; }
+    .trash-table th { background: #f8fafc; font-weight: 700; position: sticky; top: 0; z-index: 2; }
     .filter-group { display: inline-flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .filter-sub-label { font-weight: 700; font-size: 0.78rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; margin-right: 2px; }
     .filter-sep { width: 1px; height: 24px; background: #cbd5e1; margin: 0 6px; }
@@ -1091,6 +1113,23 @@
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
+    <button type="button" id="btnBackupDb" class="settings-icon-btn" title="Backup completo database (Excel)" aria-label="Backup completo database" style="display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+        <polyline points="7 10 12 15 17 10"></polyline>
+        <line x1="12" y1="15" x2="12" y2="3"></line>
+      </svg>
+    </button>
+    <button type="button" id="btnOpenTrash" class="settings-icon-btn" title="Cestino schede eliminate" aria-label="Cestino schede eliminate" style="display:none;">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <polyline points="3 6 5 6 21 6"></polyline>
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
+        <path d="M10 11v6"></path>
+        <path d="M14 11v6"></path>
+        <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
+      </svg>
+      <span id="trashCountBadge" class="trash-count-badge">0</span>
+    </button>
     <button type="button" id="btnConfig2fa" class="settings-icon-btn" title="Sicurezza e 2FA (Authenticator)" aria-label="Sicurezza e 2FA (Authenticator)" style="display:none;">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
@@ -1122,6 +1161,35 @@
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
       <button type="button" class="primary" id="btnSalvaConfig">Salva Parametri</button>
+    </div>
+  </div>
+</div>
+
+
+<!-- Finestra Modale Cestino Schede Eliminate -->
+<div class="modal-backdrop" id="trashModal" role="dialog" aria-modal="true" aria-labelledby="trashModalTitle">
+  <div class="modal-card" style="max-width: 780px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:4px;">
+      <h2 id="trashModalTitle" style="margin:0;">Cestino (<span id="trashModalCount">0</span>)</h2>
+      <button type="button" class="danger" id="btnEmptyTrash">Svuota Cestino</button>
+    </div>
+    <p class="modal-sub">Le schede eliminate possono essere ripristinate nell'elenco attivo oppure eliminate definitivamente.</p>
+    <div style="max-height: 52vh; overflow: auto; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <table class="trash-table">
+        <thead>
+          <tr>
+            <th>Codice</th>
+            <th>Nominativo</th>
+            <th>Comune</th>
+            <th>Eliminata il</th>
+            <th style="text-align:right;">Azioni</th>
+          </tr>
+        </thead>
+        <tbody id="trashTableBody"></tbody>
+      </table>
+    </div>
+    <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
+      <button type="button" id="btnChiudiTrashModal">Chiudi</button>
     </div>
   </div>
 </div>
@@ -1282,7 +1350,7 @@
       </div>
 
       <div class="filter-row">
-        <span class="filter-label">Tipologia Intervento</span>
+        <span class="filter-label">Tipologia</span>
         <div class="filter-group">
           <select id="filtroTipologia" style="width: 225px;">
             <option value="TUTTI">TUTTI</option>
@@ -1735,7 +1803,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 87;
+const APP_RELEASE = 88;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2009,6 +2077,8 @@ function updateAuthUI() {
   document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
   document.getElementById('btnLogout').style.display = loggedIn ? 'inline-block' : 'none';
   document.getElementById('btnConfig2fa').style.display = loggedIn ? 'inline-flex' : 'none';
+  document.getElementById('btnBackupDb').style.display = loggedIn ? 'inline-flex' : 'none';
+  document.getElementById('btnOpenTrash').style.display = loggedIn ? 'inline-flex' : 'none';
   document.getElementById('dbStatus').textContent = loggedIn
     ? `Utente: ${currentUser.email}`
     : (supabaseClient ? 'Accesso richiesto' : 'Configura Supabase');
@@ -2156,7 +2226,7 @@ async function fetchInterventi() {
 function generaCodiceProgressivo(tipologia, extraRecords = []) {
   const prefix = PREFIX_MAP[tipologia] || 'XTR';
   let maxNum = 0;
-  const allItems = [...interventi, ...extraRecords];
+  const allItems = [...getActiveInterventi(), ...extraRecords];
   for (const item of allItems) {
     const code = (item?.codice_cliente || '').trim().toUpperCase();
     const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
@@ -2434,7 +2504,7 @@ function calcolaPrezziSuggeriti() {
     `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
   const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
-  const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
+  const eseguiti = getActiveInterventi().filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
 
   if (eseguiti.length === 0) {
     document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(stimato);
@@ -2799,6 +2869,157 @@ async function salvaScheda() {
   }
 }
 
+function isRecordDeleted(item) {
+  return !!(item && (item.deleted_at || item.eliminato || item.is_deleted));
+}
+
+function getActiveInterventi() {
+  return interventi.filter(item => !isRecordDeleted(item));
+}
+
+function getTrashedInterventi() {
+  return interventi
+    .filter(item => isRecordDeleted(item))
+    .sort((a, b) => String(b.deleted_at || '').localeCompare(String(a.deleted_at || '')));
+}
+
+function updateTrashBadge() {
+  const badge = document.getElementById('trashCountBadge');
+  if (!badge) return;
+  const count = getTrashedInterventi().length;
+  badge.textContent = String(count);
+  badge.style.display = count > 0 ? 'inline-flex' : 'none';
+}
+
+function formatDateTimeIt(isoStr) {
+  if (!isoStr) return '—';
+  const dt = new Date(isoStr);
+  if (Number.isNaN(dt.getTime())) return String(isoStr);
+  const dd = String(dt.getDate()).padStart(2, '0');
+  const mm = String(dt.getMonth() + 1).padStart(2, '0');
+  const yyyy = dt.getFullYear();
+  const hh = String(dt.getHours()).padStart(2, '0');
+  const min = String(dt.getMinutes()).padStart(2, '0');
+  return `${dd}/${mm}/${yyyy} ${hh}:${min}`;
+}
+
+function renderTrashModal() {
+  const trashed = getTrashedInterventi();
+  const countEl = document.getElementById('trashModalCount');
+  const tbody = document.getElementById('trashTableBody');
+  const btnEmpty = document.getElementById('btnEmptyTrash');
+  if (countEl) countEl.textContent = String(trashed.length);
+  if (btnEmpty) btnEmpty.disabled = trashed.length === 0;
+  if (!tbody) return;
+
+  tbody.innerHTML = '';
+  if (!trashed.length) {
+    tbody.innerHTML = '<tr><td colspan="5" class="small-note" style="text-align:center; padding:16px;">Il cestino è vuoto.</td></tr>';
+    return;
+  }
+
+  for (const item of trashed) {
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><b>${escapeHtml(item.codice_cliente || '—')}</b></td>
+      <td>${escapeHtml(item.nome || '—')}</td>
+      <td>${escapeHtml(item.comune || '—')}</td>
+      <td><span class="small-note">${escapeHtml(formatDateTimeIt(item.deleted_at))}</span></td>
+      <td style="text-align:right; white-space:nowrap;">
+        <button type="button" class="success btn-restore-trash">Ripristina</button>
+        <button type="button" class="danger btn-purge-trash">Elimina def.</button>
+      </td>
+    `;
+    tr.querySelector('.btn-restore-trash').addEventListener('click', () => ripristinaSchedaDaCestino(item.id));
+    tr.querySelector('.btn-purge-trash').addEventListener('click', () => eliminaDefinitivamenteDalCestino(item.id));
+    tbody.appendChild(tr);
+  }
+}
+
+function openTrashModal() {
+  renderTrashModal();
+  document.getElementById('trashModal')?.classList.add('is-open');
+}
+
+function closeTrashModal() {
+  document.getElementById('trashModal')?.classList.remove('is-open');
+}
+
+async function moveIdsToTrash(ids) {
+  const nowIso = new Date().toISOString();
+  const { error } = await supabaseClient
+    .from('interventi')
+    .update({ deleted_at: nowIso })
+    .in('id', ids);
+
+  if (error) {
+    if (/deleted_at/i.test(error.message || '')) {
+      await showInfoNoticeModal(
+        'Per usare il Cestino è necessario aggiungere la colonna <b>deleted_at</b> su Supabase.<br><br>Esegui nel SQL Editor:<br><code>ALTER TABLE public.interventi ADD COLUMN IF NOT EXISTS deleted_at timestamptz;</code>'
+      );
+    } else {
+      alert('Errore spostamento nel cestino: ' + error.message);
+    }
+    return false;
+  }
+  return true;
+}
+
+async function ripristinaSchedaDaCestino(id) {
+  if (!supabaseClient || !currentUser || !id) return;
+  const { error } = await supabaseClient
+    .from('interventi')
+    .update({ deleted_at: null })
+    .eq('id', id);
+  if (error) {
+    alert('Errore ripristino scheda: ' + error.message);
+    return;
+  }
+  await fetchInterventi();
+  renderTrashModal();
+}
+
+async function eliminaDefinitivamenteDalCestino(id) {
+  if (!supabaseClient || !currentUser || !id) return;
+  const confermato = await showActionConfirmModal(
+    'ATTENZIONE - Confermi di voler <span style="color: #dc2626;">ELIMINARE DEFINITIVAMENTE</span> questa scheda? Non sarà più recuperabile.'
+  );
+  if (!confermato) return;
+
+  const { error } = await supabaseClient
+    .from('interventi')
+    .delete()
+    .eq('id', id);
+  if (error) {
+    alert('Errore eliminazione definitiva: ' + error.message);
+    return;
+  }
+  await fetchInterventi();
+  renderTrashModal();
+}
+
+async function svuotaCestino() {
+  if (!supabaseClient || !currentUser) return;
+  const trashedIds = getTrashedInterventi().map(x => x.id);
+  if (!trashedIds.length) return;
+
+  const confermato = await showActionConfirmModal(
+    `ATTENZIONE - Confermi di voler <span style="color: #dc2626;">SVUOTARE IL CESTINO</span> (${trashedIds.length} schede)? Non saranno più recuperabili.`
+  );
+  if (!confermato) return;
+
+  const { error } = await supabaseClient
+    .from('interventi')
+    .delete()
+    .in('id', trashedIds);
+  if (error) {
+    alert('Errore svuotamento cestino: ' + error.message);
+    return;
+  }
+  await fetchInterventi();
+  renderTrashModal();
+}
+
 async function eliminaScheda() {
   if (!supabaseClient || !currentUser) return;
   if (!selectedId) {
@@ -2806,15 +3027,13 @@ async function eliminaScheda() {
     return;
   }
   const confermato = await showActionConfirmModal(
-    'ATTENZIONE - Confermi di voler <span style="color: #dc2626;">ELIMINARE</span> una scheda esistente'
+    'ATTENZIONE - Confermi di voler spostare nel <span style="color: #dc2626;">CESTINO</span> questa scheda?'
   );
   if (!confermato) return;
 
-  const { error } = await supabaseClient.from('interventi').delete().eq('id', selectedId);
-  if (error) {
-    alert('Errore eliminazione su Supabase: ' + error.message);
-    return;
-  }
+  const ok = await moveIdsToTrash([selectedId]);
+  if (!ok) return;
+
   selectedId = null;
   fillForm(null);
   await fetchInterventi();
@@ -2906,7 +3125,7 @@ function getSortedAndFilteredClienti() {
   const tipFilter = document.getElementById('filtroTipologia').value;
   const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
 
-  const filtered = interventi.filter(item => {
+  const filtered = getActiveInterventi().filter(item => {
     if (tipFilter !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== tipFilter) return false;
     if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
 
@@ -3222,8 +3441,17 @@ function esportaExcelFiltrato() {
   exportRecordsToExcel(visibili, 'schede_clienti_filtrate.xlsx');
 }
 
+function esportaBackupCompletoDatabase() {
+  const tutteAttive = getActiveInterventi();
+  const now = new Date();
+  const yyyy = now.getFullYear();
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  exportRecordsToExcel(tutteAttive, `Backup Database ${yyyy}-${mm}-${dd}.xlsx`);
+}
+
 function esportaExcelSelezionati() {
-  const selezionati = interventi.filter(item => selectedMultiIds.has(item.id));
+  const selezionati = getActiveInterventi().filter(item => selectedMultiIds.has(item.id));
   if (!selezionati.length) {
     alert('Seleziona almeno una scheda da esportare.');
     return;
@@ -3233,7 +3461,7 @@ function esportaExcelSelezionati() {
 
 async function eliminaSchedeSelezionate() {
   if (!supabaseClient || !currentUser) return;
-  const idsToDelete = interventi
+  const idsToDelete = getActiveInterventi()
     .filter(item => selectedMultiIds.has(item.id))
     .map(item => item.id);
 
@@ -3247,19 +3475,12 @@ async function eliminaSchedeSelezionate() {
     : `<b>${idsToDelete.length}</b> schede selezionate`;
 
   const confermato = await showActionConfirmModal(
-    `ATTENZIONE - Confermi di voler <span style="color: #dc2626;">ELIMINARE</span> ${labelSchede}?`
+    `ATTENZIONE - Confermi di voler spostare nel <span style="color: #dc2626;">CESTINO</span> ${labelSchede}?`
   );
   if (!confermato) return;
 
-  const { error } = await supabaseClient
-    .from('interventi')
-    .delete()
-    .in('id', idsToDelete);
-
-  if (error) {
-    alert('Errore eliminazione multipla su Supabase: ' + error.message);
-    return;
-  }
+  const ok = await moveIdsToTrash(idsToDelete);
+  if (!ok) return;
 
   const deletedSet = new Set(idsToDelete);
   idsToDelete.forEach(id => selectedMultiIds.delete(id));
@@ -3583,7 +3804,7 @@ function evaluateDuplicateMatch(incoming, existing) {
 }
 
 function findDuplicateCliente(incoming) {
-  for (const ex of interventi) {
+  for (const ex of getActiveInterventi()) {
     const matchInfo = evaluateDuplicateMatch(incoming, ex);
     if (matchInfo.isDuplicate) {
       return { existing: ex, matchInfo };
@@ -4079,7 +4300,7 @@ function renderMapFlagDots(item) {
 }
 
 function updateMultiSelectUI(visibleList = null) {
-  const existingIds = new Set(interventi.map(x => x.id));
+  const existingIds = new Set(getActiveInterventi().map(x => x.id));
   for (const id of [...selectedMultiIds]) {
     if (!existingIds.has(id)) selectedMultiIds.delete(id);
   }
@@ -4118,6 +4339,7 @@ function updateMultiSelectUI(visibleList = null) {
 }
 
 function renderAll() {
+  updateTrashBadge();
   aggiornaIndicatoriOrdinamento();
   const list = getSortedAndFilteredClienti();
   document.getElementById('conteggioSchede').textContent = list.length;
@@ -4201,6 +4423,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     tab.addEventListener('click', () => setActivePage(tab.dataset.page));
   });
 
+  document.getElementById('btnBackupDb').addEventListener('click', esportaBackupCompletoDatabase);
+  document.getElementById('btnOpenTrash').addEventListener('click', openTrashModal);
+  document.getElementById('btnChiudiTrashModal').addEventListener('click', closeTrashModal);
+  document.getElementById('btnEmptyTrash').addEventListener('click', svuotaCestino);
+  document.getElementById('trashModal').addEventListener('click', (e) => {
+    if (e.target.id === 'trashModal') closeTrashModal();
+  });
   document.getElementById('btnConfigDb').addEventListener('click', openConfigModal);
   document.getElementById('btnChiudiConfig').addEventListener('click', closeConfigModal);
   document.getElementById('configModal').addEventListener('click', (e) => {

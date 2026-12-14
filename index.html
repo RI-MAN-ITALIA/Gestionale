@@ -1050,7 +1050,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v79</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v81</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1336,7 +1336,7 @@
               <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
               <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
               <th class="col-admin">Amministrativo</th>
-              <th>Prezzo Ultimo</th>
+              <th>Ultimo Prezzo</th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -1553,11 +1553,11 @@
 
         <div class="euro-input-wrap">
           <span class="euro-prefix">€</span>
-          <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" />
+          <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="1" value="0" />
         </div>
         <div class="euro-input-wrap">
           <span class="euro-prefix">€</span>
-          <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0" />
+          <input type="number" id="prezzo_medio" class="euro-input" min="0" step="1" value="0" />
         </div>
 
         <div class="preventivo-btn-cell">
@@ -1575,21 +1575,21 @@
           <label for="costi_accesso">Costi accesso</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
-            <input type="number" id="costi_accesso" class="euro-input keep-spinner" min="0" step="0.01" value="0" />
+            <input type="number" id="costi_accesso" class="euro-input keep-spinner" min="0" step="1" value="0" />
           </div>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
-            <input type="number" id="sconto_arrotondamento" class="euro-input keep-spinner" step="0.10" value="0" />
+            <input type="number" id="sconto_arrotondamento" class="euro-input keep-spinner" step="1" value="0" />
           </div>
         </div>
         <div class="field" style="margin-bottom:0;">
           <label for="prezzo_definitivo">Prezzo Definitivo (€ i.e.)</label>
           <div class="euro-input-wrap prezzo-definitivo-wrap">
             <span class="euro-prefix">€</span>
-            <input type="number" id="prezzo_definitivo" class="euro-input prezzo-definitivo-input" step="0.01" value="0" />
+            <input type="number" id="prezzo_definitivo" class="euro-input prezzo-definitivo-input" step="1" value="0" />
           </div>
         </div>
       </div>
@@ -1678,7 +1678,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 79;
+const APP_RELEASE = 81;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2359,15 +2359,16 @@ function calcolaPrezziSuggeriti() {
   const quotaMq = (mq * 2) + 100;
   const stimato = (quotaOre + quotaKw + quotaMq) / 3;
 
-  document.getElementById('prezzo_stimato').value = stimato.toFixed(2);
+  const stimatoTondo = Math.round(stimato);
+  document.getElementById('prezzo_stimato').value = String(stimatoTondo);
   document.getElementById('dettaglioStimato').textContent =
-    `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
+    `Media: Tempo €${Math.round(quotaOre)} | kW €${Math.round(quotaKw)} | Mq €${Math.round(quotaMq)}`;
 
   const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
   const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
 
   if (eseguiti.length === 0) {
-    document.getElementById('prezzo_medio').value = stimato.toFixed(2);
+    document.getElementById('prezzo_medio').value = String(stimatoTondo);
     document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
     return;
   }
@@ -2387,16 +2388,16 @@ function calcolaPrezziSuggeriti() {
     sommaPesata += (Number(s.prezzo_definitivo) || 0) * peso;
   }
 
-  const prezzoMedio = sommaPesata / pesoTotale;
-  document.getElementById('prezzo_medio').value = prezzoMedio.toFixed(2);
+  const prezzoMedio = Math.round(sommaPesata / pesoTotale);
+  document.getElementById('prezzo_medio').value = String(prezzoMedio);
   document.getElementById('dettaglioMedio').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
 }
 
 function aggiornaPrezzoDefinitivoDaSconto() {
-  const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
-  const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
-  const scontoArr = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-  document.getElementById('prezzo_definitivo').value = (base + costiAccesso + scontoArr).toFixed(2);
+  const base = Math.round(parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0);
+  const costiAccesso = Math.round(parseFloat(document.getElementById('costi_accesso').value) || 0);
+  const scontoArr = Math.round(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
+  document.getElementById('prezzo_definitivo').value = String(Math.round(base + costiAccesso + scontoArr));
 }
 
 function aggiornaTotaleStoricoTempo(formattaCampi = false) {
@@ -2567,15 +2568,17 @@ function fillForm(item) {
   document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
   aggiornaTotaleCostiSpostamento();
 
-  document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
-  document.getElementById('prezzo_medio').value = item?.prezzo_equilibrato ?? 0;
-  const costiAccessoVal = Number(item?.costi_accesso) || 0;
-  document.getElementById('costi_accesso').value = item?.costi_accesso ?? 0;
-  document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
-  const defVal = Number(item?.prezzo_definitivo) || 0;
-  const scontoVal = Number(item?.sconto_arrotondamento) || 0;
-  document.getElementById('prezzo_definitivo').value = defVal;
-  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - costiAccessoVal - scontoVal).toFixed(2);
+  const stimatoFill = Math.round(Number(item?.prezzo_ipotetico) || 0);
+  const medioFill = Math.round(Number(item?.prezzo_equilibrato) || 0);
+  const costiAccessoVal = Math.round(Number(item?.costi_accesso) || 0);
+  const scontoVal = Math.round(Number(item?.sconto_arrotondamento) || 0);
+  const defVal = Math.round(Number(item?.prezzo_definitivo) || 0);
+  document.getElementById('prezzo_stimato').value = String(stimatoFill);
+  document.getElementById('prezzo_medio').value = String(medioFill);
+  document.getElementById('costi_accesso').value = String(costiAccessoVal);
+  document.getElementById('sconto_arrotondamento').value = String(scontoVal);
+  document.getElementById('prezzo_definitivo').value = String(defVal);
+  document.getElementById('prezzo_definitivo').dataset.basePrice = String(Math.round(defVal - costiAccessoVal - scontoVal));
 
   document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
   document.getElementById('flag_pin').checked = !!item?.flag_pin;
@@ -2768,8 +2771,8 @@ function getUltimoInterventoInfo(item) {
     return {
       data: ultimo.data || '',
       dataLabel: formatDateSlash(ultimo.data),
-      prezzoNum: hasPrice ? prezzoNum : null,
-      prezzoLabel: hasPrice ? `€ ${prezzoNum.toFixed(2)}` : '—'
+      prezzoNum: hasPrice ? Math.round(prezzoNum) : null,
+      prezzoLabel: hasPrice ? `€ ${Math.round(prezzoNum)}` : '—'
     };
   }
   const prezzoDef = Number(item?.prezzo_definitivo);
@@ -2777,8 +2780,8 @@ function getUltimoInterventoInfo(item) {
   return {
     data: '',
     dataLabel: '—',
-    prezzoNum: hasDef ? prezzoDef : null,
-    prezzoLabel: hasDef ? `€ ${prezzoDef.toFixed(2)}` : '—'
+    prezzoNum: hasDef ? Math.round(prezzoDef) : null,
+    prezzoLabel: hasDef ? `€ ${Math.round(prezzoDef)}` : '—'
   };
 }
 
@@ -3029,11 +3032,11 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Km Tragitto A/R': Number(item.km_tragitto) || 0,
     'Prezzo Carburante (€/L)': Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
     'Pedaggi A/R': Number(item.pedaggi) || 0,
-    'Prezzo Stimato': Number(item.prezzo_ipotetico) || 0,
-    'Prezzo Medio': Number(item.prezzo_equilibrato) || 0,
-    'Costi Accesso': Number(item.costi_accesso) || 0,
-    'Sconto Arrotondamento': Number(item.sconto_arrotondamento) || 0,
-    'Prezzo Definitivo': Number(item.prezzo_definitivo) || 0,
+    'Prezzo Stimato': Math.round(Number(item.prezzo_ipotetico) || 0),
+    'Prezzo Medio': Math.round(Number(item.prezzo_equilibrato) || 0),
+    'Costi Accesso': Math.round(Number(item.costi_accesso) || 0),
+    'Sconto Arrotondamento': Math.round(Number(item.sconto_arrotondamento) || 0),
+    'Prezzo Definitivo': Math.round(Number(item.prezzo_definitivo) || 0),
     'Ordine': item.flag_ordine ? 'SI' : 'NO',
     'Pin': item.flag_pin ? 'SI' : 'NO',
     'Wapp': item.flag_wapp ? 'SI' : 'NO',
@@ -3382,11 +3385,11 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     prezzo_diesel_litro: prezzoCarb,
     costo_carburante: Number(((kmAr / 15) * prezzoCarb).toFixed(2)),
     pedaggi: pedaggiVal,
-    prezzo_ipotetico: parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0),
-    prezzo_equilibrato: parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0),
-    costi_accesso: parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0),
-    sconto_arrotondamento: parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0),
-    prezzo_definitivo: parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0),
+    prezzo_ipotetico: Math.round(parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0)),
+    prezzo_equilibrato: Math.round(parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0)),
+    costi_accesso: Math.round(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
+    sconto_arrotondamento: Math.round(parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0)),
+    prezzo_definitivo: Math.round(parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0)),
     flag_ordine: parseExcelBool(pick('ordine', 'flag_ordine')),
     flag_pin: parseExcelBool(pick('pin', 'flag_pin')),
     flag_wapp: parseExcelBool(pick('wapp', 'flag_wapp')),
@@ -4447,24 +4450,49 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btnApplicaStimato').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    const val = Math.round(parseFloat(document.getElementById('prezzo_stimato').value) || 0);
+    document.getElementById('prezzo_stimato').value = String(val);
+    document.getElementById('prezzo_definitivo').dataset.basePrice = String(val);
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
   document.getElementById('btnApplicaMedio').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_medio').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    const val = Math.round(parseFloat(document.getElementById('prezzo_medio').value) || 0);
+    document.getElementById('prezzo_medio').value = String(val);
+    document.getElementById('prezzo_definitivo').dataset.basePrice = String(val);
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
+  ['prezzo_stimato', 'prezzo_medio'].forEach(id => {
+    document.getElementById(id).addEventListener('change', (e) => {
+      e.target.value = String(Math.round(parseFloat(e.target.value) || 0));
+    });
+  });
+
   document.getElementById('costi_accesso').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+  document.getElementById('costi_accesso').addEventListener('change', (e) => {
+    e.target.value = String(Math.round(parseFloat(e.target.value) || 0));
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
   document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+  document.getElementById('sconto_arrotondamento').addEventListener('change', (e) => {
+    e.target.value = String(Math.round(parseFloat(e.target.value) || 0));
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
   document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
     const defVal = parseFloat(e.target.value) || 0;
     const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
     const sconto = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-    e.target.dataset.basePrice = (defVal - costiAccesso - sconto).toFixed(2);
+    e.target.dataset.basePrice = String(Math.round(defVal - costiAccesso - sconto));
+  });
+  document.getElementById('prezzo_definitivo').addEventListener('change', (e) => {
+    const defVal = Math.round(parseFloat(e.target.value) || 0);
+    e.target.value = String(defVal);
+    const costiAccesso = Math.round(parseFloat(document.getElementById('costi_accesso').value) || 0);
+    const sconto = Math.round(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
+    e.target.dataset.basePrice = String(Math.round(defVal - costiAccesso - sconto));
   });
 
   ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {

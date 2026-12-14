@@ -741,8 +741,15 @@
       width: 100%;
     }
 
+    .preventivo-finale-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 0.82fr) minmax(0, 0.82fr) minmax(0, 1.36fr);
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
     @media (max-width: 780px) {
-      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid { grid-template-columns: 1fr; }
+      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid, .preventivo-finale-grid { grid-template-columns: 1fr; }
     }
     .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; min-width: 0; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
@@ -1043,7 +1050,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v77</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v78</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1358,8 +1365,8 @@
         <div class="field">
           <label for="tipologia_intervento">Tipologia / Mappa</label>
           <select id="tipologia_intervento">
-            <option value="INDUSTRIALI">INDUSTRIALI</option>
-            <option value="PRIVATI-CONDOMINI" selected>PRIVATI-CONDOMINI</option>
+            <option value="INDUSTRIALI" selected>INDUSTRIALI</option>
+            <option value="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</option>
             <option value="PARCHI">PARCHI</option>
             <option value="ALTRI INTERVENTI">ALTRI INTERVENTI</option>
           </select>
@@ -1457,10 +1464,10 @@
         <div class="field">
           <label for="modalita_accesso">Modalità di accesso</label>
           <select id="modalita_accesso">
-            <option value="Velux/Botola">Velux/Botola</option>
+            <option value="Velux/Botola" selected>Velux/Botola</option>
             <option value="Abbaino/Finestra">Abbaino/Finestra</option>
             <option value="Terrazzo/Balcone">Terrazzo/Balcone</option>
-            <option value="Scala Terra" selected>Scala Terra</option>
+            <option value="Scala Terra">Scala Terra</option>
             <option value="Doppia Scala">Doppia Scala</option>
             <option value="Scala 6M">Scala 6M</option>
             <option value="PLE">PLE</option>
@@ -1563,15 +1570,22 @@
         <span class="small-note" id="dettaglioMedio"></span>
       </div>
 
-      <div class="form-grid-2">
-        <div class="field">
+      <div class="preventivo-finale-grid">
+        <div class="field" style="margin-bottom:0;">
+          <label for="costi_accesso">Costi accesso</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="costi_accesso" class="euro-input keep-spinner" min="0" step="0.01" value="0" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
           <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
             <input type="number" id="sconto_arrotondamento" class="euro-input keep-spinner" step="0.10" value="0" />
           </div>
         </div>
-        <div class="field">
+        <div class="field" style="margin-bottom:0;">
           <label for="prezzo_definitivo">Prezzo Definitivo (€ i.e.)</label>
           <div class="euro-input-wrap prezzo-definitivo-wrap">
             <span class="euro-prefix">€</span>
@@ -1664,7 +1678,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 77;
+const APP_RELEASE = 78;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2380,8 +2394,9 @@ function calcolaPrezziSuggeriti() {
 
 function aggiornaPrezzoDefinitivoDaSconto() {
   const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
+  const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
   const scontoArr = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-  document.getElementById('prezzo_definitivo').value = (base + scontoArr).toFixed(2);
+  document.getElementById('prezzo_definitivo').value = (base + costiAccesso + scontoArr).toFixed(2);
 }
 
 function aggiornaTotaleStoricoTempo(formattaCampi = false) {
@@ -2496,6 +2511,7 @@ function getFormData() {
     pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
     prezzo_ipotetico: prezzoStimato,
     prezzo_equilibrato: prezzoMedioVal,
+    costi_accesso: parseFloat(document.getElementById('costi_accesso').value) || 0,
     sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
     prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
     flag_ordine: document.getElementById('flag_ordine').checked,
@@ -2517,7 +2533,7 @@ function fillForm(item) {
   selectedId = item ? item.id : null;
   document.getElementById('titoloScheda').textContent = 'SCHEDA CLIENTE / INTERVENTO';
 
-  const tip = item?.tipologia_intervento || item?.categoria_mappa || 'PRIVATI-CONDOMINI';
+  const tip = item?.tipologia_intervento || item?.categoria_mappa || 'INDUSTRIALI';
   document.getElementById('stato').value = item?.stato || 'PREVENTIVI IN ATTESA';
   aggiornaStileSelectStato();
   document.getElementById('tipologia_intervento').value = tip;
@@ -2536,7 +2552,7 @@ function fillForm(item) {
   document.getElementById('disponibilita_acqua').checked = !!item?.disponibilita_acqua;
   document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
   document.getElementById('presenza_linea_vita').checked = !!item?.presenza_linea_vita;
-  document.getElementById('modalita_accesso').value = item?.modalita_accesso || 'Scala Terra';
+  document.getElementById('modalita_accesso').value = item?.modalita_accesso || 'Velux/Botola';
   document.getElementById('criticita').value = item?.criticita || '';
   document.getElementById('note_tecniche').value = item?.note_tecniche || '';
 
@@ -2553,11 +2569,13 @@ function fillForm(item) {
 
   document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
   document.getElementById('prezzo_medio').value = item?.prezzo_equilibrato ?? 0;
+  const costiAccessoVal = Number(item?.costi_accesso) || 0;
+  document.getElementById('costi_accesso').value = item?.costi_accesso ?? 0;
   document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
-  const defVal = item?.prezzo_definitivo ?? 0;
-  const scontoVal = item?.sconto_arrotondamento ?? 0;
+  const defVal = Number(item?.prezzo_definitivo) || 0;
+  const scontoVal = Number(item?.sconto_arrotondamento) || 0;
   document.getElementById('prezzo_definitivo').value = defVal;
-  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - scontoVal).toFixed(2);
+  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - costiAccessoVal - scontoVal).toFixed(2);
 
   document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
   document.getElementById('flag_pin').checked = !!item?.flag_pin;
@@ -2632,11 +2650,21 @@ async function salvaScheda() {
     }
 
     if (isUpdate) {
-      const { data, error } = await supabaseClient
+      let writePayload = { ...payload };
+      let { data, error } = await supabaseClient
         .from('interventi')
-        .update(payload)
+        .update(writePayload)
         .eq('id', payload.id)
         .select();
+      if (error && /costi_accesso/i.test(error.message || '')) {
+        const { costi_accesso, ...fallbackPayload } = writePayload;
+        writePayload = fallbackPayload;
+        ({ data, error } = await supabaseClient
+          .from('interventi')
+          .update(writePayload)
+          .eq('id', payload.id)
+          .select());
+      }
 
       if (error) {
         alert('Errore aggiornamento Supabase: ' + error.message);
@@ -2652,10 +2680,19 @@ async function salvaScheda() {
       }
       selectedId = updatedRow.id || payload.id;
     } else {
-      const { data, error } = await supabaseClient
+      let writePayload = { ...payload };
+      let { data, error } = await supabaseClient
         .from('interventi')
-        .insert([payload])
+        .insert([writePayload])
         .select();
+      if (error && /costi_accesso/i.test(error.message || '')) {
+        const { costi_accesso, ...fallbackPayload } = writePayload;
+        writePayload = fallbackPayload;
+        ({ data, error } = await supabaseClient
+          .from('interventi')
+          .insert([writePayload])
+          .select());
+      }
 
       if (error) {
         alert('Errore inserimento Supabase: ' + error.message);
@@ -2933,6 +2970,7 @@ const EXCEL_BASE_HEADERS = [
   'Pedaggi A/R',
   'Prezzo Stimato',
   'Prezzo Medio',
+  'Costi Accesso',
   'Sconto Arrotondamento',
   'Prezzo Definitivo',
   'Ordine',
@@ -2993,6 +3031,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Pedaggi A/R': Number(item.pedaggi) || 0,
     'Prezzo Stimato': Number(item.prezzo_ipotetico) || 0,
     'Prezzo Medio': Number(item.prezzo_equilibrato) || 0,
+    'Costi Accesso': Number(item.costi_accesso) || 0,
     'Sconto Arrotondamento': Number(item.sconto_arrotondamento) || 0,
     'Prezzo Definitivo': Number(item.prezzo_definitivo) || 0,
     'Ordine': item.flag_ordine ? 'SI' : 'NO',
@@ -3273,8 +3312,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     nome = cognome;
   }
 
-  const tipRaw = String(pick('tipologia intervento', 'tipologia_intervento', 'categoria_mappa', 'tipologia') || 'PRIVATI-CONDOMINI').trim().toUpperCase();
-  const tipologia = Object.keys(PREFIX_MAP).includes(tipRaw) ? tipRaw : 'PRIVATI-CONDOMINI';
+  const tipRaw = String(pick('tipologia intervento', 'tipologia_intervento', 'categoria_mappa', 'tipologia') || 'INDUSTRIALI').trim().toUpperCase();
+  const tipologia = Object.keys(PREFIX_MAP).includes(tipRaw) ? tipRaw : 'INDUSTRIALI';
 
   const statoAliasMap = {
     'ESEGUITO': 'ESEGUITI',
@@ -3333,7 +3372,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'disponibilita_acqua')),
     disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'disponibilita_corrente')),
     presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'presenza_linea_vita')),
-    modalita_accesso: String(pick('modalità accesso', 'modalita_accesso') || 'Scala Terra').trim() || 'Scala Terra',
+    modalita_accesso: String(pick('modalità accesso', 'modalita_accesso') || 'Velux/Botola').trim() || 'Velux/Botola',
     criticita: String(pick('criticità', 'criticita') || '').trim(),
     note_tecniche: String(pick('note tecniche', 'note_tecniche') || '').trim(),
     tempo_tragitto_ore: tempoOre,
@@ -3345,6 +3384,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     pedaggi: pedaggiVal,
     prezzo_ipotetico: parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0),
     prezzo_equilibrato: parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0),
+    costi_accesso: parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0),
     sconto_arrotondamento: parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0),
     prezzo_definitivo: parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0),
     flag_ordine: parseExcelBool(pick('ordine', 'flag_ordine')),
@@ -4420,11 +4460,13 @@ document.addEventListener('DOMContentLoaded', async () => {
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
+  document.getElementById('costi_accesso').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
   document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
   document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
     const defVal = parseFloat(e.target.value) || 0;
+    const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
     const sconto = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-    e.target.dataset.basePrice = (defVal - sconto).toFixed(2);
+    e.target.dataset.basePrice = (defVal - costiAccesso - sconto).toFixed(2);
   });
 
   ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {

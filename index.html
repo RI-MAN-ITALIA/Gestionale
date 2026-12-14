@@ -890,6 +890,18 @@
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
+    .criticita-input.has-content {
+      background: #f0fdf4 !important;
+      border-color: #86efac !important;
+      color: #15803d !important;
+      font-weight: 700 !important;
+    }
+    .note-blue-input.has-content {
+      background: #eff6ff !important;
+      border-color: #93c5fd !important;
+      color: #1d4ed8 !important;
+      font-weight: 700 !important;
+    }
     textarea { min-height: 76px; resize: vertical; }
 
     .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: center; margin-bottom: 12px; }
@@ -1585,12 +1597,12 @@
         </div>
         <div class="field">
           <label for="criticita">Criticità</label>
-          <input type="text" id="criticita" placeholder="Ostacoli, pendenze, permessi..." />
+          <input type="text" id="criticita" class="criticita-input" placeholder="Ostacoli, pendenze, permessi..." />
         </div>
       </div>
       <div class="field" style="margin-bottom: 12px;">
         <label for="note_tecniche">Note</label>
-        <input type="text" id="note_tecniche" placeholder="Dettagli tecnici aggiuntivi..." />
+        <input type="text" id="note_tecniche" class="note-blue-input" placeholder="Dettagli tecnici aggiuntivi..." />
       </div>
 
       <hr class="section-divider" />
@@ -1722,7 +1734,7 @@
 
       <div class="field">
         <label for="note">Note Generali</label>
-        <textarea id="note" placeholder="Appunti generali, riferimenti, accordi..."></textarea>
+        <textarea id="note" class="note-blue-input" placeholder="Appunti generali, riferimenti, accordi..."></textarea>
       </div>
 
       <!-- Sezione Storico Cliente a Parte -->
@@ -1803,7 +1815,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 88;
+const APP_RELEASE = 89;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -1866,6 +1878,14 @@ function escapeHtml(str) {
 function aggiornaStileSelectStato() {
   const sel = document.getElementById('stato');
   sel.setAttribute('data-stato', sel.value || '');
+}
+
+function aggiornaStileCampiNoteCriticita() {
+  ['criticita', 'note_tecniche', 'note'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.classList.toggle('has-content', String(el.value || '').trim().length > 0);
+  });
 }
 
 function setActivePage(pageName) {
@@ -2744,6 +2764,7 @@ function fillForm(item) {
   renderStorico();
   document.getElementById('prossimo_intervento_richiesto').value = item?.prossimo_intervento_richiesto || '';
   document.getElementById('note').value = item?.note || '';
+  aggiornaStileCampiNoteCriticita();
 
   ricalcolaTecnica();
 }
@@ -4721,6 +4742,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('stato').addEventListener('change', aggiornaStileSelectStato);
+  ['criticita', 'note_tecniche', 'note'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.addEventListener('input', aggiornaStileCampiNoteCriticita);
+      el.addEventListener('change', aggiornaStileCampiNoteCriticita);
+    }
+  });
+  aggiornaStileCampiNoteCriticita();
   document.getElementById('btnNuovaScheda').addEventListener('click', () => {
     setActivePage('clienti');
     fillForm(null);

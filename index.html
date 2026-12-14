@@ -695,22 +695,23 @@
       margin-bottom: 0;
     }
     .costi-spostamento-grid .field label {
-      white-space: nowrap;
+      white-space: normal;
       word-break: normal;
-      overflow-wrap: normal;
+      overflow-wrap: break-word;
       line-height: 1.25;
       font-size: 0.77rem;
+      margin-bottom: 2px;
     }
     .carburante-input-wrap {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       width: 100%;
       height: 36px;
       min-width: 0;
       border: 1px solid var(--border);
       border-radius: 6px;
       background: #fff;
-      padding-right: 6px;
+      overflow: hidden;
     }
     .carburante-input-wrap:focus-within {
       border-color: #2563eb;
@@ -724,17 +725,50 @@
       flex: 1 1 auto;
       min-width: 0;
       height: 34px;
+      -moz-appearance: textfield;
+    }
+    .carburante-litro-input::-webkit-inner-spin-button,
+    .carburante-litro-input::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
     }
     .carburante-unit-inside {
       display: inline-flex;
       align-items: center;
-      padding: 0 4px 0 2px;
+      padding: 0 6px 0 2px;
       font-size: 0.82rem;
       font-weight: 700;
       color: #475569;
       user-select: none;
       white-space: nowrap;
       flex-shrink: 0;
+    }
+    .carburante-spin-btns {
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid #e2e8f0;
+      width: 22px;
+      flex-shrink: 0;
+    }
+    .carburante-spin-btns button {
+      flex: 1;
+      border: none;
+      border-radius: 0;
+      background: #f8fafc;
+      color: #475569;
+      font-size: 0.6rem;
+      line-height: 1;
+      padding: 0;
+      height: auto;
+      min-height: 0;
+      cursor: pointer;
+    }
+    .carburante-spin-btns button:hover {
+      background: #e2e8f0;
+      color: #0f172a;
+    }
+    .carburante-spin-btns button:first-child {
+      border-bottom: 1px solid #e2e8f0;
     }
 
     /* Griglia allineata per Prezzo Stimato e Prezzo Medio (etichette, caselle e pulsanti sulla stessa riga) */
@@ -764,15 +798,22 @@
       width: 100%;
     }
 
+    .preventivo-costi-extra-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
     .preventivo-finale-grid {
       display: grid;
-      grid-template-columns: minmax(0, 0.82fr) minmax(0, 0.82fr) minmax(0, 1.36fr);
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 12px;
       align-items: end;
     }
     @media (max-width: 780px) {
-      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid, .preventivo-finale-grid { grid-template-columns: 1fr; }
+      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid, .preventivo-costi-extra-grid, .preventivo-finale-grid { grid-template-columns: 1fr; }
     }
     .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; min-width: 0; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
@@ -1539,8 +1580,12 @@
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante</label>
           <div class="carburante-input-wrap">
-            <input type="number" id="prezzo_carburante_litro" class="carburante-litro-input keep-spinner" min="0" step="0.10" value="2.20" />
+            <input type="number" id="prezzo_carburante_litro" class="carburante-litro-input" min="0" step="0.10" value="2.20" />
             <span class="carburante-unit-inside">€/L</span>
+            <div class="carburante-spin-btns">
+              <button type="button" onclick="stepInputNumber('prezzo_carburante_litro', 0.10, 2)" aria-label="Aumenta prezzo carburante">▲</button>
+              <button type="button" onclick="stepInputNumber('prezzo_carburante_litro', -0.10, 2)" aria-label="Diminuisci prezzo carburante">▼</button>
+            </div>
           </div>
         </div>
         <div class="field">
@@ -1593,14 +1638,31 @@
         <span class="small-note" id="dettaglioMedio"></span>
       </div>
 
-      <div class="preventivo-finale-grid">
+      <div class="preventivo-costi-extra-grid">
         <div class="field" style="margin-bottom:0;">
-          <label for="costi_accesso">Costi accesso</label>
+          <label for="costi_accesso">Costi Accesso</label>
           <div class="euro-input-wrap">
             <span class="euro-prefix">€</span>
             <input type="number" id="costi_accesso" class="euro-input keep-spinner" min="0" step="1" value="0" />
           </div>
         </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="costi_trasferta">Costi Trasferta</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="costi_trasferta" class="euro-input keep-spinner" min="0" step="1" value="0" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="costi_hotel">Costi Hotel</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="costi_hotel" class="euro-input keep-spinner" min="0" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+
+      <div class="preventivo-finale-grid">
         <div class="field" style="margin-bottom:0;">
           <label for="sconto_arrotondamento">Sconto / Arrotondamento</label>
           <div class="euro-input-wrap">
@@ -1700,7 +1762,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 83;
+const APP_RELEASE = 84;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2426,11 +2488,17 @@ function calcolaPrezziSuggeriti() {
   document.getElementById('dettaglioMedio').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
 }
 
+function getExtraCostiPreventivo() {
+  const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso')?.value) || 0);
+  const costiTrasferta = roundToWholeNumber(parseFloat(document.getElementById('costi_trasferta')?.value) || 0);
+  const costiHotel = roundToWholeNumber(parseFloat(document.getElementById('costi_hotel')?.value) || 0);
+  const scontoArr = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento')?.value) || 0);
+  return costiAccesso + costiTrasferta + costiHotel + scontoArr;
+}
+
 function aggiornaPrezzoDefinitivoDaSconto() {
   const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
-  const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
-  const scontoArr = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
-  document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(base + costiAccesso + scontoArr);
+  document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(base + getExtraCostiPreventivo());
 }
 
 function aggiornaTotaleStoricoTempo(formattaCampi = false) {
@@ -2546,6 +2614,8 @@ function getFormData() {
     prezzo_ipotetico: prezzoStimato,
     prezzo_equilibrato: prezzoMedioVal,
     costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
+    costi_trasferta: roundToWholeNumber(parseFloat(document.getElementById('costi_trasferta').value) || 0),
+    costi_hotel: roundToWholeNumber(parseFloat(document.getElementById('costi_hotel').value) || 0),
     sconto_arrotondamento: roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0),
     prezzo_definitivo: roundToWholeNumber(parseFloat(document.getElementById('prezzo_definitivo').value) || 0),
     flag_ordine: document.getElementById('flag_ordine').checked,
@@ -2605,11 +2675,17 @@ function fillForm(item) {
   document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(item?.prezzo_equilibrato ?? 0);
   const costiAccessoVal = roundToWholeNumber(Number(item?.costi_accesso) || 0);
   document.getElementById('costi_accesso').value = String(costiAccessoVal);
+  const costiTrasfertaVal = roundToWholeNumber(Number(item?.costi_trasferta) || 0);
+  document.getElementById('costi_trasferta').value = String(costiTrasfertaVal);
+  const costiHotelVal = roundToWholeNumber(Number(item?.costi_hotel) || 0);
+  document.getElementById('costi_hotel').value = String(costiHotelVal);
   const scontoVal = roundToWholeNumber(Number(item?.sconto_arrotondamento) || 0);
   document.getElementById('sconto_arrotondamento').value = String(scontoVal);
   const defVal = roundToWholeNumber(Number(item?.prezzo_definitivo) || 0);
   document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(defVal);
-  document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccessoVal - scontoVal);
+  document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(
+    defVal - (costiAccessoVal + costiTrasfertaVal + costiHotelVal + scontoVal)
+  );
 
   document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
   document.getElementById('flag_pin').checked = !!item?.flag_pin;
@@ -2690,8 +2766,8 @@ async function salvaScheda() {
         .update(writePayload)
         .eq('id', payload.id)
         .select();
-      if (error && /costi_accesso/i.test(error.message || '')) {
-        const { costi_accesso, ...fallbackPayload } = writePayload;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -2719,8 +2795,8 @@ async function salvaScheda() {
         .from('interventi')
         .insert([writePayload])
         .select();
-      if (error && /costi_accesso/i.test(error.message || '')) {
-        const { costi_accesso, ...fallbackPayload } = writePayload;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -3041,6 +3117,8 @@ const EXCEL_BASE_HEADERS = [
   'Prezzo Stimato',
   'Prezzo Medio',
   'Costi Accesso',
+  'Costi Trasferta',
+  'Costi Hotel',
   'Sconto Arrotondamento',
   'Prezzo Definitivo',
   'Ordine',
@@ -3102,6 +3180,8 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Prezzo Stimato': roundToWholeNumber(item.prezzo_ipotetico || 0),
     'Prezzo Medio': roundToWholeNumber(item.prezzo_equilibrato || 0),
     'Costi Accesso': roundToWholeNumber(item.costi_accesso || 0),
+    'Costi Trasferta': roundToWholeNumber(item.costi_trasferta || 0),
+    'Costi Hotel': roundToWholeNumber(item.costi_hotel || 0),
     'Sconto Arrotondamento': roundToWholeNumber(item.sconto_arrotondamento || 0),
     'Prezzo Definitivo': roundToWholeNumber(item.prezzo_definitivo || 0),
     'Ordine': item.flag_ordine ? 'SI' : 'NO',
@@ -3455,6 +3535,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     prezzo_ipotetico: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0)),
     prezzo_equilibrato: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0)),
     costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
+    costi_trasferta: roundToWholeNumber(parseExcelNumber(pick('costi trasferta', 'costi_trasferta'), 0)),
+    costi_hotel: roundToWholeNumber(parseExcelNumber(pick('costi hotel', 'costi_hotel'), 0)),
     sconto_arrotondamento: roundToWholeNumber(parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0)),
     prezzo_definitivo: roundToWholeNumber(parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0)),
     flag_ordine: parseExcelBool(pick('ordine', 'flag_ordine')),
@@ -4538,11 +4620,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('btnDuplicaScheda').addEventListener('click', duplicaScheda);
 
-  document.getElementById('costi_accesso').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
-  document.getElementById('costi_accesso').addEventListener('change', (e) => {
-    const val = Math.max(0, roundToWholeNumber(parseFloat(e.target.value) || 0));
-    e.target.value = String(val);
-    aggiornaPrezzoDefinitivoDaSconto();
+  ['costi_accesso', 'costi_trasferta', 'costi_hotel'].forEach(id => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+    el.addEventListener('change', (e) => {
+      const val = Math.max(0, roundToWholeNumber(parseFloat(e.target.value) || 0));
+      e.target.value = String(val);
+      aggiornaPrezzoDefinitivoDaSconto();
+    });
   });
 
   document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
@@ -4554,16 +4639,12 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
     const defVal = roundToWholeNumber(parseFloat(e.target.value) || 0);
-    const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
-    const sconto = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
-    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccesso - sconto);
+    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - getExtraCostiPreventivo());
   });
   document.getElementById('prezzo_definitivo').addEventListener('change', (e) => {
     const defVal = roundToWholeNumber(parseFloat(e.target.value) || 0);
     e.target.value = roundToWholeWithDecimals(defVal);
-    const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
-    const sconto = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
-    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccesso - sconto);
+    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - getExtraCostiPreventivo());
   });
 
   ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {

@@ -1050,7 +1050,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v79</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v80</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1678,7 +1678,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 79;
+const APP_RELEASE = 80;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -1710,6 +1710,18 @@ let filtroMappa = 'TUTTI';
 let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
+
+function roundToWholeNumber(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return 0;
+  return Math.round(num);
+}
+
+function roundToWholeWithDecimals(val) {
+  const num = Number(val);
+  if (!Number.isFinite(num)) return "0.00";
+  return Math.round(num).toFixed(2);
+}
 
 function initBrandLogo() {
   const img = document.getElementById('brandLogoImg');
@@ -2359,7 +2371,7 @@ function calcolaPrezziSuggeriti() {
   const quotaMq = (mq * 2) + 100;
   const stimato = (quotaOre + quotaKw + quotaMq) / 3;
 
-  document.getElementById('prezzo_stimato').value = stimato.toFixed(2);
+  document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(stimato);
   document.getElementById('dettaglioStimato').textContent =
     `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
@@ -2367,7 +2379,7 @@ function calcolaPrezziSuggeriti() {
   const eseguiti = interventi.filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
 
   if (eseguiti.length === 0) {
-    document.getElementById('prezzo_medio').value = stimato.toFixed(2);
+    document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(stimato);
     document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
     return;
   }
@@ -2388,15 +2400,15 @@ function calcolaPrezziSuggeriti() {
   }
 
   const prezzoMedio = sommaPesata / pesoTotale;
-  document.getElementById('prezzo_medio').value = prezzoMedio.toFixed(2);
+  document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(prezzoMedio);
   document.getElementById('dettaglioMedio').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
 }
 
 function aggiornaPrezzoDefinitivoDaSconto() {
   const base = parseFloat(document.getElementById('prezzo_definitivo').dataset.basePrice) || 0;
-  const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
-  const scontoArr = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-  document.getElementById('prezzo_definitivo').value = (base + costiAccesso + scontoArr).toFixed(2);
+  const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
+  const scontoArr = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
+  document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(base + costiAccesso + scontoArr);
 }
 
 function aggiornaTotaleStoricoTempo(formattaCampi = false) {
@@ -2473,8 +2485,8 @@ function getFormData() {
   const lat = (parts.length === 2 && !Number.isNaN(parts[0])) ? parts[0] : null;
   const lon = (parts.length === 2 && !Number.isNaN(parts[1])) ? parts[1] : null;
   const prezzoCarburante = parseFloat(document.getElementById('prezzo_carburante_litro').value) || DEFAULT_PREZZO_CARBURANTE;
-  const prezzoStimato = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
-  const prezzoMedioVal = parseFloat(document.getElementById('prezzo_medio').value) || 0;
+  const prezzoStimato = roundToWholeNumber(parseFloat(document.getElementById('prezzo_stimato').value) || 0);
+  const prezzoMedioVal = roundToWholeNumber(parseFloat(document.getElementById('prezzo_medio').value) || 0);
 
   const generatedId = selectedId || generateUuid();
 
@@ -2511,9 +2523,9 @@ function getFormData() {
     pedaggi: parseFloat(document.getElementById('pedaggi').value) || 0,
     prezzo_ipotetico: prezzoStimato,
     prezzo_equilibrato: prezzoMedioVal,
-    costi_accesso: parseFloat(document.getElementById('costi_accesso').value) || 0,
-    sconto_arrotondamento: parseFloat(document.getElementById('sconto_arrotondamento').value) || 0,
-    prezzo_definitivo: parseFloat(document.getElementById('prezzo_definitivo').value) || 0,
+    costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
+    sconto_arrotondamento: roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0),
+    prezzo_definitivo: roundToWholeNumber(parseFloat(document.getElementById('prezzo_definitivo').value) || 0),
     flag_ordine: document.getElementById('flag_ordine').checked,
     flag_pin: document.getElementById('flag_pin').checked,
     flag_wapp: document.getElementById('flag_wapp').checked,
@@ -2567,15 +2579,15 @@ function fillForm(item) {
   document.getElementById('pedaggi').value = item?.pedaggi ?? 0;
   aggiornaTotaleCostiSpostamento();
 
-  document.getElementById('prezzo_stimato').value = item?.prezzo_ipotetico ?? 0;
-  document.getElementById('prezzo_medio').value = item?.prezzo_equilibrato ?? 0;
-  const costiAccessoVal = Number(item?.costi_accesso) || 0;
-  document.getElementById('costi_accesso').value = item?.costi_accesso ?? 0;
-  document.getElementById('sconto_arrotondamento').value = item?.sconto_arrotondamento ?? 0;
-  const defVal = Number(item?.prezzo_definitivo) || 0;
-  const scontoVal = Number(item?.sconto_arrotondamento) || 0;
-  document.getElementById('prezzo_definitivo').value = defVal;
-  document.getElementById('prezzo_definitivo').dataset.basePrice = (defVal - costiAccessoVal - scontoVal).toFixed(2);
+  document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_ipotetico ?? 0);
+  document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(item?.prezzo_equilibrato ?? 0);
+  const costiAccessoVal = roundToWholeNumber(Number(item?.costi_accesso) || 0);
+  document.getElementById('costi_accesso').value = roundToWholeWithDecimals(costiAccessoVal);
+  const scontoVal = roundToWholeNumber(Number(item?.sconto_arrotondamento) || 0);
+  document.getElementById('sconto_arrotondamento').value = roundToWholeWithDecimals(scontoVal);
+  const defVal = roundToWholeNumber(Number(item?.prezzo_definitivo) || 0);
+  document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(defVal);
+  document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccessoVal - scontoVal);
 
   document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
   document.getElementById('flag_pin').checked = !!item?.flag_pin;
@@ -2778,7 +2790,7 @@ function getUltimoInterventoInfo(item) {
     data: '',
     dataLabel: '—',
     prezzoNum: hasDef ? prezzoDef : null,
-    prezzoLabel: hasDef ? `€ ${prezzoDef.toFixed(2)}` : '—'
+    prezzoLabel: hasDef ? `€ ${roundToWholeWithDecimals(prezzoDef)}` : '—'
   };
 }
 
@@ -3029,11 +3041,11 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Km Tragitto A/R': Number(item.km_tragitto) || 0,
     'Prezzo Carburante (€/L)': Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
     'Pedaggi A/R': Number(item.pedaggi) || 0,
-    'Prezzo Stimato': Number(item.prezzo_ipotetico) || 0,
-    'Prezzo Medio': Number(item.prezzo_equilibrato) || 0,
-    'Costi Accesso': Number(item.costi_accesso) || 0,
-    'Sconto Arrotondamento': Number(item.sconto_arrotondamento) || 0,
-    'Prezzo Definitivo': Number(item.prezzo_definitivo) || 0,
+    'Prezzo Stimato': roundToWholeNumber(item.prezzo_ipotetico || 0),
+    'Prezzo Medio': roundToWholeNumber(item.prezzo_equilibrato || 0),
+    'Costi Accesso': roundToWholeNumber(item.costi_accesso || 0),
+    'Sconto Arrotondamento': roundToWholeNumber(item.sconto_arrotondamento || 0),
+    'Prezzo Definitivo': roundToWholeNumber(item.prezzo_definitivo || 0),
     'Ordine': item.flag_ordine ? 'SI' : 'NO',
     'Pin': item.flag_pin ? 'SI' : 'NO',
     'Wapp': item.flag_wapp ? 'SI' : 'NO',
@@ -3382,11 +3394,11 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     prezzo_diesel_litro: prezzoCarb,
     costo_carburante: Number(((kmAr / 15) * prezzoCarb).toFixed(2)),
     pedaggi: pedaggiVal,
-    prezzo_ipotetico: parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0),
-    prezzo_equilibrato: parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0),
-    costi_accesso: parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0),
-    sconto_arrotondamento: parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0),
-    prezzo_definitivo: parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0),
+    prezzo_ipotetico: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0)),
+    prezzo_equilibrato: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0)),
+    costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
+    sconto_arrotondamento: roundToWholeNumber(parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0)),
+    prezzo_definitivo: roundToWholeNumber(parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0)),
     flag_ordine: parseExcelBool(pick('ordine', 'flag_ordine')),
     flag_pin: parseExcelBool(pick('pin', 'flag_pin')),
     flag_wapp: parseExcelBool(pick('wapp', 'flag_wapp')),
@@ -4447,24 +4459,45 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btnApplicaStimato').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_stimato').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    const val = roundToWholeNumber(parseFloat(document.getElementById('prezzo_stimato').value) || 0);
+    document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(val);
+    document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(val);
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
   document.getElementById('btnApplicaMedio').addEventListener('click', () => {
-    const val = parseFloat(document.getElementById('prezzo_medio').value) || 0;
-    document.getElementById('prezzo_definitivo').dataset.basePrice = val.toFixed(2);
+    const val = roundToWholeNumber(parseFloat(document.getElementById('prezzo_medio').value) || 0);
+    document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(val);
+    document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(val);
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
   document.getElementById('costi_accesso').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+  document.getElementById('costi_accesso').addEventListener('change', (e) => {
+    const val = roundToWholeNumber(parseFloat(e.target.value) || 0);
+    e.target.value = roundToWholeWithDecimals(val);
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
   document.getElementById('sconto_arrotondamento').addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
+  document.getElementById('sconto_arrotondamento').addEventListener('change', (e) => {
+    const val = roundToWholeNumber(parseFloat(e.target.value) || 0);
+    e.target.value = roundToWholeWithDecimals(val);
+    aggiornaPrezzoDefinitivoDaSconto();
+  });
+
   document.getElementById('prezzo_definitivo').addEventListener('input', (e) => {
-    const defVal = parseFloat(e.target.value) || 0;
-    const costiAccesso = parseFloat(document.getElementById('costi_accesso').value) || 0;
-    const sconto = parseFloat(document.getElementById('sconto_arrotondamento').value) || 0;
-    e.target.dataset.basePrice = (defVal - costiAccesso - sconto).toFixed(2);
+    const defVal = roundToWholeNumber(parseFloat(e.target.value) || 0);
+    const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
+    const sconto = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
+    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccesso - sconto);
+  });
+  document.getElementById('prezzo_definitivo').addEventListener('change', (e) => {
+    const defVal = roundToWholeNumber(parseFloat(e.target.value) || 0);
+    e.target.value = roundToWholeWithDecimals(defVal);
+    const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0);
+    const sconto = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento').value) || 0);
+    e.target.dataset.basePrice = roundToWholeWithDecimals(defVal - costiAccesso - sconto);
   });
 
   ['storicoAllestimento', 'storicoLavaggio'].forEach(id => {

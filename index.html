@@ -1050,7 +1050,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v80</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v81</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1336,7 +1336,7 @@
               <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
               <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
               <th class="col-admin">Amministrativo</th>
-              <th>Prezzo Ultimo</th>
+              <th>Ultimo Prezzo</th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -1678,7 +1678,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 80;
+const APP_RELEASE = 81;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2780,8 +2780,8 @@ function getUltimoInterventoInfo(item) {
     return {
       data: ultimo.data || '',
       dataLabel: formatDateSlash(ultimo.data),
-      prezzoNum: hasPrice ? prezzoNum : null,
-      prezzoLabel: hasPrice ? `€ ${prezzoNum.toFixed(2)}` : '—'
+      prezzoNum: hasPrice ? roundToWholeNumber(prezzoNum) : null,
+      prezzoLabel: hasPrice ? `€ ${roundToWholeWithDecimals(prezzoNum)}` : '—'
     };
   }
   const prezzoDef = Number(item?.prezzo_definitivo);
@@ -2789,7 +2789,7 @@ function getUltimoInterventoInfo(item) {
   return {
     data: '',
     dataLabel: '—',
-    prezzoNum: hasDef ? prezzoDef : null,
+    prezzoNum: hasDef ? roundToWholeNumber(prezzoDef) : null,
     prezzoLabel: hasDef ? `€ ${roundToWholeWithDecimals(prezzoDef)}` : '—'
   };
 }

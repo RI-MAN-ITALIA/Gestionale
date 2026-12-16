@@ -574,23 +574,103 @@
       border-color: #e2e8f0;
       color: #94a3b8;
     }
+    .btn-reset-filtri {
+      background: #fef2f2;
+      border: 1px solid #f87171;
+      color: #b91c1c;
+      font-weight: 700;
+    }
+    .btn-reset-filtri:hover {
+      background: #fee2e2;
+      filter: none;
+    }
+    .multi-dd {
+      position: relative;
+      display: inline-block;
+    }
+    .multi-dd-btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      font-size: 0.84rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+    .multi-dd-btn:hover {
+      background: #f8fafc;
+      filter: none;
+    }
+    .multi-dd-menu {
+      position: absolute;
+      top: calc(100% + 4px);
+      left: 0;
+      min-width: 245px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.16);
+      padding: 6px;
+      z-index: 1200;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .multi-dd.is-open .multi-dd-menu {
+      display: flex;
+    }
+    .multi-dd-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 5px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: #1e293b;
+      cursor: pointer;
+      user-select: none;
+    }
+    .multi-dd-item:hover {
+      background: #f1f5f9;
+    }
+    .multi-dd-item input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      margin: 0;
+      cursor: pointer;
+      flex: 0 0 auto;
+    }
+    .multi-dd-swatch {
+      width: 11px;
+      height: 11px;
+      border-radius: 999px;
+      display: inline-block;
+      border: 1px solid rgba(15, 23, 42, 0.25);
+      flex: 0 0 auto;
+    }
     .srv-pin-circle {
-      width: 18px;
-      height: 18px;
+      width: 22px;
+      height: 22px;
       border-radius: 999px;
       background: var(--pin-bg, #38bdf8);
       border: var(--pin-border, none);
       box-sizing: border-box;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.38);
     }
     .srv-pin-split {
-      width: 18px;
-      height: 18px;
+      width: 22px;
+      height: 22px;
       border-radius: 999px;
       background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
       border: var(--pin-border, none);
       box-sizing: border-box;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.35);
+      box-shadow: 0 2px 5px rgba(15, 23, 42, 0.38);
     }
 
     .map-detail-card {
@@ -1136,7 +1216,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v93</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v94</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1405,6 +1485,7 @@
       <div class="filter-row">
         <span class="filter-label">Filtri</span>
         <div class="filter-group">
+          <button type="button" id="btnResetFiltriRiga" class="btn-reset-filtri">↺ Reset</button>
           <button type="button" class="quick-filter-btn" data-qfilter="ORDINE">ORDINE</button>
           <button type="button" class="quick-filter-btn" data-qfilter="PIN">PIN</button>
           <button type="button" class="quick-filter-btn" data-qfilter="WAPP">WAPP</button>
@@ -1414,7 +1495,6 @@
           <button type="button" class="quick-filter-btn" data-qfilter="LAVAGGI">LAVAGGI</button>
           <button type="button" class="quick-filter-btn" data-qfilter="SOPRALLUOGHI">SOPRALLUOGHI</button>
           <button type="button" class="quick-filter-btn" data-qfilter="DISSUASORI">DISSUASORI</button>
-          <button type="button" id="btnResetFiltriRiga">Reset</button>
         </div>
       </div>
     </div>
@@ -1429,17 +1509,64 @@
 
   <!-- Barra Filtro Mappa -->
   <div class="panel filter-bar" id="mappaFilterBar" style="display:none;">
-    <div class="filter-row">
-      <span class="filter-label">Categoria Mappa</span>
-      <button class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
-      <button class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
-      <button class="mappa-btn" data-mappa="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
-      <button class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
-      <button class="mappa-btn" data-mappa="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
-      <span class="filter-sep" style="margin: 0 14px;"></span>
-      <button class="mappa-btn" data-mappa="LAVAGGI">LAVAGGI</button>
-      <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
-      <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
+    <div class="filter-bar-left">
+      <div class="filter-row">
+        <span class="filter-label">Categoria Mappa</span>
+        <button class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
+        <button class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
+        <button class="mappa-btn" data-mappa="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
+        <button class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
+        <button class="mappa-btn" data-mappa="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
+        <span class="filter-sep" style="margin: 0 10px;"></span>
+        <button class="mappa-btn" data-mappa="LAVAGGI">LAVAGGI</button>
+        <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
+        <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
+      </div>
+      <div class="filter-row">
+        <span class="filter-label">Filtri Mappa</span>
+        <div class="filter-group">
+          <div class="multi-dd" id="ddMappaStati">
+            <button type="button" class="multi-dd-btn" id="btnDdMappaStati">
+              <span id="lblDdMappaStati">Stato: Confermato anno in corso</span> ▾
+            </button>
+            <div class="multi-dd-menu" id="menuDdMappaStati">
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-mappa-stato" value="CONFERMATI ANNO IN CORSO" checked />
+                <span class="multi-dd-swatch" style="background:#38bdf8;"></span>
+                <span>CONFERMATI ANNO IN CORSO</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-mappa-stato" value="ESEGUITI" />
+                <span class="multi-dd-swatch" style="background:#22c55e;"></span>
+                <span>ESEGUITI</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-mappa-stato" value="CONFERMATI ANNO SUCCESSIVO" />
+                <span class="multi-dd-swatch" style="background:#2563eb;"></span>
+                <span>CONFERMATI ANNO SUCCESSIVO</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-mappa-stato" value="PREVENTIVI IN ATTESA" />
+                <span class="multi-dd-swatch" style="background:#facc15;"></span>
+                <span>PREVENTIVI IN ATTESA</span>
+              </label>
+            </div>
+          </div>
+
+          <div class="multi-dd" id="ddMappaAnni">
+            <button type="button" class="multi-dd-btn" id="btnDdMappaAnni">
+              <span id="lblDdMappaAnni">Anno storico: Tutti</span> ▾
+            </button>
+            <div class="multi-dd-menu" id="menuDdMappaAnni">
+              <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2024" /><span>2024</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2025" /><span>2025</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2026" /><span>2026</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2027" /><span>2027</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2028" /><span>2028</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1832,7 +1959,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 93;
+const APP_RELEASE = 94;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -1862,6 +1989,8 @@ let selectedId = null;
 let activePage = 'clienti';
 let filtroStato = 'TUTTI';
 let filtroMappa = 'TUTTI';
+const mappaStatiSelezionati = new Set(['CONFERMATI ANNO IN CORSO']);
+const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
@@ -4242,19 +4371,44 @@ function getItemCoords(item) {
   return { lat, lon };
 }
 
+function getAnniStoricoItem(item) {
+  const anni = new Set();
+  const storico = Array.isArray(item?.storico_eseguiti) ? item.storico_eseguiti : [];
+  for (const row of storico) {
+    const d = String(row?.data || '').trim();
+    const m = d.match(/(20\d{2})/);
+    if (m) anni.add(m[1]);
+  }
+  return anni;
+}
+
+function updateMappaDropdownLabels() {
+  const lblStati = document.getElementById('lblDdMappaStati');
+  if (lblStati) {
+    if (mappaStatiSelezionati.size === 0) {
+      lblStati.textContent = 'Stato: Nessuno';
+    } else if (mappaStatiSelezionati.size === 1) {
+      lblStati.textContent = `Stato: ${[...mappaStatiSelezionati][0]}`;
+    } else {
+      lblStati.textContent = `Stato: ${mappaStatiSelezionati.size} selezionati`;
+    }
+  }
+  const lblAnni = document.getElementById('lblDdMappaAnni');
+  if (lblAnni) {
+    if (mappaAnniSelezionati.size === 0) {
+      lblAnni.textContent = 'Anno storico: Tutti';
+    } else {
+      lblAnni.textContent = `Anno storico: ${[...mappaAnniSelezionati].sort().join(', ')}`;
+    }
+  }
+}
+
 function renderMapMarkers() {
   if (!markersLayer) return;
   markersLayer.clearLayers();
+  updateMappaDropdownLabels();
 
-  const isStatoEsclusoMappa = (statoRaw) => {
-    const s = String(statoRaw || '').trim().toUpperCase();
-    if (!s) return false;
-    if (s.includes('PREVENTIV') || s === 'DA CONTATTARE') return true;
-    if (s.includes('ELIMINAT')) return true;
-    if (s.includes('ESEGUIT')) return true;
-    if (s.includes('RIFIUTAT')) return true;
-    return false;
-  };
+  const useMultiStateColors = mappaStatiSelezionati.size > 1;
 
   const mapItems = interventi.filter(item => {
     const coords = getItemCoords(item);
@@ -4262,18 +4416,22 @@ function renderMapMarkers() {
     if (item.deleted_at || item.eliminato || item.is_deleted) return false;
 
     const statoNorm = String(item.stato || '').trim().toUpperCase();
-    if (isStatoEsclusoMappa(statoNorm)) return false;
+    if (mappaStatiSelezionati.size === 0) return false;
+    if (!mappaStatiSelezionati.has(statoNorm)) return false;
 
-    if (statoNorm === 'CONFERMATI ANNO SUCCESSIVO') return false;
+    if (mappaAnniSelezionati.size > 0) {
+      const itemAnni = getAnniStoricoItem(item);
+      let hasAnyYear = false;
+      for (const y of mappaAnniSelezionati) {
+        if (itemAnni.has(y)) { hasAnyYear = true; break; }
+      }
+      if (!hasAnyYear) return false;
+    }
 
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
-    const confermatoInCorso = isConfermato(item);
-    const matchesAllowedMapScope = confermatoInCorso || hasSop || hasDis || hasLav;
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
-
-    if (!matchesAllowedMapScope) return false;
 
     if (filtroMappa === 'SOPRALLUOGHI') {
       return hasSop;
@@ -4299,39 +4457,44 @@ function renderMapMarkers() {
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
-    const confermatoInCorso = isConfermato(item);
+    const statoNorm = String(item.stato || '').trim().toUpperCase();
 
     const tags = [];
     if (hasDis) tags.push('DISSUASORI');
     if (hasSop) tags.push('SOPRALLUOGHI');
     if (hasLav) tags.push('LAVAGGI');
-    if (!tags.length && confermatoInCorso) tags.push('CONFERMATO ANNO IN CORSO');
+    if (statoNorm) tags.push(statoNorm);
     const titleText = escapeHtml(tags.join(' + ') || 'INTERVENTO');
     const extraInfo = tags.length ? `<br>Servizi / Stato: ${escapeHtml(tags.join(', '))}` : '';
 
-    const hasCyanBorder = hasLav && (hasDis || hasSop);
-    const borderCss = hasCyanBorder ? '3px solid #38bdf8' : 'none';
-
     let htmlIcon = '';
-    if (hasDis && hasSop) {
-      htmlIcon = `<div class="srv-pin-split" title="${titleText}" style="--pin-border: ${borderCss};"></div>`;
-    } else if (hasDis) {
-      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #0f172a; --pin-border: ${borderCss};"></div>`;
-    } else if (hasSop) {
-      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
-    } else if (hasLav) {
-      htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
-    } else {
+    if (useMultiStateColors) {
       const statoCol = STATO_COLORS[item.stato] || '#2563eb';
       htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: ${statoCol}; --pin-border: 2px solid #ffffff;"></div>`;
+    } else {
+      const hasCyanBorder = hasLav && (hasDis || hasSop);
+      const borderCss = hasCyanBorder ? '3px solid #38bdf8' : 'none';
+
+      if (hasDis && hasSop) {
+        htmlIcon = `<div class="srv-pin-split" title="${titleText}" style="--pin-border: ${borderCss};"></div>`;
+      } else if (hasDis) {
+        htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #0f172a; --pin-border: ${borderCss};"></div>`;
+      } else if (hasSop) {
+        htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #facc15; --pin-border: ${borderCss};"></div>`;
+      } else if (hasLav) {
+        htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: #38bdf8; --pin-border: none;"></div>`;
+      } else {
+        const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+        htmlIcon = `<div class="srv-pin-circle" title="${titleText}" style="--pin-bg: ${statoCol}; --pin-border: 2px solid #ffffff;"></div>`;
+      }
     }
 
     const icon = L.divIcon({
       className: '',
       html: htmlIcon,
-      iconSize: [18, 18],
-      iconAnchor: [9, 9],
-      popupAnchor: [0, -9]
+      iconSize: [22, 22],
+      iconAnchor: [11, 11],
+      popupAnchor: [0, -11]
     });
 
     const marker = L.marker([coords.lat, coords.lon], { icon }).addTo(markersLayer);
@@ -5037,10 +5200,44 @@ document.addEventListener('DOMContentLoaded', async () => {
     sortField = '';
     sortDir = 'asc';
     activeQuickFilters.clear();
+    document.getElementById('filtroRicerca').value = '';
     document.querySelectorAll('.quick-filter-btn').forEach(btn => {
       btn.classList.remove('is-active');
     });
     renderAll();
+  });
+
+  // Gestione apertura/chiusura tendine multi-select Mappa
+  ['ddMappaStati', 'ddMappaAnni'].forEach(ddId => {
+    const dd = document.getElementById(ddId);
+    const btn = dd?.querySelector('.multi-dd-btn');
+    if (dd && btn) {
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const wasOpen = dd.classList.contains('is-open');
+        document.querySelectorAll('.multi-dd').forEach(x => x.classList.remove('is-open'));
+        if (!wasOpen) dd.classList.add('is-open');
+      });
+    }
+  });
+  document.addEventListener('click', (e) => {
+    if (!e.target.closest('.multi-dd')) {
+      document.querySelectorAll('.multi-dd').forEach(x => x.classList.remove('is-open'));
+    }
+  });
+  document.querySelectorAll('.chk-mappa-stato').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) mappaStatiSelezionati.add(chk.value);
+      else mappaStatiSelezionati.delete(chk.value);
+      renderMapMarkers();
+    });
+  });
+  document.querySelectorAll('.chk-mappa-anno').forEach(chk => {
+    chk.addEventListener('change', () => {
+      if (chk.checked) mappaAnniSelezionati.add(chk.value);
+      else mappaAnniSelezionati.delete(chk.value);
+      renderMapMarkers();
+    });
   });
 
   document.querySelectorAll('.stato-btn').forEach(btn => {

@@ -344,6 +344,21 @@
       background: #ffffff;
       color: #0f172a;
     }
+    select#modalita_accesso.is-da-verificare {
+      color: #dc2626 !important;
+      font-weight: 700 !important;
+      border-color: #fca5a5 !important;
+      background: #fef2f2 !important;
+    }
+    select#modalita_accesso option {
+      color: #1e293b;
+      background: #ffffff;
+      font-weight: 400;
+    }
+    select#modalita_accesso option[value="DA VERIFICARE"] {
+      color: #dc2626;
+      font-weight: 700;
+    }
     .cliente-name-pill {
       display: inline-block;
       padding: 2px 7px;
@@ -1121,7 +1136,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v90</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v93</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1594,6 +1609,7 @@
             <option value="Stegolatura">Stegolatura</option>
             <option value="Terrazzo/Balcone">Terrazzo/Balcone</option>
             <option value="Velux/Botola" selected>Velux/Botola</option>
+            <option value="DA VERIFICARE">DA VERIFICARE</option>
           </select>
         </div>
         <div class="field">
@@ -1816,7 +1832,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 90;
+const APP_RELEASE = 93;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -1879,6 +1895,13 @@ function escapeHtml(str) {
 function aggiornaStileSelectStato() {
   const sel = document.getElementById('stato');
   sel.setAttribute('data-stato', sel.value || '');
+  sel.dataset.prevStato = sel.value || '';
+}
+
+function aggiornaStileModalitaAccesso() {
+  const el = document.getElementById('modalita_accesso');
+  if (!el) return;
+  el.classList.toggle('is-da-verificare', String(el.value || '').trim().toUpperCase() === 'DA VERIFICARE');
 }
 
 function aggiornaStileCampiNoteCriticita() {
@@ -2566,13 +2589,31 @@ function aggiornaPrezzoDefinitivoDaSconto() {
   document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(base + getExtraCostiPreventivo());
 }
 
+function formatoOrarioMinutiDefaultAOreDecimali(valoreOrario) {
+  const raw = String(valoreOrario || '').trim();
+  if (!raw) return 0;
+  if (raw.includes(':')) {
+    const [hStr, mStr = '0'] = raw.split(':');
+    const h = Math.max(0, parseInt(hStr, 10) || 0);
+    const m = Math.max(0, parseInt(mStr, 10) || 0);
+    return h + (m / 60);
+  }
+  const normalized = raw.replace(',', '.');
+  const num = parseFloat(normalized);
+  if (Number.isNaN(num)) return 0;
+  if (Number.isInteger(num) && num >= 1 && num <= 59) {
+    return num / 60;
+  }
+  return Math.max(0, num);
+}
+
 function aggiornaTotaleStoricoTempo(formattaCampi = false) {
   const allInput = document.getElementById('storicoAllestimento');
   const lavInput = document.getElementById('storicoLavaggio');
   if (!allInput || !lavInput) return;
 
-  const allOre = formatoOrarioAOreDecimali(allInput.value);
-  const lavOre = formatoOrarioAOreDecimali(lavInput.value);
+  const allOre = formatoOrarioMinutiDefaultAOreDecimali(allInput.value);
+  const lavOre = formatoOrarioMinutiDefaultAOreDecimali(lavInput.value);
 
   if (formattaCampi) {
     allInput.value = oreDecimaliAFormatoOrario(allOre);
@@ -2722,6 +2763,7 @@ function fillForm(item) {
   document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
   document.getElementById('presenza_linea_vita').checked = !!item?.presenza_linea_vita;
   document.getElementById('modalita_accesso').value = item?.modalita_accesso || 'Velux/Botola';
+  aggiornaStileModalitaAccesso();
   document.getElementById('criticita').value = item?.criticita || '';
   document.getElementById('note_tecniche').value = item?.note_tecniche || '';
 
@@ -3649,6 +3691,33 @@ function parseStoricoFromNormalizedMap(normalizedMap) {
   return parsedList;
 }
 
+const ALLOWED_MODALITA_ACCESSO = [
+  'Abbaino/Finestra',
+  'Marinara',
+  'PLE',
+  'Scala 6M',
+  'Scala Esterna',
+  'Scala Interna',
+  'Scala Terra',
+  'Scala x2',
+  'Stegolatura',
+  'Terrazzo/Balcone',
+  'Velux/Botola',
+  'DA VERIFICARE'
+];
+
+function normalizeModalitaAccesso(val) {
+  const raw = String(val ?? '').trim();
+  if (!raw) return 'DA VERIFICARE';
+  const exact = ALLOWED_MODALITA_ACCESSO.find(opt => opt === raw);
+  if (exact) return exact;
+  const ci = ALLOWED_MODALITA_ACCESSO.find(opt => opt.toLowerCase() === raw.toLowerCase());
+  if (ci) return ci;
+  const compact = raw.toLowerCase().replace(/\s+/g, '');
+  const compactMatch = ALLOWED_MODALITA_ACCESSO.find(opt => opt.toLowerCase().replace(/\s+/g, '') === compact);
+  return compactMatch || 'DA VERIFICARE';
+}
+
 function mapExcelRowToPayload(rawRow, extraRecords = []) {
   const safeRow = (rawRow && typeof rawRow === 'object') ? rawRow : {};
   const normalizedMap = new Map();
@@ -3741,7 +3810,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'disponibilita_acqua')),
     disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'disponibilita_corrente')),
     presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'presenza_linea_vita')),
-    modalita_accesso: String(pick('modalità accesso', 'modalita_accesso') || 'Velux/Botola').trim() || 'Velux/Botola',
+    modalita_accesso: normalizeModalitaAccesso(pick('modalità accesso', 'modalita_accesso')),
     criticita: String(pick('criticità', 'criticita') || '').trim(),
     note_tecniche: String(pick('note tecniche', 'note_tecniche') || '').trim(),
     tempo_tragitto_ore: tempoOre,
@@ -4742,7 +4811,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     updateAuthUI();
   });
 
-  document.getElementById('stato').addEventListener('change', aggiornaStileSelectStato);
+  document.getElementById('stato').addEventListener('change', () => {
+    const statoEl = document.getElementById('stato');
+    const prevStato = statoEl.dataset.prevStato || '';
+    const newStato = statoEl.value || '';
+    if (prevStato === 'CONFERMATI ANNO IN CORSO' && newStato === 'ESEGUITI') {
+      document.getElementById('prossimo_intervento_richiesto').value = '';
+    }
+    statoEl.dataset.prevStato = newStato;
+    aggiornaStileSelectStato();
+  });
+  document.getElementById('modalita_accesso').addEventListener('change', aggiornaStileModalitaAccesso);
+  aggiornaStileModalitaAccesso();
   ['criticita', 'note_tecniche', 'note'].forEach(id => {
     const el = document.getElementById(id);
     if (el) {
@@ -4890,8 +4970,8 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
     const dataVal = document.getElementById('storicoData').value;
     const prezzoVal = parseFloat(document.getElementById('storicoPrezzo').value) || 0;
-    const allOre = formatoOrarioAOreDecimali(document.getElementById('storicoAllestimento').value);
-    const lavOre = formatoOrarioAOreDecimali(document.getElementById('storicoLavaggio').value);
+    const allOre = formatoOrarioMinutiDefaultAOreDecimali(document.getElementById('storicoAllestimento').value);
+    const lavOre = formatoOrarioMinutiDefaultAOreDecimali(document.getElementById('storicoLavaggio').value);
     const totOre = allOre + lavOre;
 
     if (!dataVal) {
@@ -4996,6 +5076,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   document.querySelectorAll('input:not([readonly]), textarea').forEach(el => {
+    if (el.id === 'filtroRicerca') return;
     if (el.type === 'checkbox' || el.type === 'radio' || el.type === 'date' || el.type === 'password' || el.type === 'file') return;
     el.addEventListener('focus', () => clearIfZeroPlaceholder(el));
     el.addEventListener('pointerdown', () => {

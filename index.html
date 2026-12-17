@@ -1258,7 +1258,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 10.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2040,7 +2040,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.2";
+const APP_RELEASE = "10.4";
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -5462,6 +5462,11 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
+    if (isMultiSelectMode) {
+      isMultiSelectMode = false;
+    }
+    selectedMultiIds.clear();
+
     filtroStato = 'TUTTI';
     document.querySelectorAll('.stato-btn').forEach(btn => {
       btn.classList.toggle('active-filter', btn.dataset.stato === 'TUTTI');

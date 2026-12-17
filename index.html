@@ -1008,6 +1008,47 @@
     .storico-flags-row { display: flex; flex-wrap: nowrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 12px; padding: 8px 8px; background: #fff; border: 1px solid #e2e8f0; border-radius: 6px; overflow-x: auto; }
     .storico-flags-row .checkbox-item { gap: 4px; font-size: 0.78rem; }
     .storico-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
+    .storico-prossimo-flags-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      margin: -4px 0 12px;
+      padding: 7px 10px;
+      background: #f8fafc;
+      border: 1px dashed #cbd5e1;
+      border-radius: 6px;
+    }
+    .storico-prossimo-flags-row .checkbox-item { gap: 6px; font-size: 0.78rem; }
+    .storico-prossimo-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
+    #prossimo_intervento_richiesto.is-da-confermare {
+      color: #dc2626 !important;
+      font-weight: 700 !important;
+      border-color: #f87171 !important;
+      background: #fef2f2 !important;
+    }
+    .prossimo-cell-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      white-space: nowrap;
+    }
+    .prossimo-sq-badges {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      flex: 0 0 auto;
+    }
+    .prossimo-sq {
+      width: 9px;
+      height: 9px;
+      border-radius: 2px;
+      display: inline-block;
+      border: 1px solid rgba(15, 23, 42, 0.35);
+    }
+    .prossimo-sq.sq-anno-prossimo { background: #38bdf8; }
+    .prossimo-sq.sq-data-confermare { background: #ef4444; }
+    .prossimo-date-unconfirmed { color: #dc2626; font-weight: 700; }
     .prossimo-inline-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
     .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
@@ -1216,7 +1257,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v94</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v95</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1492,9 +1533,39 @@
           <button type="button" class="quick-filter-btn" data-qfilter="DA_FATTURARE">DA FATTURARE</button>
           <button type="button" class="quick-filter-btn" data-qfilter="DA_PAGARE">DA PAGARE</button>
           <button type="button" class="quick-filter-btn" data-qfilter="PROSSIMO_INTERVENTO">PROSSIMO INTERV.</button>
-          <button type="button" class="quick-filter-btn" data-qfilter="LAVAGGI">LAVAGGI</button>
-          <button type="button" class="quick-filter-btn" data-qfilter="SOPRALLUOGHI">SOPRALLUOGHI</button>
-          <button type="button" class="quick-filter-btn" data-qfilter="DISSUASORI">DISSUASORI</button>
+
+          <div class="multi-dd" id="ddSchedeServiziProssimo">
+            <button type="button" class="multi-dd-btn" id="btnDdSchedeServiziProssimo">
+              <span id="lblDdSchedeServiziProssimo">Servizi / Prossimo: Tutti</span> ▾
+            </button>
+            <div class="multi-dd-menu" id="menuDdSchedeServiziProssimo">
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-qfilter-dd" value="LAVAGGI" />
+                <span class="multi-dd-swatch" style="background:#38bdf8;"></span>
+                <span>LAVAGGI</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-qfilter-dd" value="SOPRALLUOGHI" />
+                <span class="multi-dd-swatch" style="background:#facc15;"></span>
+                <span>SOPRALLUOGHI</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-qfilter-dd" value="DISSUASORI" />
+                <span class="multi-dd-swatch" style="background:#0f172a;"></span>
+                <span>DISSUASORI</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-qfilter-dd" value="ANNO_PROSSIMO" />
+                <span class="prossimo-sq sq-anno-prossimo" style="width:11px;height:11px;"></span>
+                <span>ANNO PROSSIMO</span>
+              </label>
+              <label class="multi-dd-item">
+                <input type="checkbox" class="chk-qfilter-dd" value="DATA_DA_CONFERMARE" />
+                <span class="prossimo-sq sq-data-confermare" style="width:11px;height:11px;"></span>
+                <span>DATA DA CONFERMARE</span>
+              </label>
+            </div>
+          </div>
         </div>
       </div>
     </div>
@@ -1893,6 +1964,10 @@
           <label class="checkbox-item"><input type="checkbox" id="flag_fatturato" /> Da Fatturare</label>
           <label class="checkbox-item"><input type="checkbox" id="flag_pagato" /> Da Pagare</label>
         </div>
+        <div class="storico-prossimo-flags-row">
+          <label class="checkbox-item"><input type="checkbox" id="flag_anno_prossimo" /><span class="prossimo-sq sq-anno-prossimo"></span> Anno Prossimo</label>
+          <label class="checkbox-item"><input type="checkbox" id="flag_data_da_confermare" /><span class="prossimo-sq sq-data-confermare"></span> Data da confermare</label>
+        </div>
 
         <div class="prossimo-inline-row">
           <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
@@ -1959,7 +2034,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 94;
+const APP_RELEASE = 95;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2031,6 +2106,33 @@ function aggiornaStileModalitaAccesso() {
   const el = document.getElementById('modalita_accesso');
   if (!el) return;
   el.classList.toggle('is-da-verificare', String(el.value || '').trim().toUpperCase() === 'DA VERIFICARE');
+}
+
+function aggiornaStileDataDaConfermare() {
+  const chk = document.getElementById('flag_data_da_confermare');
+  const inp = document.getElementById('prossimo_intervento_richiesto');
+  if (!inp) return;
+  inp.classList.toggle('is-da-confermare', !!(chk && chk.checked));
+}
+
+function updateSchedeDdLabel() {
+  const lbl = document.getElementById('lblDdSchedeServiziProssimo');
+  if (!lbl) return;
+  const checked = [...document.querySelectorAll('.chk-qfilter-dd:checked')];
+  if (checked.length === 0) {
+    lbl.textContent = 'Servizi / Prossimo: Tutti';
+  } else if (checked.length === 1) {
+    const mapLbl = {
+      'LAVAGGI': 'Lavaggi',
+      'SOPRALLUOGHI': 'Sopralluoghi',
+      'DISSUASORI': 'Dissuasori',
+      'ANNO_PROSSIMO': 'Anno Prossimo',
+      'DATA_DA_CONFERMARE': 'Data da conf.'
+    };
+    lbl.textContent = `Servizi / Prossimo: ${mapLbl[checked[0].value] || checked[0].value}`;
+  } else {
+    lbl.textContent = `Servizi / Prossimo: ${checked.length} selezionati`;
+  }
 }
 
 function aggiornaStileCampiNoteCriticita() {
@@ -2858,6 +2960,8 @@ function getFormData() {
     flag_wapp: document.getElementById('flag_wapp').checked,
     flag_fatturato: document.getElementById('flag_fatturato').checked,
     flag_pagato: document.getElementById('flag_pagato').checked,
+    flag_anno_prossimo: document.getElementById('flag_anno_prossimo').checked,
+    flag_data_da_confermare: document.getElementById('flag_data_da_confermare').checked,
     flag_sopralluoghi: document.getElementById('flag_sopralluoghi').checked,
     flag_dissuasori: document.getElementById('flag_dissuasori').checked,
     flag_lavaggi: document.getElementById('flag_lavaggi').checked,
@@ -2928,6 +3032,8 @@ function fillForm(item) {
   document.getElementById('flag_wapp').checked = !!item?.flag_wapp;
   document.getElementById('flag_fatturato').checked = !!item?.flag_fatturato;
   document.getElementById('flag_pagato').checked = !!item?.flag_pagato;
+  document.getElementById('flag_anno_prossimo').checked = !!item?.flag_anno_prossimo;
+  document.getElementById('flag_data_da_confermare').checked = !!item?.flag_data_da_confermare;
   document.getElementById('flag_sopralluoghi').checked = !!item?.flag_sopralluoghi;
   document.getElementById('flag_dissuasori').checked = !!item?.flag_dissuasori;
   document.getElementById('flag_lavaggi').checked = !!item?.flag_lavaggi;
@@ -2935,6 +3041,7 @@ function fillForm(item) {
   storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
   renderStorico();
   document.getElementById('prossimo_intervento_richiesto').value = item?.prossimo_intervento_richiesto || '';
+  aggiornaStileDataDaConfermare();
   document.getElementById('note').value = item?.note || '';
   aggiornaStileCampiNoteCriticita();
 
@@ -3331,6 +3438,8 @@ function getSortedAndFilteredClienti() {
     if (activeQuickFilters.has('LAVAGGI') && !item.flag_lavaggi) return false;
     if (activeQuickFilters.has('SOPRALLUOGHI') && !item.flag_sopralluoghi) return false;
     if (activeQuickFilters.has('DISSUASORI') && !item.flag_dissuasori) return false;
+    if (activeQuickFilters.has('ANNO_PROSSIMO') && !item.flag_anno_prossimo) return false;
+    if (activeQuickFilters.has('DATA_DA_CONFERMARE') && !item.flag_data_da_confermare) return false;
 
     if (search) {
       const hay = `${item.codice_cliente} ${item.nome} ${item.comune} ${item.indirizzo} ${item.provenienza}`.toLowerCase();
@@ -4624,7 +4733,7 @@ function renderAll() {
       <td>${dotsHtml}</td>
       <td class="col-comune">${formatComuneDueRighe(item.comune)}</td>
       <td class="col-data-interv">${escapeHtml(ultimoInfo.dataLabel)}</td>
-      <td class="col-data-interv">${escapeHtml(prossimoData)}</td>
+      <td class="col-data-interv"><span class="prossimo-cell-wrap"><span class="${item.flag_data_da_confermare ? 'prossimo-date-unconfirmed' : ''}">${escapeHtml(prossimoData)}</span>${(item.flag_anno_prossimo || item.flag_data_da_confermare) ? `<span class="prossimo-sq-badges">${item.flag_anno_prossimo ? '<span class="prossimo-sq sq-anno-prossimo" title="Anno Prossimo confermato"></span>' : ''}${item.flag_data_da_confermare ? '<span class="prossimo-sq sq-data-confermare" title="Data da confermare"></span>' : ''}</span>` : ''}</span></td>
       <td class="col-admin">${renderAdminBadges(item)}</td>
       <td><b>${escapeHtml(ultimoInfo.prezzoLabel)}</b></td>
     `;
@@ -5204,11 +5313,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.querySelectorAll('.quick-filter-btn').forEach(btn => {
       btn.classList.remove('is-active');
     });
+    document.querySelectorAll('.chk-qfilter-dd').forEach(chk => {
+      chk.checked = false;
+    });
+    updateSchedeDdLabel();
     renderAll();
   });
 
-  // Gestione apertura/chiusura tendine multi-select Mappa
-  ['ddMappaStati', 'ddMappaAnni'].forEach(ddId => {
+  document.getElementById('flag_data_da_confermare')?.addEventListener('change', aggiornaStileDataDaConfermare);
+  document.querySelectorAll('.chk-qfilter-dd').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const key = chk.value;
+      if (chk.checked) activeQuickFilters.add(key);
+      else activeQuickFilters.delete(key);
+      updateSchedeDdLabel();
+      renderAll();
+    });
+  });
+
+  // Gestione apertura/chiusura tendine multi-select (Schede e Mappa)
+  ['ddSchedeServiziProssimo', 'ddMappaStati', 'ddMappaAnni'].forEach(ddId => {
     const dd = document.getElementById(ddId);
     const btn = dd?.querySelector('.multi-dd-btn');
     if (dd && btn) {

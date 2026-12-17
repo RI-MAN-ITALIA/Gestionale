@@ -1439,6 +1439,10 @@
       <button type="button" id="btnDupKeepExisting">2. Mantieni esistente nel database</button>
       <button type="button" class="success" id="btnDupKeepBoth">3. Mantieni entrambi (nuovo numero cliente)</button>
     </div>
+    <label style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer;">
+      <input type="checkbox" id="chkDupApplyAll" style="width: auto; margin: 0; cursor: pointer;" />
+      <span>Applica questa scelta a tutti i duplicati rimanenti</span>
+    </label>
   </div>
 </div>
 
@@ -2036,7 +2040,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 97;
+const APP_RELEASE = 99;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2598,6 +2602,21 @@ function aggiornaDaModificaManualeCosti(formattaTempo = false) {
   aggiornaTotaleCostiSpostamento();
 }
 
+function lookupComuneInfo(comuneRaw, capRaw = '') {
+  const cleanCom = String(comuneRaw || '').trim().toLowerCase();
+  const cleanCap = String(capRaw || '').trim();
+  if (!Array.isArray(comuniItaliani) || !comuniItaliani.length) return null;
+
+  let match = null;
+  if (cleanCom) {
+    match = comuniItaliani.find(c => String(c.nome || '').trim().toLowerCase() === cleanCom) || null;
+  }
+  if (!match && cleanCap) {
+    match = comuniItaliani.find(c => String(c.cap || '').trim() === cleanCap) || null;
+  }
+  return match;
+}
+
 async function fetchCoordsForAddress(indirizzo, cap, comune) {
   const cleanInd = String(indirizzo || '').trim();
   const cleanCap = String(cap || '').trim();
@@ -2620,7 +2639,7 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
   for (const queryStr of uniqueQueries) {
     try {
       const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&countrycodes=it&limit=1&q=${encodeURIComponent(queryStr)}`,
+        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=it&limit=1&q=${encodeURIComponent(queryStr)}`,
         { headers: { 'Accept': 'application/json' } }
       );
       if (!res.ok) continue;
@@ -2629,7 +2648,11 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
         const lat = parseFloat(results[0].lat);
         const lon = parseFloat(results[0].lon);
         if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-          return { lat, lon };
+          const addr = results[0].address || {};
+          const postcode = String(addr.postcode || '').trim();
+          const city = String(addr.city || addr.town || addr.village || addr.municipality || '').trim();
+          const county = String(addr.county || addr.state_district || '').trim();
+          return { lat, lon, postcode, city, county };
         }
       }
     } catch (_) {}
@@ -2715,9 +2738,27 @@ async function geocodeAndRoute(forceFromAddress = true) {
   }
 }
 
+function enrichAddressFieldsForRecord(record, geoResult = null) {
+  const comInfo = lookupComuneInfo(record.comune || geoResult?.city || '', record.cap || geoResult?.postcode || '');
+  const resolvedComune = String(record.comune || '').trim() || String(comInfo?.nome || geoResult?.city || '').trim();
+  const resolvedCap = String(record.cap || '').trim() || String(comInfo?.cap || geoResult?.postcode || '').replace(/[^\d]/g, '').slice(0, 5);
+  const provSigla = String(comInfo?.provincia || '').trim().toUpperCase();
+
+  if (resolvedComune) {
+    record.comune = resolvedComune;
+  }
+  if (resolvedCap) {
+    record.cap = resolvedCap;
+  }
+  if (provSigla && record.comune && !/\([A-Z]{2}\)$/.test(record.comune)) {
+    record.comune = `${record.comune} (${provSigla})`;
+  }
+}
+
 async function ensureAutoGeoForRecord(record) {
   let lat = parseCoord(record.latitudine);
   let lon = parseCoord(record.longitudine);
+  let geoResult = null;
 
   if ((lat === null || lon === null) && record.coordinate_gps) {
     const parts = String(record.coordinate_gps).split(',').map(s => parseCoord(s));
@@ -2728,12 +2769,14 @@ async function ensureAutoGeoForRecord(record) {
   }
 
   if ((lat === null || lon === null) && (record.indirizzo || record.comune || record.cap)) {
-    const coords = await fetchCoordsForAddress(record.indirizzo, record.cap, record.comune);
-    if (coords) {
-      lat = coords.lat;
-      lon = coords.lon;
+    geoResult = await fetchCoordsForAddress(record.indirizzo, record.cap, record.comune);
+    if (geoResult) {
+      lat = geoResult.lat;
+      lon = geoResult.lon;
     }
   }
+
+  enrichAddressFieldsForRecord(record, geoResult);
 
   if (lat !== null && lon !== null) {
     record.latitudine = lat;
@@ -4152,6 +4195,17 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
     const btnReplace = document.getElementById('btnDupReplace');
     const btnKeepEx = document.getElementById('btnDupKeepExisting');
     const btnKeepBoth = document.getElementById('btnDupKeepBoth');
+    const chkApplyAll = document.getElementById('chkDupApplyAll');
+
+    if (chkApplyAll) {
+      chkApplyAll.checked = false;
+      const allLabel = chkApplyAll.nextElementSibling;
+      if (allLabel) {
+        allLabel.textContent = totalCount > currentIndex
+          ? `Applica questa scelta ai restanti ${totalCount - currentIndex} duplicati`
+          : 'Applica questa scelta a tutti i duplicati rimanenti';
+      }
+    }
 
     const info = matchInfo || evaluateDuplicateMatch(incoming, existing);
 
@@ -4189,11 +4243,12 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
     modal.classList.add('is-open');
 
     const cleanup = (choice) => {
+      const applyToAll = !!(chkApplyAll && chkApplyAll.checked);
       modal.classList.remove('is-open');
       btnReplace.removeEventListener('click', onReplace);
       btnKeepEx.removeEventListener('click', onKeepEx);
       btnKeepBoth.removeEventListener('click', onKeepBoth);
-      resolve(choice);
+      resolve({ choice, applyToAll });
     };
 
     const onReplace = () => cleanup('replace');
@@ -4204,6 +4259,10 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
     btnKeepEx.addEventListener('click', onKeepEx);
     btnKeepBoth.addEventListener('click', onKeepBoth);
   });
+}
+
+function sleepMs(ms) {
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 async function importaExcelFile(file) {
@@ -4259,10 +4318,20 @@ async function importaExcelFile(file) {
     const toInsert = [...nonDuplicates];
     const toUpdate = [];
     const extraCodePool = [...toInsert];
+    let keptExistingCount = 0;
+    let bulkChoice = null;
 
     for (let i = 0; i < duplicates.length; i++) {
       const { incoming, existing, matchInfo } = duplicates[i];
-      const choice = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
+      let choice = bulkChoice;
+
+      if (!choice) {
+        const resModal = await showDuplicateImportModal(incoming, existing, i + 1, duplicates.length, matchInfo);
+        choice = resModal.choice;
+        if (resModal.applyToAll) {
+          bulkChoice = choice;
+        }
+      }
 
       if (choice === 'replace') {
         const hasIncomingStorico = Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0;
@@ -4284,14 +4353,18 @@ async function importaExcelFile(file) {
         };
         toInsert.push(newRec);
         extraCodePool.push(newRec);
+      } else {
+        keptExistingCount += 1;
       }
     }
 
     for (const upd of toUpdate) {
       await ensureAutoGeoForRecord(upd);
+      await sleepMs(250);
     }
     for (const ins of toInsert) {
       await ensureAutoGeoForRecord(ins);
+      await sleepMs(250);
     }
 
     for (const upd of toUpdate) {
@@ -4317,10 +4390,11 @@ async function importaExcelFile(file) {
 
     await fetchInterventi();
     await showInfoNoticeModal(
-      `Importazione Excel completata: <b>${toInsert.length}</b> inserite, <b>${toUpdate.length}</b> sostituite.`
+      `Importazione Excel completata: <b>${toInsert.length}</b> inserite, <b>${toUpdate.length}</b> sostituite` +
+      (keptExistingCount > 0 ? `, <b>${keptExistingCount}</b> mantenute.` : '.')
     );
   } catch (err) {
-    alert('Errore lettura file Excel: ' + (err?.message || err));
+    alert('Errore lettura o importazione file Excel: ' + (err?.message || err));
   }
 }
 
@@ -4839,6 +4913,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
   inputImportaExcel.addEventListener('change', async (e) => {
     const file = e.target.files && e.target.files[0];
+    e.target.value = '';
     if (file) {
       await importaExcelFile(file);
     }

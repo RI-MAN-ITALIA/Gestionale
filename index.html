@@ -4096,11 +4096,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     'ESEGUITO': 'ESEGUITI',
     'ESEGUITI': 'ESEGUITI',
     'CONFERMATO ANNO IN CORSO': 'CONFERMATI ANNO IN CORSO',
-    'CONFERMATI ANNO IN CORSO': 'CONFERMATI ANNO IN CORSO',
-    'CONFERMATO ANNO SUCCESSIVO': 'CONFERMATI ANNO SUCCESSIVO',
     'CONFERMATI ANNO SUCCESSIVO': 'CONFERMATI ANNO SUCCESSIVO',
     'PREVENTIVO IN ATTESA': 'PREVENTIVI IN ATTESA',
-    'PREVENTIVI IN ATTESA': 'PREVENTIVI IN ATTESA',
     'RIFIUTATO': 'RIFIUTATI',
     'RIFIUTATI': 'RIFIUTATI',
     'DA CONTATTARE': 'DA CONTATTARE'
@@ -4172,6 +4169,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     flag_wapp: parseExcelBool(pick('wapp', 'flag_wapp')),
     flag_fatturato: parseExcelBool(pick('da fatturare', 'flag_fatturato')),
     flag_pagato: parseExcelBool(pick('da pagare', 'flag_pagato')),
+    flag_anno_prossimo: parseExcelBool(pick('anno prossimo', 'flag_anno_prossimo')),
+    flag_data_da_confermare: parseExcelBool(pick('data da confermare', 'flag_data_da_confermare')),
     flag_sopralluoghi: parseExcelBool(pick('sopralluoghi', 'flag_sopralluoghi')),
     flag_dissuasori: parseExcelBool(pick('dissuasori', 'flag_dissuasori')),
     flag_lavaggi: parseExcelBool(pick('lavaggi', 'flag_lavaggi')),
@@ -5463,8 +5462,21 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
+    filtroStato = 'TUTTI';
+    document.querySelectorAll('.stato-btn').forEach(btn => {
+      btn.classList.toggle('active-filter', btn.dataset.stato === 'TUTTI');
+    });
+
+    const tipSelect = document.getElementById('filtroTipologia');
+    if (tipSelect) tipSelect.value = 'TUTTI';
+
     sortField = '';
     sortDir = 'asc';
+    const sortSelect = document.getElementById('sortSelect');
+    if (sortSelect) sortSelect.value = '';
+    const btnDir = document.getElementById('btnSortDir');
+    if (btnDir) btnDir.textContent = '▲ Cresc.';
+
     activeQuickFilters.clear();
     document.getElementById('filtroRicerca').value = '';
     document.querySelectorAll('.quick-filter-btn').forEach(btn => {

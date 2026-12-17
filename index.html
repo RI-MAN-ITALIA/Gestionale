@@ -955,23 +955,23 @@
     .costo-euro-prefix {
       position: absolute;
       left: 10px;
-      color: var(--danger);
+      color: var(--text);
       font-weight: 700;
       font-size: 0.9rem;
       pointer-events: none;
     }
     .costo-voce-input {
-      color: var(--danger) !important;
+      color: var(--text) !important;
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
     .totale-costi-wrap .costo-euro-prefix {
-      color: #b91c1c;
+      color: var(--danger);
     }
     .totale-costi-input {
-      background: #fef2f2 !important;
-      border-color: #fca5a5 !important;
-      color: #b91c1c !important;
+      background: #f1f5f9 !important;
+      border-color: var(--border) !important;
+      color: var(--danger) !important;
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
@@ -1258,7 +1258,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v96</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v97</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1510,7 +1510,7 @@
           </select>
           <span class="filter-sub-label" style="margin-left: 8px; text-transform: none;">Ordina:</span>
           <select id="sortSelect" style="width: 225px;">
-            <option value="">Predefinito</option>
+            <option value="">Stato</option>
             <option value="nome">Nominativo</option>
             <option value="provenienza">Provenienza</option>
             <option value="paese">Comune</option>
@@ -1762,7 +1762,7 @@
       </div>
       <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
         <span class="small-note" id="geoStatus"></span>
-        <button type="button" id="btnApriGoogleMaps">Apri Google Maps ↗</button>
+        <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; padding: 0;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
         <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
       </div>
 
@@ -2036,7 +2036,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 96;
+const APP_RELEASE = 97;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";

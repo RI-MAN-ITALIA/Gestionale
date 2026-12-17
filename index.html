@@ -1010,16 +1010,17 @@
     .storico-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
     .storico-prossimo-flags-row {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 14px;
       align-items: center;
-      margin: -4px 0 12px;
-      padding: 7px 10px;
-      background: #f8fafc;
-      border: 1px dashed #cbd5e1;
+      margin-bottom: 12px;
+      padding: 8px 8px;
+      background: #fff;
+      border: 1px solid #e2e8f0;
       border-radius: 6px;
+      overflow-x: auto;
     }
-    .storico-prossimo-flags-row .checkbox-item { gap: 6px; font-size: 0.78rem; }
+    .storico-prossimo-flags-row .checkbox-item { gap: 4px; font-size: 0.78rem; }
     .storico-prossimo-flags-row .checkbox-item input[type="checkbox"] { width: 15px; height: 15px; }
     #prossimo_intervento_richiesto.is-da-confermare {
       color: #dc2626 !important;
@@ -1257,7 +1258,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. v95</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. v96</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1706,9 +1707,9 @@
       </div>
 
       <div class="checkbox-row" style="grid-template-columns: repeat(3, max-content); gap: 18px; margin-bottom: 12px;">
-        <label class="checkbox-item"><input type="checkbox" id="flag_sopralluoghi" /> SOPRALLUOGHI</label>
-        <label class="checkbox-item"><input type="checkbox" id="flag_dissuasori" /> DISSUASORI</label>
-        <label class="checkbox-item"><input type="checkbox" id="flag_lavaggi" /> LAVAGGI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_sopralluoghi" /><span class="map-flag-dot dot-sopralluoghi"></span> SOPRALLUOGHI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_dissuasori" /><span class="map-flag-dot dot-dissuasori"></span> DISSUASORI</label>
+        <label class="checkbox-item"><input type="checkbox" id="flag_lavaggi" /><span class="map-flag-dot dot-lavaggi"></span> LAVAGGI</label>
       </div>
 
       <!-- Riga 2: Codice Cliente - Provenienza - Nominativo -->
@@ -1761,6 +1762,7 @@
       </div>
       <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
         <span class="small-note" id="geoStatus"></span>
+        <button type="button" id="btnApriGoogleMaps">Apri Google Maps ↗</button>
         <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
       </div>
 
@@ -2034,7 +2036,7 @@
 </div>
 
 <script>
-const APP_RELEASE = 95;
+const APP_RELEASE = 96;
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -5154,6 +5156,29 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('cap').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('coordinate_gps').addEventListener('change', () => geocodeAndRoute(false));
+  document.getElementById('btnApriGoogleMaps').addEventListener('click', () => {
+    const indirizzo = document.getElementById('indirizzo').value.trim();
+    const cap = document.getElementById('cap').value.trim();
+    const comune = document.getElementById('comune').value.trim();
+    const gpsRaw = document.getElementById('coordinate_gps').value.trim();
+    const parts = gpsRaw.split(',').map(s => parseCoord(s));
+    const hasCoords = parts.length === 2 && parts[0] !== null && parts[1] !== null;
+    const itemForUrl = {
+      indirizzo,
+      cap,
+      comune,
+      latitudine: hasCoords ? parts[0] : null,
+      longitudine: hasCoords ? parts[1] : null
+    };
+    const query = hasCoords
+      ? `${itemForUrl.latitudine},${itemForUrl.longitudine}`
+      : `${indirizzo} ${cap} ${comune}`.trim();
+    if (!query) {
+      alert('Inserisci prima un indirizzo, un comune o le coordinate GPS.');
+      return;
+    }
+    window.open(buildMapsUrl(itemForUrl), '_blank', 'noopener,noreferrer');
+  });
   document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(true));
 
   document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);

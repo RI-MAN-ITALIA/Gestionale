@@ -1258,7 +1258,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 10.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2040,7 +2040,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.1";
+const APP_RELEASE = "10.2";
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -3308,21 +3308,27 @@ function closeTrashModal() {
 }
 
 async function moveIdsToTrash(ids) {
+  if (!Array.isArray(ids) || !ids.length) return true;
   const nowIso = new Date().toISOString();
-  const { error } = await supabaseClient
-    .from('interventi')
-    .update({ deleted_at: nowIso })
-    .in('id', ids);
+  const batchSize = 50;
 
-  if (error) {
-    if (/deleted_at/i.test(error.message || '')) {
-      await showInfoNoticeModal(
-        'Per usare il Cestino è necessario aggiungere la colonna <b>deleted_at</b> su Supabase.<br><br>Esegui nel SQL Editor:<br><code>ALTER TABLE public.interventi ADD COLUMN IF NOT EXISTS deleted_at timestamptz;</code>'
-      );
-    } else {
-      alert('Errore spostamento nel cestino: ' + error.message);
+  for (let i = 0; i < ids.length; i += batchSize) {
+    const chunk = ids.slice(i, i + batchSize);
+    const { error } = await supabaseClient
+      .from('interventi')
+      .update({ deleted_at: nowIso })
+      .in('id', chunk);
+
+    if (error) {
+      if (/deleted_at/i.test(error.message || '')) {
+        await showInfoNoticeModal(
+          'Per usare il Cestino è necessario aggiungere la colonna <b>deleted_at</b> su Supabase.<br><br>Esegui nel SQL Editor:<br><code>ALTER TABLE public.interventi ADD COLUMN IF NOT EXISTS deleted_at timestamptz;</code>'
+        );
+      } else {
+        alert(`Errore spostamento nel cestino (blocco ${Math.floor(i / batchSize) + 1}): ` + error.message);
+      }
+      return false;
     }
-    return false;
   }
   return true;
 }
@@ -3362,7 +3368,7 @@ async function eliminaDefinitivamenteDalCestino(id) {
 
 async function svuotaCestino() {
   if (!supabaseClient || !currentUser) return;
-  const trashedIds = getTrashedInterventi().map(x => x.id);
+  const trashedIds = getTrashedInterventi().map(x => x.id).filter(Boolean);
   if (!trashedIds.length) return;
 
   const confermato = await showActionConfirmModal(
@@ -3370,16 +3376,50 @@ async function svuotaCestino() {
   );
   if (!confermato) return;
 
-  const { error } = await supabaseClient
-    .from('interventi')
-    .delete()
-    .in('id', trashedIds);
-  if (error) {
-    alert('Errore svuotamento cestino: ' + error.message);
-    return;
+  const btnEmpty = document.getElementById('btnEmptyTrash');
+  const prevBtnText = btnEmpty ? btnEmpty.textContent : '';
+  if (btnEmpty) {
+    btnEmpty.disabled = true;
+    btnEmpty.textContent = 'Svuotamento...';
   }
-  await fetchInterventi();
-  renderTrashModal();
+
+  try {
+    const batchSize = 50;
+    let deletedCount = 0;
+
+    for (let i = 0; i < trashedIds.length; i += batchSize) {
+      const chunk = trashedIds.slice(i, i + batchSize);
+      if (btnEmpty) {
+        btnEmpty.textContent = `Eliminazione ${Math.min(i + chunk.length, trashedIds.length)}/${trashedIds.length}...`;
+      }
+      const { error } = await supabaseClient
+        .from('interventi')
+        .delete()
+        .in('id', chunk);
+
+      if (error) {
+        await fetchInterventi();
+        renderTrashModal();
+        alert(
+          `Errore durante lo svuotamento del cestino (eliminate ${deletedCount} su ${trashedIds.length}): ` +
+          error.message
+        );
+        return;
+      }
+      deletedCount += chunk.length;
+    }
+
+    await fetchInterventi();
+    renderTrashModal();
+    await showInfoNoticeModal(
+      `Cestino svuotato correttamente: <b>${deletedCount}</b> schede eliminate definitivamente.`
+    );
+  } finally {
+    if (btnEmpty) {
+      btnEmpty.disabled = getTrashedInterventi().length === 0;
+      btnEmpty.textContent = prevBtnText || 'Svuota Cestino';
+    }
+  }
 }
 
 async function eliminaScheda() {

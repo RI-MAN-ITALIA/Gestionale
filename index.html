@@ -991,6 +991,12 @@
       color: #b91c1c !important;
       font-weight: 700 !important;
     }
+    input#coordinate_gps.is-geo-approx {
+      background: #fef2f2 !important;
+      border-color: #ef4444 !important;
+      color: #b91c1c !important;
+      font-weight: 700 !important;
+    }
     .note-blue-input.has-content {
       background: #eff6ff !important;
       border-color: #93c5fd !important;
@@ -1258,7 +1264,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.4</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 10.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1802,7 +1808,9 @@
         <div class="field">
           <label for="modalita_accesso">Modalità di accesso</label>
           <select id="modalita_accesso">
+            <option value="A Terra">A Terra</option>
             <option value="Abbaino/Finestra">Abbaino/Finestra</option>
+            <option value="Elevatore">Elevatore</option>
             <option value="Marinara">Marinara</option>
             <option value="PLE">PLE</option>
             <option value="Scala 6M">Scala 6M</option>
@@ -2040,7 +2048,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.4";
+const APP_RELEASE = "10.6";
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2169,9 +2177,18 @@ function setActivePage(pageName) {
 function initMap() {
   if (!map) {
     map = L.map('map').setView([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], 9);
-    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+    const layerMappa = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
-    }).addTo(map);
+    });
+    const layerSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+      attribution: 'Tiles &copy; Esri'
+    });
+    layerMappa.addTo(map);
+    L.control.layers(
+      { 'Mappa': layerMappa, 'Satellite': layerSatellite },
+      null,
+      { position: 'topleft', collapsed: false }
+    ).addTo(map);
     L.circleMarker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], {
       radius: 8, color: '#0f172a', fillColor: '#0f172a', fillOpacity: 0.95
     }).addTo(map).bindPopup('<b>Sede Operativa: Druento</b>');
@@ -2634,45 +2651,92 @@ function lookupComuneInfo(comuneRaw, capRaw = '') {
   return match;
 }
 
+function normalizeAddressForGeo(indirizzo, comune) {
+  let cleanInd = String(indirizzo || '').trim()
+    .replace(/\bC\.so\b\.?/gi, 'Corso')
+    .replace(/\bV\.le\b\.?/gi, 'Viale')
+    .replace(/\bStr\.\s*/gi, 'Strada ')
+    .replace(/\bP\.zza\b\.?/gi, 'Piazza')
+    .replace(/\bFraz\.\s*/gi, 'Frazione ')
+    .replace(/\bLoc\.\s*/gi, 'Località ')
+    .replace(/\bV\.\s+/gi, 'Via ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  let cleanCom = String(comune || '').trim()
+    .replace(/\s*\([A-Z]{2}\)\s*$/i, '')
+    .trim();
+  return { cleanInd, cleanCom };
+}
+
+function aggiornaStileGpsApprox(isApprox) {
+  const el = document.getElementById('coordinate_gps');
+  if (!el) return;
+  el.classList.toggle('is-geo-approx', !!isApprox);
+}
+
 async function fetchCoordsForAddress(indirizzo, cap, comune) {
-  const cleanInd = String(indirizzo || '').trim();
-  const cleanCap = String(cap || '').trim();
-  const cleanCom = String(comune || '').trim();
+  const { cleanInd, cleanCom } = normalizeAddressForGeo(indirizzo, comune);
+  const cleanCap = String(cap || '').replace(/[^\d]/g, '').slice(0, 5);
   if (!cleanInd && !cleanCom && !cleanCap) return null;
 
-  const candidates = [];
-  if (cleanInd || cleanCom || cleanCap) {
-    candidates.push(`${cleanInd}, ${cleanCap} ${cleanCom}, Italia`.replace(/\s+,/g, ',').replace(/^,\s*/, ''));
-  }
-  if (cleanInd && cleanCom) {
-    candidates.push(`${cleanInd}, ${cleanCom}, Italia`);
-  }
-  if (cleanCom) {
-    candidates.push(`${cleanCom}, ${cleanCap} Italia`.trim() + ', Italia');
-  }
+  const isExactType = (r) => {
+    const t = String(r?.addresstype || r?.type || '').toLowerCase();
+    const cls = String(r?.class || '').toLowerCase();
+    if (['house', 'building', 'residential', 'address', 'amenity', 'shop', 'office', 'industrial', 'commercial'].includes(t)) return true;
+    if (cls === 'building' || cls === 'highway' || t === 'road') return true;
+    return false;
+  };
 
-  const uniqueQueries = [...new Set(candidates.map(q => q.replace(/\s+/g, ' ').trim()).filter(Boolean))];
-
-  for (const queryStr of uniqueQueries) {
+  const tryUrl = async (url, fallbackExact) => {
     try {
-      const res = await fetch(
-        `https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=it&limit=1&q=${encodeURIComponent(queryStr)}`,
-        { headers: { 'Accept': 'application/json' } }
-      );
-      if (!res.ok) continue;
+      const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
+      if (!res.ok) return null;
       const results = await res.json();
       if (Array.isArray(results) && results[0]) {
-        const lat = parseFloat(results[0].lat);
-        const lon = parseFloat(results[0].lon);
+        const r = results[0];
+        const lat = parseFloat(r.lat);
+        const lon = parseFloat(r.lon);
         if (!Number.isNaN(lat) && !Number.isNaN(lon)) {
-          const addr = results[0].address || {};
+          const addr = r.address || {};
           const postcode = String(addr.postcode || '').trim();
           const city = String(addr.city || addr.town || addr.village || addr.municipality || '').trim();
           const county = String(addr.county || addr.state_district || '').trim();
-          return { lat, lon, postcode, city, county };
+          const isExact = fallbackExact && isExactType(r);
+          return { lat, lon, postcode, city, county, isExact };
         }
       }
     } catch (_) {}
+    return null;
+  };
+
+  // 1. Ricerca strutturata con via + comune (+ cap)
+  if (cleanInd && cleanCom) {
+    const params = new URLSearchParams({
+      format: 'json',
+      addressdetails: '1',
+      countrycodes: 'it',
+      limit: '1',
+      street: cleanInd,
+      city: cleanCom,
+      country: 'Italy'
+    });
+    if (cleanCap) params.set('postalcode', cleanCap);
+    const res1 = await tryUrl(`https://nominatim.openstreetmap.org/search?${params.toString()}`, true);
+    if (res1) return res1;
+  }
+
+  // 2. Ricerca libera con indirizzo completo pulito
+  if (cleanInd && cleanCom) {
+    const q = `${cleanInd}, ${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`;
+    const res2 = await tryUrl(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=it&limit=1&q=${encodeURIComponent(q)}`, true);
+    if (res2) return res2;
+  }
+
+  // 3. Fallback solo comune (segnalato come approssimativo -> casella rossa)
+  if (cleanCom) {
+    const qCom = `${cleanCom}${cleanCap ? ' ' + cleanCap : ''}, Italia`;
+    const res3 = await tryUrl(`https://nominatim.openstreetmap.org/search?format=json&addressdetails=1&countrycodes=it&limit=1&q=${encodeURIComponent(qCom)}`, false);
+    if (res3) return { ...res3, isExact: false };
   }
   return null;
 }
@@ -2710,13 +2774,16 @@ async function geocodeAndRoute(forceFromAddress = true) {
 
   let lat = null, lon = null;
 
+  let geoWasApprox = false;
   if (forceFromAddress && (indirizzo || comune || cap)) {
     if (statusEl) statusEl.textContent = 'Ricerca coordinate...';
     const coords = await fetchCoordsForAddress(indirizzo, cap, comune);
     if (coords) {
       lat = coords.lat;
       lon = coords.lon;
+      geoWasApprox = !coords.isExact;
       document.getElementById('coordinate_gps').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+      aggiornaStileGpsApprox(geoWasApprox);
     }
   }
 
@@ -2743,7 +2810,11 @@ async function geocodeAndRoute(forceFromAddress = true) {
       const { kmAr, oreAr, highwayKmAr } = routeData;
       ricalcolaCostiDaTragitto(oreAr, kmAr, highwayKmAr);
       calcolaPrezziSuggeriti();
-      if (statusEl) statusEl.textContent = `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`;
+      if (statusEl) {
+        statusEl.textContent = geoWasApprox
+          ? `Indirizzo non trovato: posizione approssimativa (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`
+          : `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`;
+      }
       return { lat, lon, ...routeData };
     } else {
       if (statusEl) statusEl.textContent = 'Percorso non disponibile';
@@ -3051,6 +3122,7 @@ function fillForm(item) {
   document.getElementById('cap').value = item?.cap || '';
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
+  aggiornaStileGpsApprox(false);
 
   document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   document.getElementById('kw_totali').value = item?.kw_totali ?? 0;
@@ -4032,7 +4104,9 @@ function parseStoricoFromNormalizedMap(normalizedMap) {
 }
 
 const ALLOWED_MODALITA_ACCESSO = [
+  'A Terra',
   'Abbaino/Finestra',
+  'Elevatore',
   'Marinara',
   'PLE',
   'Scala 6M',
@@ -4416,11 +4490,11 @@ async function importaExcelFile(file) {
 
     for (const upd of toUpdate) {
       await ensureAutoGeoForRecord(upd);
-      await sleepMs(250);
+      await sleepMs(1100);
     }
     for (const ins of toInsert) {
       await ensureAutoGeoForRecord(ins);
-      await sleepMs(250);
+      await sleepMs(1100);
     }
 
     for (const upd of toUpdate) {
@@ -4738,7 +4812,36 @@ function renderMapMarkers() {
       popupAnchor: [0, -11]
     });
 
-    const marker = L.marker([coords.lat, coords.lon], { icon }).addTo(markersLayer);
+    const marker = L.marker([coords.lat, coords.lon], { icon, draggable: true }).addTo(markersLayer);
+    marker.on('dragend', async (ev) => {
+      const pos = ev.target.getLatLng();
+      const newLat = Number(pos.lat.toFixed(6));
+      const newLon = Number(pos.lng.toFixed(6));
+      const newGps = `${newLat.toFixed(6)}, ${newLon.toFixed(6)}`;
+      item.latitudine = newLat;
+      item.longitudine = newLon;
+      item.coordinate_gps = newGps;
+      if (selectedId === item.id) {
+        const gpsEl = document.getElementById('coordinate_gps');
+        if (gpsEl) gpsEl.value = newGps;
+        aggiornaStileGpsApprox(false);
+      }
+      if (supabaseClient && currentUser && item.id) {
+        const { error } = await supabaseClient
+          .from('interventi')
+          .update({
+            latitudine: newLat,
+            longitudine: newLon,
+            coordinate_gps: newGps,
+            updated_at: new Date().toISOString()
+          })
+          .eq('id', item.id);
+        if (error) {
+          alert('Errore salvataggio nuova posizione PIN: ' + error.message);
+        }
+      }
+      showMapDetailCard(item);
+    });
     const telHrefPopup = normalizzaTelefonoHref(item.telefono);
     const telPopupHtml = telHrefPopup
       ? `<a class="map-detail-link" href="tel:${escapeHtml(telHrefPopup)}">${escapeHtml(item.telefono)}</a>`
@@ -5286,7 +5389,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('cap').addEventListener('change', () => geocodeAndRoute(true));
-  document.getElementById('coordinate_gps').addEventListener('change', () => geocodeAndRoute(false));
+  document.getElementById('coordinate_gps').addEventListener('change', () => {
+    aggiornaStileGpsApprox(false);
+    geocodeAndRoute(false);
+  });
   document.getElementById('btnApriGoogleMaps').addEventListener('click', () => {
     const indirizzo = document.getElementById('indirizzo').value.trim();
     const cap = document.getElementById('cap').value.trim();

@@ -2068,7 +2068,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.5";
+const APP_RELEASE = "11.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4098,6 +4098,8 @@ const EXCEL_BASE_HEADERS = [
   'Sopralluoghi',
   'Dissuasori',
   'Lavaggi',
+  'Anno Prossimo',
+  'Data da confermare',
   'Prossimo Intervento',
   'Note Generali'
 ];
@@ -4161,6 +4163,8 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Sopralluoghi': item.flag_sopralluoghi ? 'SI' : 'NO',
     'Dissuasori': item.flag_dissuasori ? 'SI' : 'NO',
     'Lavaggi': item.flag_lavaggi ? 'SI' : 'NO',
+    'Anno Prossimo': item.flag_anno_prossimo ? 'SI' : 'NO',
+    'Data da confermare': item.flag_data_da_confermare ? 'SI' : 'NO',
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
     'Note Generali': item.note || ''
   };

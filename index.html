@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 11.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 11.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1326,6 +1326,10 @@
     <div class="field">
       <label for="sbKey">Supabase Anon Key</label>
       <input type="text" id="sbKey" placeholder="sb_publishable_..." />
+    </div>
+    <div class="field">
+      <label for="gmKey">Google Maps API Key (opzionale)</label>
+      <input type="text" id="gmKey" placeholder="AIzaSy... (vuoto = usa OpenStreetMap)" />
     </div>
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
@@ -2064,7 +2068,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.1";
+const APP_RELEASE = "11.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2076,6 +2080,7 @@ const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
 const DEFAULT_SUPABASE_URL = "https://ylncygeswndtpczchfoz.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_6lHmB5AStwlsNK10ZBMOWw_QCLshOf1";
+const DEFAULT_GOOGLE_MAPS_KEY = "AIzaSyCs8AeH70pZryP9CitsyNv9ruU-n5Kha4M";
 const PREFIX_MAP = {
   'INDUSTRIALI': 'IND',
   'PRIVATI-CONDOMINI': 'PRV',
@@ -2105,7 +2110,41 @@ const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
+let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWindow = null;
+let googleMapsLoadPromise = null;
+let activeMapEngine = 'leaflet'; // 'google' | 'leaflet'
 let unlockedPinId = null;
+
+function getGoogleMapsApiKey() {
+  return (localStorage.getItem('gm_key') || DEFAULT_GOOGLE_MAPS_KEY || '').trim();
+}
+
+function loadGoogleMapsSdk() {
+  const apiKey = getGoogleMapsApiKey();
+  if (!apiKey) return Promise.resolve(false);
+  if (window.google && window.google.maps && window.google.maps.Map) {
+    return Promise.resolve(true);
+  }
+  if (googleMapsLoadPromise) return googleMapsLoadPromise;
+
+  googleMapsLoadPromise = new Promise((resolve) => {
+    const scriptId = 'google-maps-sdk-script';
+    const existing = document.getElementById(scriptId);
+    if (existing) existing.remove();
+    const script = document.createElement('script');
+    script.id = scriptId;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=it&region=IT`;
+    script.async = true;
+    script.defer = true;
+    script.onload = () => resolve(!!(window.google && window.google.maps && window.google.maps.Map));
+    script.onerror = () => {
+      googleMapsLoadPromise = null;
+      resolve(false);
+    };
+    document.head.appendChild(script);
+  });
+  return googleMapsLoadPromise;
+}
 
 
 function roundToWholeNumber(val) {
@@ -2192,14 +2231,91 @@ function setActivePage(pageName) {
   document.getElementById('mappaFilterBar').style.display = pageName === 'mappa' ? 'flex' : 'none';
 
   if (pageName === 'mappa') {
-    initMap();
-    hideMapDetailCard();
-    renderMapMarkers();
+    (async () => {
+      await initMap();
+      hideMapDetailCard();
+      renderMapMarkers();
+    })();
   }
 }
 
-function initMap() {
+function makeGooglePinSvgDataUrl(colorLeft, colorRight, borderColor, borderWidth, isUnlocked) {
+  const stroke = isUnlocked ? '#ef4444' : (borderColor || '#ffffff');
+  const sw = isUnlocked ? 3 : (borderWidth || 2);
+  const svg = colorLeft === colorRight
+    ? `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><circle cx="14" cy="14" r="10.5" fill="${colorLeft}" stroke="${stroke}" stroke-width="${sw}"/></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 28 28"><defs><clipPath id="c"><circle cx="14" cy="14" r="10.5"/></clipPath></defs><g clip-path="url(#c)"><rect x="0" y="0" width="14" height="28" fill="${colorLeft}"/><rect x="14" y="0" width="14" height="28" fill="${colorRight}"/></g><circle cx="14" cy="14" r="10.5" fill="none" stroke="${stroke}" stroke-width="${sw}"/></svg>`;
+  return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+}
+
+async function initMap() {
+  const mapEl = document.getElementById('map');
+  if (!mapEl) return;
+
+  const gmKey = getGoogleMapsApiKey();
+  if (gmKey) {
+    const ok = await loadGoogleMapsSdk();
+    if (ok) {
+      activeMapEngine = 'google';
+      if (!googleMap) {
+        const card = document.getElementById('mapDetailCard');
+        if (map) {
+          try { map.remove(); } catch (_) {}
+          map = null;
+          markersLayer = null;
+        }
+        const gContainer = document.createElement('div');
+        gContainer.id = 'googleMapCanvas';
+        gContainer.style.cssText = 'width:100%; height:100%; border-radius:8px;';
+        mapEl.innerHTML = '';
+        mapEl.appendChild(gContainer);
+        if (card) mapEl.appendChild(card);
+
+        googleMap = new google.maps.Map(gContainer, {
+          center: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
+          zoom: 9,
+          mapTypeId: 'roadmap',
+          mapTypeControl: true,
+          mapTypeControlOptions: {
+            style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,
+            position: google.maps.ControlPosition.TOP_LEFT,
+            mapTypeIds: ['roadmap', 'hybrid', 'satellite']
+          },
+          streetViewControl: true,
+          fullscreenControl: true
+        });
+        googleInfoWindow = new google.maps.InfoWindow();
+        googleSedeMarker = new google.maps.Marker({
+          position: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
+          map: googleMap,
+          title: SEDE_DRUENTO.label,
+          icon: {
+            url: 'img/Logo_pin.png',
+            scaledSize: new google.maps.Size(38, 38),
+            anchor: new google.maps.Point(19, 38)
+          }
+        });
+        googleSedeMarker.addListener('click', () => {
+          googleInfoWindow.setContent(`<b>${SEDE_DRUENTO.label}</b><br>${SEDE_DRUENTO.address}`);
+          googleInfoWindow.open(googleMap, googleSedeMarker);
+        });
+      }
+      setTimeout(() => {
+        if (googleMap && window.google?.maps?.event) {
+          google.maps.event.trigger(googleMap, 'resize');
+        }
+      }, 150);
+      return;
+    }
+  }
+
+  activeMapEngine = 'leaflet';
   if (!map) {
+    const card = document.getElementById('mapDetailCard');
+    if (mapEl.querySelector('#googleMapCanvas')) {
+      mapEl.innerHTML = '';
+      if (card) mapEl.appendChild(card);
+    }
     map = L.map('map').setView([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], 9);
     const layerMappa = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap'
@@ -2266,8 +2382,11 @@ async function loadComuni() {
 function initSupabaseFromStorage() {
   const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
   const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_KEY).trim();
+  const gmKey = getGoogleMapsApiKey();
   document.getElementById('sbUrl').value = url;
   document.getElementById('sbKey').value = key;
+  const gmEl = document.getElementById('gmKey');
+  if (gmEl) gmEl.value = gmKey;
   if (url && key && window.supabase) {
     supabaseClient = window.supabase.createClient(url, key);
   } else {
@@ -2279,8 +2398,11 @@ function initSupabaseFromStorage() {
 function openConfigModal() {
   const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
   const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_KEY).trim();
+  const gmKey = getGoogleMapsApiKey();
   document.getElementById('sbUrl').value = url;
   document.getElementById('sbKey').value = key;
+  const gmEl = document.getElementById('gmKey');
+  if (gmEl) gmEl.value = gmKey;
   document.getElementById('configModal').classList.add('is-open');
 }
 
@@ -2712,6 +2834,32 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
   const cleanCap = String(cap || '').replace(/[^\d]/g, '').slice(0, 5);
   if (!cleanInd && !cleanCom && !cleanCap) return null;
 
+  const gmKey = getGoogleMapsApiKey();
+  if (gmKey) {
+    try {
+      const q = `${cleanInd ? cleanInd + ', ' : ''}${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
+      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(q)}&region=it&language=it&key=${encodeURIComponent(gmKey)}`;
+      const res = await fetch(url);
+      if (res.ok) {
+        const data = await res.json();
+        if (data.status === 'OK' && Array.isArray(data.results) && data.results[0]) {
+          const r = data.results[0];
+          const loc = r.geometry?.location;
+          if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
+            const locType = r.geometry?.location_type || '';
+            const comps = Array.isArray(r.address_components) ? r.address_components : [];
+            const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
+            const postcode = getComp('postal_code');
+            const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
+            const county = getComp('administrative_area_level_2');
+            const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment'].includes(t)));
+            return { lat: loc.lat, lon: loc.lng, postcode, city, county, isExact };
+          }
+        }
+      }
+    } catch (_) {}
+  }
+
   const isExactType = (r) => {
     const t = String(r?.addresstype || r?.type || '').toLowerCase();
     const cls = String(r?.class || '').toLowerCase();
@@ -2775,6 +2923,47 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
 }
 
 async function computeRouteFromCoords(lat, lon) {
+  const gmKey = getGoogleMapsApiKey();
+  if (gmKey) {
+    try {
+      const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': gmKey,
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.legs.steps.distanceMeters,routes.legs.steps.navigationInstruction'
+        },
+        body: JSON.stringify({
+          origin: { location: { latLng: { latitude: SEDE_DRUENTO.lat, longitude: SEDE_DRUENTO.lon } } },
+          destination: { location: { latLng: { latitude: Number(lat), longitude: Number(lon) } } },
+          travelMode: 'DRIVE',
+          routingPreference: 'TRAFFIC_UNAWARE',
+          languageCode: 'it-IT'
+        })
+      });
+      if (res.ok) {
+        const json = await res.json();
+        const route = json?.routes?.[0];
+        if (route && Number.isFinite(route.distanceMeters)) {
+          const durSec = parseFloat(String(route.duration || '0s').replace('s', '')) || 0;
+          const kmAr = (route.distanceMeters / 1000) * 2;
+          const oreAr = (durSec / 3600) * 2;
+          let highwayMeters = 0;
+          for (const leg of route.legs || []) {
+            for (const step of leg.steps || []) {
+              const instr = String(step?.navigationInstruction?.instructions || '').toLowerCase();
+              if (instr.includes('autostrada') || /\ba\d{1,2}\b/.test(instr)) {
+                highwayMeters += Number(step.distanceMeters) || 0;
+              }
+            }
+          }
+          const highwayKmAr = (highwayMeters / 1000) * 2;
+          return { kmAr, oreAr, highwayKmAr };
+        }
+      }
+    } catch (_) {}
+  }
+
   const url = `https://router.project-osrm.org/route/v1/driving/${SEDE_DRUENTO.lon},${SEDE_DRUENTO.lat};${lon},${lat}?overview=false&steps=true`;
   const r = await fetch(url);
   if (!r.ok) return null;
@@ -4640,7 +4829,7 @@ function hideMapDetailCard() {
   unlockedPinId = null;
   const card = document.getElementById('mapDetailCard');
   if (card) card.style.display = 'none';
-  if (hadUnlocked && markersLayer) renderMapMarkers();
+  if (hadUnlocked && (markersLayer || googleMap)) renderMapMarkers();
 }
 
 function showMapDetailCard(item) {
@@ -4806,9 +4995,22 @@ function updateMappaDropdownLabels() {
   }
 }
 
+function clearGoogleMarkers() {
+  if (Array.isArray(googleMarkers)) {
+    for (const m of googleMarkers) {
+      try { m.setMap(null); } catch (_) {}
+    }
+  }
+  googleMarkers = [];
+}
+
 function renderMapMarkers() {
-  if (!markersLayer) return;
-  markersLayer.clearLayers();
+  if (activeMapEngine === 'google' && googleMap) {
+    clearGoogleMarkers();
+  } else {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+  }
   updateMappaDropdownLabels();
 
   const useMultiStateColors = mappaStatiSelezionati.size > 1;
@@ -4902,6 +5104,84 @@ function renderMapMarkers() {
     if (isUnlocked) {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
+    if (activeMapEngine === 'google' && googleMap) {
+      let cLeft = '#38bdf8', cRight = '#38bdf8', bCol = '#ffffff', bWidth = 2;
+      if (useMultiStateColors) {
+        const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+        cLeft = statoCol; cRight = statoCol; bCol = '#ffffff'; bWidth = 2;
+      } else {
+        const hasCyanBorder = hasLav && (hasDis || hasSop);
+        bCol = hasCyanBorder ? '#38bdf8' : '#ffffff';
+        bWidth = hasCyanBorder ? 3 : 1.5;
+        if (hasDis && hasSop) {
+          cLeft = '#0f172a'; cRight = '#facc15';
+        } else if (hasDis) {
+          cLeft = '#0f172a'; cRight = '#0f172a';
+        } else if (hasSop) {
+          cLeft = '#facc15'; cRight = '#facc15';
+        } else if (hasLav) {
+          cLeft = '#38bdf8'; cRight = '#38bdf8'; bCol = '#0f172a'; bWidth = 1;
+        } else {
+          const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+          cLeft = statoCol; cRight = statoCol; bCol = '#ffffff'; bWidth = 2;
+        }
+      }
+      const gMarker = new google.maps.Marker({
+        position: { lat: coords.lat, lng: coords.lon },
+        map: googleMap,
+        title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
+        draggable: isUnlocked,
+        icon: {
+          url: makeGooglePinSvgDataUrl(cLeft, cRight, bCol, bWidth, isUnlocked),
+          scaledSize: new google.maps.Size(isUnlocked ? 30 : 26, isUnlocked ? 30 : 26),
+          anchor: new google.maps.Point(isUnlocked ? 15 : 13, isUnlocked ? 15 : 13)
+        }
+      });
+      gMarker.addListener('dragend', async (ev) => {
+        const newLat = Number(ev.latLng.lat().toFixed(6));
+        const newLon = Number(ev.latLng.lng().toFixed(6));
+        const newGps = `${newLat.toFixed(6)}, ${newLon.toFixed(6)}`;
+        const confermato = await showActionConfirmModal(
+          `Confermi la nuova posizione del PIN per <b>${escapeHtml(item.nome || 'cliente')}</b>?<br><span class="small-note">Nuove coordinate: ${escapeHtml(newGps)}</span>`
+        );
+        if (!confermato) {
+          gMarker.setPosition({ lat: coords.lat, lng: coords.lon });
+          return;
+        }
+        item.latitudine = newLat;
+        item.longitudine = newLon;
+        item.coordinate_gps = newGps;
+        unlockedPinId = null;
+        if (selectedId === item.id) {
+          const gpsEl = document.getElementById('coordinate_gps');
+          if (gpsEl) gpsEl.value = newGps;
+          aggiornaStileGpsApprox(false);
+        }
+        if (supabaseClient && currentUser && item.id) {
+          const { error } = await supabaseClient
+            .from('interventi')
+            .update({
+              latitudine: newLat,
+              longitudine: newLon,
+              coordinate_gps: newGps,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', item.id);
+          if (error) {
+            alert('Errore salvataggio nuova posizione PIN: ' + error.message);
+          }
+        }
+        renderMapMarkers();
+        showMapDetailCard(item);
+      });
+      gMarker.addListener('click', () => {
+        selectedId = item.id;
+        showMapDetailCard(item);
+      });
+      googleMarkers.push(gMarker);
+      continue;
+    }
+
     const icon = L.divIcon({
       className: '',
       html: htmlIcon,
@@ -5146,13 +5426,40 @@ document.addEventListener('DOMContentLoaded', async () => {
   document.getElementById('btnSalvaConfig').addEventListener('click', async () => {
     const newUrl = document.getElementById('sbUrl').value.trim();
     const newKey = document.getElementById('sbKey').value.trim();
+    const oldGmKey = getGoogleMapsApiKey();
+    const newGmKey = (document.getElementById('gmKey')?.value || '').trim();
     if (newUrl) localStorage.setItem('sb_url', newUrl);
     else localStorage.removeItem('sb_url');
     if (newKey) localStorage.setItem('sb_key', newKey);
     else localStorage.removeItem('sb_key');
+    if (newGmKey) localStorage.setItem('gm_key', newGmKey);
+    else localStorage.removeItem('gm_key');
+
+    if (newGmKey !== oldGmKey) {
+      googleMapsLoadPromise = null;
+      googleMap = null;
+      googleMarkers = [];
+      googleSedeMarker = null;
+      if (map) {
+        try { map.remove(); } catch (_) {}
+        map = null;
+        markersLayer = null;
+      }
+      const mapEl = document.getElementById('map');
+      if (mapEl) {
+        const card = document.getElementById('mapDetailCard');
+        mapEl.innerHTML = '';
+        if (card) mapEl.appendChild(card);
+      }
+    }
+
     initSupabaseFromStorage();
     closeConfigModal();
     await checkSession();
+    if (activePage === 'mappa') {
+      await initMap();
+      renderMapMarkers();
+    }
   });
 
   document.getElementById('btnEsportaExcel').addEventListener('click', esportaExcelFiltrato);

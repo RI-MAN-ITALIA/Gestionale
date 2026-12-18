@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.7</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 10.9</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1661,6 +1661,8 @@
               <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2028" /><span>2028</span></label>
             </div>
           </div>
+          <input type="text" id="filtroMappaRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="width: 280px; max-width: 100%;" />
+          <button type="button" id="btnResetMappaFiltri" class="btn-reset-filtri">↺ Reset</button>
         </div>
       </div>
     </div>
@@ -2062,8 +2064,14 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.7";
-const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
+const APP_RELEASE = "10.9";
+const SEDE_DRUENTO = {
+  lat: 45.127245,
+  lon: 7.578949,
+  address: 'Via Aldo Moro 9, 10040 Druento',
+  label: 'Sede RI-MAN'
+};
+let sedeMarker = null;
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
 const DEFAULT_SUPABASE_URL = "https://ylncygeswndtpczchfoz.supabase.co";
@@ -2205,13 +2213,22 @@ function initMap() {
       null,
       { position: 'topleft', collapsed: false }
     ).addTo(map);
-    L.circleMarker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], {
-      radius: 8, color: '#0f172a', fillColor: '#0f172a', fillOpacity: 0.95
-    }).addTo(map).bindPopup('<b>Sede Operativa: Druento</b>');
+    const sedeIcon = L.icon({
+      iconUrl: 'img/Logo_pin.png',
+      iconSize: [38, 38],
+      iconAnchor: [19, 38],
+      tooltipAnchor: [0, -34],
+      popupAnchor: [0, -34]
+    });
+    sedeMarker = L.marker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], { icon: sedeIcon }).addTo(map);
+    sedeMarker.bindTooltip(SEDE_DRUENTO.label, { permanent: false, direction: 'top' });
+    sedeMarker.bindPopup(`<b>${SEDE_DRUENTO.label}</b><br>${SEDE_DRUENTO.address}`);
     markersLayer = L.layerGroup().addTo(map);
   }
   setTimeout(() => map.invalidateSize(), 150);
 }
+
+
 
 async function loadComuni() {
   const fallback = [
@@ -4795,7 +4812,13 @@ function renderMapMarkers() {
     }
 
     if (filtroMappa !== 'TUTTI') {
-      return tipCat === filtroMappa;
+      if (tipCat !== filtroMappa) return false;
+    }
+
+    const searchMappa = (document.getElementById('filtroMappaRicerca')?.value || '').trim().toLowerCase();
+    if (searchMappa) {
+      const hay = `${item.codice_cliente || ''} ${item.nome || ''} ${item.comune || ''} ${item.indirizzo || ''} ${item.provenienza || ''} ${item.stato || ''} ${tipCat}`.toLowerCase();
+      if (!hay.includes(searchMappa)) return false;
     }
 
     return true;
@@ -5712,6 +5735,34 @@ document.addEventListener('DOMContentLoaded', async () => {
       filtroMappa = btn.dataset.mappa;
       renderMapMarkers();
     });
+  });
+
+  document.getElementById('filtroMappaRicerca')?.addEventListener('input', () => {
+    renderMapMarkers();
+  });
+
+  document.getElementById('btnResetMappaFiltri')?.addEventListener('click', () => {
+    filtroMappa = 'TUTTI';
+    document.querySelectorAll('.mappa-btn').forEach(btn => {
+      btn.classList.toggle('active-filter', btn.dataset.mappa === 'TUTTI');
+    });
+
+    mappaStatiSelezionati.clear();
+    mappaStatiSelezionati.add('CONFERMATI ANNO IN CORSO');
+    document.querySelectorAll('.chk-mappa-stato').forEach(chk => {
+      chk.checked = chk.value === 'CONFERMATI ANNO IN CORSO';
+    });
+
+    mappaAnniSelezionati.clear();
+    document.querySelectorAll('.chk-mappa-anno').forEach(chk => {
+      chk.checked = false;
+    });
+
+    const mapSearchEl = document.getElementById('filtroMappaRicerca');
+    if (mapSearchEl) mapSearchEl.value = '';
+
+    hideMapDetailCard();
+    renderMapMarkers();
   });
 
   const isZeroPlaceholder = (val) => {

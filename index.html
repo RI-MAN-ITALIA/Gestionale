@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.9</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 11.1</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2064,7 +2064,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.9";
+const APP_RELEASE = "11.1";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2930,6 +2930,36 @@ async function ensureAutoGeoForRecord(record) {
   return record;
 }
 
+function haversineKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const toRad = d => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function getDistanzaSedeKm(item) {
+  if (item) {
+    const coords = getItemCoords(item);
+    if (coords) {
+      return haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, coords.lat, coords.lon);
+    }
+    const kmAr = Number(item.km_tragitto) || 0;
+    if (kmAr > 0) return kmAr / 2;
+  }
+  const gpsRaw = document.getElementById('coordinate_gps')?.value || '';
+  const parts = gpsRaw.split(',').map(s => parseCoord(s));
+  if (parts.length === 2 && parts[0] !== null && parts[1] !== null) {
+    return haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, parts[0], parts[1]);
+  }
+  const kmForm = Number(document.getElementById('km_tragitto')?.value) || 0;
+  return kmForm > 0 ? kmForm / 2 : 0;
+}
+
 function calcolaPrezziSuggeriti() {
   const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
@@ -2944,33 +2974,38 @@ function calcolaPrezziSuggeriti() {
   document.getElementById('dettaglioStimato').textContent =
     `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
-  const kmAttuali = parseFloat(document.getElementById('km_tragitto').value) || 0;
-  const eseguiti = getActiveInterventi().filter(x => x.stato === 'ESEGUITI' && x.id !== selectedId && (Number(x.prezzo_definitivo) || 0) > 0);
+  const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
+  const distSedeAttuale = getDistanzaSedeKm(null);
 
-  if (eseguiti.length === 0) {
+  const eseguitiSimili = getActiveInterventi().filter(x => {
+    if (x.stato !== 'ESEGUITI' || x.id === selectedId) return false;
+    const prezzoVal = Number(x.prezzo_definitivo) || 0;
+    if (prezzoVal <= 0) return false;
+
+    const tipX = String(x.tipologia_intervento || x.categoria_mappa || '').trim().toUpperCase();
+    if (tipologiaAttuale && tipX !== tipologiaAttuale) return false;
+
+    const sMod = Number(x.n_moduli) || 0;
+    const sKw = Number(x.kw_totali) || 0;
+    if (Math.abs(moduli - sMod) > 30) return false;
+    if (Math.abs(kw - sKw) > 50) return false;
+
+    const distSedeX = getDistanzaSedeKm(x);
+    if (Math.abs(distSedeAttuale - distSedeX) > 15) return false;
+
+    return true;
+  });
+
+  if (eseguitiSimili.length === 0) {
     document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(stimato);
-    document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO storico: allineato a Stimato';
+    document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO simile (±30 mod, ±50 kW, ±15 km sede): allineato a Stimato';
     return;
   }
 
-  let pesoTotale = 0;
-  let sommaPesata = 0;
-  for (const s of eseguiti) {
-    const sMod = Number(s.n_moduli) || 1;
-    const sKw = Number(s.kw_totali) || 1;
-    const sKm = Number(s.km_tragitto) || 0;
-    const distDiff =
-      Math.abs(moduli - sMod) / Math.max(moduli, sMod, 1) +
-      Math.abs(kw - sKw) / Math.max(kw, sKw, 1) +
-      Math.abs(kmAttuali - sKm) / Math.max(kmAttuali, sKm, 10);
-    const peso = 1 / (0.25 + distDiff);
-    pesoTotale += peso;
-    sommaPesata += (Number(s.prezzo_definitivo) || 0) * peso;
-  }
-
-  const prezzoMedio = sommaPesata / pesoTotale;
+  const sommaPrezzi = eseguitiSimili.reduce((acc, s) => acc + (Number(s.prezzo_definitivo) || 0), 0);
+  const prezzoMedio = sommaPrezzi / eseguitiSimili.length;
   document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(prezzoMedio);
-  document.getElementById('dettaglioMedio').textContent = `Basato su ${eseguiti.length} lavori ESEGUITI simili`;
+  document.getElementById('dettaglioMedio').textContent = `Media su ${eseguitiSimili.length} ESEGUITI simili (±30 mod, ±50 kW, ±15 km sede)`;
 }
 
 function getExtraCostiPreventivo() {
@@ -5426,6 +5461,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (!selectedId) {
       document.getElementById('codice_cliente').value = generaCodiceProgressivo(e.target.value);
     }
+    calcolaPrezziSuggeriti();
   });
 
   const comuneInput = document.getElementById('comune');

@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 11.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 11.7</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1770,8 +1770,8 @@
         </div>
       </div>
 
-      <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
-      <div class="form-grid-4" style="margin-bottom: 6px;">
+      <!-- Riga 4: Comune - CAP - Provincia - Indirizzo -->
+      <div class="form-grid-4" style="margin-bottom: 6px; grid-template-columns: 1.2fr 0.65fr 0.65fr 1.5fr;">
         <div class="field">
           <label for="comune">Comune</label>
           <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
@@ -1782,18 +1782,26 @@
           <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
         </div>
         <div class="field">
+          <label for="provincia">Provincia</label>
+          <input type="text" id="provincia" maxlength="2" placeholder="Es. TO" style="text-transform: uppercase;" />
+        </div>
+        <div class="field">
           <label for="indirizzo">Indirizzo</label>
           <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
         </div>
-        <div class="field">
+      </div>
+      <!-- Riga GPS: Coordinate GPS a sinistra + pulsanti Google Maps e Calcola GPS & Percorso -->
+      <div class="inline-btn-row" style="justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
+        <div class="field" style="flex: 1 1 280px; min-width: 240px; margin-bottom: 0;">
           <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
           <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
+          <div class="small-note" id="geoAddressConfirm" style="margin-top: 4px; color: #475569; font-style: italic;"></div>
         </div>
-      </div>
-      <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
-        <span class="small-note" id="geoStatus"></span>
-        <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; padding: 0;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-        <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
+        <div class="inline-btn-row" style="justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
+          <span class="small-note" id="geoStatus"></span>
+          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; padding: 0;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+          <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
+        </div>
       </div>
 
       <hr class="section-divider" />
@@ -2068,7 +2076,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.6";
+const APP_RELEASE = "11.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2806,19 +2814,65 @@ function lookupComuneInfo(comuneRaw, capRaw = '') {
   return match;
 }
 
+
+const PROVINCIA_NOME_TO_SIGLA = {
+  'agrigento':'AG','alessandria':'AL','ancona':'AN','aosta':'AO','arezzo':'AR','ascoli piceno':'AP',
+  'asti':'AT','avellino':'AV','bari':'BA','barletta-andria-trani':'BT','belluno':'BL','benevento':'BN',
+  'bergamo':'BG','biella':'BI','bologna':'BO','bolzano':'BZ','brescia':'BS','brindisi':'BR',
+  'cagliari':'CA','caltanissetta':'CL','campobasso':'CB','caserta':'CE','catania':'CT','catanzaro':'CZ',
+  'chieti':'CH','como':'CO','cosenza':'CS','cremona':'CR','crotone':'KR','cuneo':'CN','enna':'EN',
+  'fermo':'FM','ferrara':'FE','firenze':'FI','foggia':'FG','forli-cesena':'FC','forlì-cesena':'FC',
+  'frosinone':'FR','genova':'GE','gorizia':'GO','grosseto':'GR','imperia':'IM','isernia':'IS',
+  'la spezia':'SP','latina':'LT','lecce':'LE','lecco':'LC','livorno':'LI','lodi':'LO','lucca':'LU',
+  'macerata':'MC','mantova':'MN','massa-carrara':'MS','matera':'MT','messina':'ME','milano':'MI',
+  'modena':'MO','monza e della brianza':'MB','napoli':'NA','novara':'NO','nuoro':'NU','oristano':'OR',
+  'padova':'PD','palermo':'PA','parma':'PR','pavia':'PV','perugia':'PG','pesaro e urbino':'PU',
+  'pescara':'PE','piacenza':'PC','pisa':'PI','pistoia':'PT','pordenone':'PN','potenza':'PZ','prato':'PO',
+  'ragusa':'RG','ravenna':'RA','reggio calabria':'RC','reggio emilia':'RE','rieti':'RI','rimini':'RN',
+  'roma':'RM','rovigo':'RO','salerno':'SA','sassari':'SS','savona':'SV','siena':'SI','siracusa':'SR',
+  'sondrio':'SO','taranto':'TA','teramo':'TE','terni':'TR','torino':'TO','trapani':'TP','trento':'TN',
+  'treviso':'TV','trieste':'TS','udine':'UD','varese':'VA','venezia':'VE','verbano-cusio-ossola':'VB',
+  'vercelli':'VC','verona':'VR','vibo valentia':'VV','vicenza':'VI','viterbo':'VT'
+};
+
+function normalizzaSiglaProvincia(val) {
+  const raw = String(val || '').trim();
+  if (!raw) return '';
+  const mParen = raw.match(/\(([A-Za-z]{2})\)/);
+  if (mParen) return mParen[1].toUpperCase();
+  const alpha = raw.replace(/[^A-Za-zÀ-ÿ\s-]/g, '').trim();
+  if (/^[A-Za-z]{2}$/.test(alpha)) return alpha.toUpperCase();
+  const key = alpha.toLowerCase();
+  return PROVINCIA_NOME_TO_SIGLA[key] || '';
+}
+
+function aggiornaConfermaIndirizzoGps(text) {
+  const el = document.getElementById('geoAddressConfirm');
+  if (!el) return;
+  const msg = String(text || '').trim();
+  el.textContent = msg ? `Indirizzo confermato da Google: ${msg}` : '';
+}
+
 function normalizeAddressForGeo(indirizzo, comune) {
   let cleanInd = String(indirizzo || '').trim()
     .replace(/\bC\.so\b\.?/gi, 'Corso')
     .replace(/\bV\.le\b\.?/gi, 'Viale')
     .replace(/\bStr\.\s*/gi, 'Strada ')
     .replace(/\bP\.zza\b\.?/gi, 'Piazza')
+    .replace(/\bP\.za\b\.?/gi, 'Piazza')
     .replace(/\bFraz\.\s*/gi, 'Frazione ')
     .replace(/\bLoc\.\s*/gi, 'Località ')
     .replace(/\bV\.\s+/gi, 'Via ')
+    .replace(/\bS\.N\.C\.?\b/gi, '')
+    .replace(/\bS\.R\.L\.?\b/gi, '')
+    .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/\s*,\s*,/g, ',')
     .replace(/\s+/g, ' ')
     .trim();
   let cleanCom = String(comune || '').trim()
     .replace(/\s*\([A-Z]{2}\)\s*$/i, '')
+    .replace(/\b\d{5}\b/g, '')
+    .replace(/\s+/g, ' ')
     .trim();
   return { cleanInd, cleanCom };
 }
@@ -2866,10 +2920,12 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
       const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
       const postcode = getComp('postal_code');
       const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
-      const county = getComp('administrative_area_level_2');
+      const countyComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
+      const county = countyComp?.long_name || '';
+      const provinceCode = normalizzaSiglaProvincia(countyComp?.short_name || county);
       const hasStreetMatch = (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'intersection'].includes(t));
       const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && hasStreetMatch);
-      return { lat: loc.lat, lon: loc.lng, postcode, city, county, isExact, formattedAddress: r.formatted_address || '' };
+      return { lat: loc.lat, lon: loc.lng, postcode, city, county, provinceCode, isExact, formattedAddress: r.formatted_address || '' };
     };
 
     try {
@@ -3046,6 +3102,14 @@ async function geocodeAndRoute(forceFromAddress = true) {
       geoWasApprox = !coords.isExact;
       lastGeoFormatted = coords.formattedAddress || '';
       document.getElementById('coordinate_gps').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+      if (coords.postcode) document.getElementById('cap').value = String(coords.postcode).replace(/[^\d]/g, '').slice(0, 5);
+      if (coords.provinceCode && document.getElementById('provincia')) {
+        document.getElementById('provincia').value = coords.provinceCode;
+      }
+      if (coords.city && !document.getElementById('comune').value.trim()) {
+        document.getElementById('comune').value = coords.city;
+      }
+      aggiornaConfermaIndirizzoGps(lastGeoFormatted);
       aggiornaStileGpsApprox(geoWasApprox);
     }
   }
@@ -3090,35 +3154,36 @@ async function geocodeAndRoute(forceFromAddress = true) {
   }
 }
 
-function enrichAddressFieldsForRecord(record, geoResult = null) {
-  const comInfo = lookupComuneInfo(record.comune || geoResult?.city || '', record.cap || geoResult?.postcode || '');
-  const resolvedComune = String(record.comune || '').trim() || String(comInfo?.nome || geoResult?.city || '').trim();
-  const resolvedCap = String(record.cap || '').trim() || String(comInfo?.cap || geoResult?.postcode || '').replace(/[^\d]/g, '').slice(0, 5);
-  const provSigla = String(comInfo?.provincia || '').trim().toUpperCase();
+function enrichAddressFieldsForRecord(record, geoResult = null, overwriteLocation = false) {
+  const cleanComIn = normalizeAddressForGeo(record.indirizzo, record.comune).cleanCom;
+  const cleanIndIn = normalizeAddressForGeo(record.indirizzo, record.comune).cleanInd;
+  if (cleanIndIn) record.indirizzo = cleanIndIn;
 
-  if (resolvedComune) {
-    record.comune = resolvedComune;
-  }
-  if (resolvedCap) {
-    record.cap = resolvedCap;
-  }
-  if (provSigla && record.comune && !/\([A-Z]{2}\)$/.test(record.comune)) {
-    record.comune = `${record.comune} (${provSigla})`;
+  const comInfo = lookupComuneInfo(geoResult?.city || cleanComIn || '', geoResult?.postcode || record.cap || '');
+  const resolvedComune = overwriteLocation
+    ? String(geoResult?.city || comInfo?.nome || cleanComIn || record.comune || '').trim()
+    : String(record.comune || '').trim() || String(comInfo?.nome || geoResult?.city || '').trim();
+  const resolvedCap = overwriteLocation
+    ? String(geoResult?.postcode || comInfo?.cap || record.cap || '').replace(/[^\d]/g, '').slice(0, 5)
+    : String(record.cap || '').trim() || String(comInfo?.cap || geoResult?.postcode || '').replace(/[^\d]/g, '').slice(0, 5);
+  const provSigla = normalizzaSiglaProvincia(
+    overwriteLocation
+      ? (geoResult?.provinceCode || geoResult?.county || comInfo?.provincia || record.provincia || '')
+      : (record.provincia || comInfo?.provincia || geoResult?.provinceCode || geoResult?.county || '')
+  );
+
+  if (resolvedComune) record.comune = resolvedComune.replace(/\s*\([A-Z]{2}\)\s*$/i, '').trim();
+  if (resolvedCap) record.cap = resolvedCap;
+  if (provSigla) record.provincia = provSigla;
+  if (geoResult?.formattedAddress) {
+    record.indirizzo_google_confermato = geoResult.formattedAddress;
   }
 }
 
-async function ensureAutoGeoForRecord(record) {
-  let lat = parseCoord(record.latitudine);
-  let lon = parseCoord(record.longitudine);
+async function ensureAutoGeoForRecord(record, forceOverwrite = false) {
+  let lat = forceOverwrite ? null : parseCoord(record.latitudine);
+  let lon = forceOverwrite ? null : parseCoord(record.longitudine);
   let geoResult = null;
-
-  if ((lat === null || lon === null) && record.coordinate_gps) {
-    const parts = String(record.coordinate_gps).split(',').map(s => parseCoord(s));
-    if (parts.length === 2 && parts[0] !== null && parts[1] !== null) {
-      lat = parts[0];
-      lon = parts[1];
-    }
-  }
 
   if ((lat === null || lon === null) && (record.indirizzo || record.comune || record.cap)) {
     geoResult = await fetchCoordsForAddress(record.indirizzo, record.cap, record.comune);
@@ -3128,26 +3193,50 @@ async function ensureAutoGeoForRecord(record) {
     }
   }
 
-  enrichAddressFieldsForRecord(record, geoResult);
+  if ((lat === null || lon === null) && record.coordinate_gps) {
+    const parts = String(record.coordinate_gps).split(',').map(s => parseCoord(s));
+    if (parts.length === 2 && parts[0] !== null && parts[1] !== null) {
+      lat = parts[0];
+      lon = parts[1];
+    }
+  }
+
+  enrichAddressFieldsForRecord(record, geoResult, forceOverwrite);
 
   if (lat !== null && lon !== null) {
     record.latitudine = lat;
     record.longitudine = lon;
-    if (!String(record.coordinate_gps || '').trim()) {
-      record.coordinate_gps = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-    }
+    record.coordinate_gps = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
 
-    const hasKm = Number(record.km_tragitto) > 0;
-    const hasTempo = Number(record.tempo_tragitto_ore) > 0;
-    if (!hasKm || !hasTempo) {
+    const hasKm = !forceOverwrite && Number(record.km_tragitto) > 0;
+    const hasTempo = !forceOverwrite && Number(record.tempo_tragitto_ore) > 0;
+    if (!hasKm || !hasTempo || forceOverwrite) {
       try {
         const routeData = await computeRouteFromCoords(lat, lon);
         if (routeData) {
-          const carbLitro = Number(record.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
+          const carbLitro = Number(record.prezzo_carburante_litro || record.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
           const kmAr = hasKm ? Number(record.km_tragitto) : routeData.kmAr;
           const oreAr = hasTempo ? Number(record.tempo_tragitto_ore) : routeData.oreAr;
           record.km_tragitto = Number(kmAr.toFixed(1));
           record.tempo_tragitto_ore = Number(oreAr.toFixed(4));
+          record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
+          record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
+          record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
+          if (routeData.highwayKmAr !== null && routeData.highwayKmAr !== undefined) {
+            record.pedaggi = Number((Math.max(0, routeData.highwayKmAr) * 0.08).toFixed(2));
+          }
+          const totSp = (Number(record.costo_tempo_tragitto) || 0) +
+                        (Number(record.costo_km_usura) || 0) +
+                        (Number(record.costo_carburante) || 0) +
+                        (Number(record.pedaggi) || 0);
+          record.totale_costi_spostamento = Number(totSp.toFixed(2));
+          const moduli = Math.max(0, parseInt(record.n_moduli, 10) || 0);
+          const kw = Math.max(0, parseFloat(record.kw_totali) || 0);
+          const mq = moduli * 2.4;
+          const quotaOre = ((moduli / 60) + 1) * 180;
+          const quotaKw = (kw * 10) + 100;
+          const quotaMq = (mq * 2) + 100;
+          record.prezzo_stimato = Math.round((quotaOre + quotaKw + quotaMq) / 3);
           record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
           record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
           record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
@@ -3419,8 +3508,10 @@ function fillForm(item) {
   document.getElementById('email').value = item?.email || '';
   document.getElementById('comune').value = item?.comune || '';
   document.getElementById('cap').value = item?.cap || '';
+  if (document.getElementById('provincia')) document.getElementById('provincia').value = normalizzaSiglaProvincia(item?.provincia || item?.comune || '');
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
+  aggiornaConfermaIndirizzoGps(item?.indirizzo_google_confermato || '');
   aggiornaStileGpsApprox(false);
 
   document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
@@ -4792,11 +4883,11 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
-      await ensureAutoGeoForRecord(upd);
+      await ensureAutoGeoForRecord(upd, true);
       await sleepMs(1100);
     }
     for (const ins of toInsert) {
-      await ensureAutoGeoForRecord(ins);
+      await ensureAutoGeoForRecord(ins, true);
       await sleepMs(1100);
     }
 

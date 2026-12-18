@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 11.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 11.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2068,7 +2068,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.2";
+const APP_RELEASE = "11.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2836,27 +2836,66 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
 
   const gmKey = getGoogleMapsApiKey();
   if (gmKey) {
+    const queryGoogle = async (componentsStr, addressStr) => {
+      const params = new URLSearchParams({
+        region: 'it',
+        language: 'it',
+        key: gmKey
+      });
+      if (componentsStr) params.set('components', componentsStr);
+      if (addressStr) params.set('address', addressStr);
+      const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
+      if (!res.ok) return null;
+      const data = await res.json();
+      if (data.status !== 'OK' || !Array.isArray(data.results) || !data.results.length) return null;
+
+      const pickBest = (results) => {
+        const rank = (locType) => (
+          locType === 'ROOFTOP' ? 4 :
+          locType === 'RANGE_INTERPOLATED' ? 3 :
+          locType === 'GEOMETRIC_CENTER' ? 2 : 1
+        );
+        return [...results].sort((a, b) => rank(b.geometry?.location_type) - rank(a.geometry?.location_type))[0];
+      };
+
+      const r = pickBest(data.results);
+      const loc = r.geometry?.location;
+      if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return null;
+      const locType = r.geometry?.location_type || '';
+      const comps = Array.isArray(r.address_components) ? r.address_components : [];
+      const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
+      const postcode = getComp('postal_code');
+      const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
+      const county = getComp('administrative_area_level_2');
+      const hasStreetMatch = (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'intersection'].includes(t));
+      const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && hasStreetMatch);
+      return { lat: loc.lat, lon: loc.lng, postcode, city, county, isExact, formattedAddress: r.formatted_address || '' };
+    };
+
     try {
-      const q = `${cleanInd ? cleanInd + ', ' : ''}${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
-      const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(q)}&region=it&language=it&key=${encodeURIComponent(gmKey)}`;
-      const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.status === 'OK' && Array.isArray(data.results) && data.results[0]) {
-          const r = data.results[0];
-          const loc = r.geometry?.location;
-          if (loc && Number.isFinite(loc.lat) && Number.isFinite(loc.lng)) {
-            const locType = r.geometry?.location_type || '';
-            const comps = Array.isArray(r.address_components) ? r.address_components : [];
-            const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
-            const postcode = getComp('postal_code');
-            const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
-            const county = getComp('administrative_area_level_2');
-            const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment'].includes(t)));
-            return { lat: loc.lat, lon: loc.lng, postcode, city, county, isExact };
-          }
-        }
+      const compParts = ['country:IT'];
+      if (cleanCom) compParts.push(`locality:${cleanCom}`);
+      if (cleanCap) compParts.push(`postal_code:${cleanCap}`);
+      const compStr = compParts.join('|');
+
+      // 1. Ricerca strutturata con components (evita omonimie e deviazioni su altri comuni)
+      if (cleanInd) {
+        const addr1 = `${cleanInd}, ${cleanCom || cleanCap}, Italia`.replace(/^,\s*/, '');
+        const res1 = await queryGoogle(compStr, addr1);
+        if (res1 && res1.isExact) return res1;
+
+        // 2. Fallback ricerca libera con CAP/Comune se il civico o frazione non è in components
+        const addr2 = `${cleanInd}, ${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
+        const res2 = await queryGoogle('country:IT', addr2);
+        if (res2 && res2.isExact) return res2;
+        if (res1) return res1;
+        if (res2) return res2;
       }
+
+      // 3. Fallback solo Comune/CAP (segnalato come approssimativo)
+      const addr3 = `${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.trim();
+      const res3 = await queryGoogle(compStr, addr3);
+      if (res3) return { ...res3, isExact: false };
     } catch (_) {}
   }
 
@@ -2997,6 +3036,7 @@ async function geocodeAndRoute(forceFromAddress = true) {
   let lat = null, lon = null;
 
   let geoWasApprox = false;
+  let lastGeoFormatted = '';
   if (forceFromAddress && (indirizzo || comune || cap)) {
     if (statusEl) statusEl.textContent = 'Ricerca coordinate...';
     const coords = await fetchCoordsForAddress(indirizzo, cap, comune);
@@ -3004,6 +3044,7 @@ async function geocodeAndRoute(forceFromAddress = true) {
       lat = coords.lat;
       lon = coords.lon;
       geoWasApprox = !coords.isExact;
+      lastGeoFormatted = coords.formattedAddress || '';
       document.getElementById('coordinate_gps').value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
       aggiornaStileGpsApprox(geoWasApprox);
     }
@@ -3033,9 +3074,10 @@ async function geocodeAndRoute(forceFromAddress = true) {
       ricalcolaCostiDaTragitto(oreAr, kmAr, highwayKmAr);
       calcolaPrezziSuggeriti();
       if (statusEl) {
+        const addrNote = lastGeoFormatted ? ` · ${lastGeoFormatted}` : '';
         statusEl.textContent = geoWasApprox
-          ? `Indirizzo non trovato: posizione approssimativa (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`
-          : `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)`;
+          ? `Indirizzo non trovato: posizione approssimativa (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)${addrNote}`
+          : `A/R calcolato (${kmAr.toFixed(1)} km, ${oreAr.toFixed(2)} h)${addrNote}`;
       }
       return { lat, lon, ...routeData };
     } else {
@@ -5816,23 +5858,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     const cap = document.getElementById('cap').value.trim();
     const comune = document.getElementById('comune').value.trim();
     const gpsRaw = document.getElementById('coordinate_gps').value.trim();
-    const parts = gpsRaw.split(',').map(s => parseCoord(s));
-    const hasCoords = parts.length === 2 && parts[0] !== null && parts[1] !== null;
-    const itemForUrl = {
-      indirizzo,
-      cap,
-      comune,
-      latitudine: hasCoords ? parts[0] : null,
-      longitudine: hasCoords ? parts[1] : null
-    };
-    const query = hasCoords
-      ? `${itemForUrl.latitudine},${itemForUrl.longitudine}`
-      : `${indirizzo} ${cap} ${comune}`.trim();
+    const addressQuery = [indirizzo, [cap, comune].filter(Boolean).join(' ')].filter(Boolean).join(', ').trim();
+    const query = addressQuery || gpsRaw;
     if (!query) {
       alert('Inserisci prima un indirizzo, un comune o le coordinate GPS.');
       return;
     }
-    window.open(buildMapsUrl(itemForUrl), '_blank', 'noopener,noreferrer');
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
   document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(true));
 

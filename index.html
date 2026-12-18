@@ -770,6 +770,20 @@
       border-color: #fca5a5;
       color: #991b1b;
     }
+    .srv-pin-circle.is-unlocked, .srv-pin-split.is-unlocked {
+      outline: 3px solid #ef4444;
+      outline-offset: 2px;
+      transform: scale(1.12);
+    }
+    .map-pin-status {
+      font-size: 0.76rem;
+      color: #475569;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      padding: 6px 8px;
+      margin-top: 8px;
+    }
     .map-detail-actions {
       display: flex;
       flex-wrap: wrap;
@@ -1264,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 10.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 10.7</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2048,7 +2062,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "10.6";
+const APP_RELEASE = "10.7";
 const SEDE_DRUENTO = { lat: 45.1402, lon: 7.5774 };
 const DEFAULT_PREZZO_CARBURANTE = 2.20;
 const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
@@ -2083,6 +2097,8 @@ const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
 let comuniItaliani = [];
 let map = null, markersLayer = null;
+let unlockedPinId = null;
+
 
 function roundToWholeNumber(val) {
   const num = Number(val);
@@ -4568,8 +4584,11 @@ function buildWhatsAppUrl(item) {
 }
 
 function hideMapDetailCard() {
+  const hadUnlocked = unlockedPinId !== null;
+  unlockedPinId = null;
   const card = document.getElementById('mapDetailCard');
   if (card) card.style.display = 'none';
+  if (hadUnlocked && markersLayer) renderMapMarkers();
 }
 
 function showMapDetailCard(item) {
@@ -4641,7 +4660,13 @@ function showMapDetailCard(item) {
       <div class="map-detail-line"><b>Prossimo intervento confermato:</b> ${progData}</div>
     </div>
 
+    <div class="map-pin-status" id="mapPinStatus">
+      ${unlockedPinId === item.id
+        ? '<b style="color:#b91c1c;">PIN sbloccato:</b> trascina il PIN sulla mappa e conferma la nuova posizione.'
+        : 'PIN bloccato per evitare spostamenti involontari.'}
+    </div>
     <div class="map-detail-actions">
+      <button type="button" id="btnTogglePinMove">${unlockedPinId === item.id ? 'Blocca PIN' : 'Sposta PIN'}</button>
       <button type="button" class="primary" id="btnMapOpenScheda">Apri scheda completa</button>
       ${waBtnHtml}
     </div>
@@ -4652,6 +4677,17 @@ function showMapDetailCard(item) {
   document.getElementById('btnCloseMapCard')?.addEventListener('click', (e) => {
     e.stopPropagation();
     hideMapDetailCard();
+  });
+
+  document.getElementById('btnTogglePinMove')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (unlockedPinId === item.id) {
+      unlockedPinId = null;
+    } else {
+      unlockedPinId = item.id;
+    }
+    renderMapMarkers();
+    showMapDetailCard(item);
   });
 
   document.getElementById('btnMapOpenScheda')?.addEventListener('click', (e) => {
@@ -4804,6 +4840,10 @@ function renderMapMarkers() {
       }
     }
 
+    const isUnlocked = unlockedPinId === item.id;
+    if (isUnlocked) {
+      htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
+    }
     const icon = L.divIcon({
       className: '',
       html: htmlIcon,
@@ -4812,15 +4852,26 @@ function renderMapMarkers() {
       popupAnchor: [0, -11]
     });
 
-    const marker = L.marker([coords.lat, coords.lon], { icon, draggable: true }).addTo(markersLayer);
+    const marker = L.marker([coords.lat, coords.lon], { icon, draggable: isUnlocked }).addTo(markersLayer);
     marker.on('dragend', async (ev) => {
       const pos = ev.target.getLatLng();
       const newLat = Number(pos.lat.toFixed(6));
       const newLon = Number(pos.lng.toFixed(6));
       const newGps = `${newLat.toFixed(6)}, ${newLon.toFixed(6)}`;
+
+      const confermato = await showActionConfirmModal(
+        `Confermi la nuova posizione del PIN per <b>${escapeHtml(item.nome || 'cliente')}</b>?<br><span class="small-note">Nuove coordinate: ${escapeHtml(newGps)}</span>`
+      );
+      if (!confermato) {
+        marker.setLatLng([coords.lat, coords.lon]);
+        return;
+      }
+
       item.latitudine = newLat;
       item.longitudine = newLon;
       item.coordinate_gps = newGps;
+      unlockedPinId = null;
+
       if (selectedId === item.id) {
         const gpsEl = document.getElementById('coordinate_gps');
         if (gpsEl) gpsEl.value = newGps;
@@ -4840,6 +4891,7 @@ function renderMapMarkers() {
           alert('Errore salvataggio nuova posizione PIN: ' + error.message);
         }
       }
+      renderMapMarkers();
       showMapDetailCard(item);
     });
     const telHrefPopup = normalizzaTelefonoHref(item.telefono);

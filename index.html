@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>RI-MAN Gestionale — v11.7</title>
+  <title>RI-MAN Gestionale Interventi</title>
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -814,10 +814,6 @@
 
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
-    .form-grid-addr { display: grid; grid-template-columns: 1.25fr 0.65fr 0.65fr 1.65fr 1.15fr; gap: 12px; margin-bottom: 6px; align-items: end; }
-    .gps-reverse-note { font-size: 11.5px; color: #334155; margin-top: 4px; line-height: 1.35; min-height: 16px; }
-    .gps-reverse-note.is-ok { color: #166534; }
-    .gps-reverse-note.is-warn { color: #b45309; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
 
     /* Griglia uniforme a 4 colonne uguali per tutte le 8 celle Costi Spostamento */
@@ -921,7 +917,7 @@
       align-items: end;
     }
     @media (max-width: 780px) {
-      .form-grid-3, .form-grid-4, .form-grid-addr, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid, .preventivo-costi-extra-grid, .preventivo-finale-grid { grid-template-columns: 1fr; }
+      .form-grid-3, .form-grid-4, .form-grid-2, .costi-spostamento-grid, .preventivo-align-grid, .preventivo-costi-extra-grid, .preventivo-finale-grid { grid-template-columns: 1fr; }
     }
     .field { display: flex; flex-direction: column; gap: 4px; position: relative; margin-bottom: 10px; min-width: 0; }
     .form-grid-2 .field, .form-grid-3 .field, .form-grid-4 .field { margin-bottom: 0; }
@@ -1774,8 +1770,8 @@
         </div>
       </div>
 
-      <!-- Riga 4: Comune - CAP - Provincia - Indirizzo - Coordinate GPS -->
-      <div class="form-grid-addr">
+      <!-- Riga 4: Comune - CAP - Indirizzo - Coordinate GPS -->
+      <div class="form-grid-4" style="margin-bottom: 6px;">
         <div class="field">
           <label for="comune">Comune</label>
           <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
@@ -1786,17 +1782,12 @@
           <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
         </div>
         <div class="field">
-          <label for="provincia">Provincia</label>
-          <input type="text" id="provincia" maxlength="2" placeholder="Es. TO" style="text-transform:uppercase;" />
-        </div>
-        <div class="field">
           <label for="indirizzo">Indirizzo</label>
           <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
         </div>
         <div class="field">
           <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
           <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
-          <div class="gps-reverse-note" id="gpsReverseAddress" aria-live="polite"></div>
         </div>
       </div>
       <div class="inline-btn-row" style="justify-content: flex-end; margin-bottom: 12px;">
@@ -2077,7 +2068,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.7";
+const APP_RELEASE = "11.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2832,218 +2823,6 @@ function normalizeAddressForGeo(indirizzo, comune) {
   return { cleanInd, cleanCom };
 }
 
-
-const PROVINCIA_NAME_TO_SIGLA = {
-  'agrigento':'AG','alessandria':'AL','ancona':'AN','aosta':'AO','arezzo':'AR','ascoli piceno':'AP','asti':'AT','avellino':'AV',
-  'bari':'BA','barletta-andria-trani':'BT','belluno':'BL','benevento':'BN','bergamo':'BG','biella':'BI','bologna':'BO','bolzano':'BZ',
-  'brescia':'BS','brindisi':'BR','cagliari':'CA','caltanissetta':'CL','campobasso':'CB','caserta':'CE','catania':'CT','catanzaro':'CZ',
-  'chieti':'CH','como':'CO','cosenza':'CS','cremona':'CR','crotone':'KR','cuneo':'CN','enna':'EN','fermo':'FM','ferrara':'FE',
-  'firenze':'FI','foggia':'FG','forli-cesena':'FC','forlì-cesena':'FC','frosinone':'FR','genova':'GE','gorizia':'GO','grosseto':'GR',
-  'imperia':'IM','isernia':'IS','la spezia':'SP','l aquila':'AQ','l'aquila':'AQ','latina':'LT','lecce':'LE','lecco':'LC','livorno':'LI',
-  'lodi':'LO','lucca':'LU','macerata':'MC','mantova':'MN','massa-carrara':'MS','matera':'MT','messina':'ME','milano':'MI','modena':'MO',
-  'monza e della brianza':'MB','napoli':'NA','novara':'NO','nuoro':'NU','oristano':'OR','padova':'PD','palermo':'PA',
-  'parma':'PR','pavia':'PV','perugia':'PG','pesaro e urbino':'PU','pescara':'PE','piacenza':'PC','pisa':'PI','pistoia':'PT','pordenone':'PN',
-  'potenza':'PZ','prato':'PO','ragusa':'RG','ravenna':'RA','reggio calabria':'RC','reggio nell emilia':'RE','reggio nell'emilia':'RE',
-  'reggio emilia':'RE','rieti':'RI','rimini':'RN','roma':'RM','rovigo':'RO','salerno':'SA','sassari':'SS','savona':'SV','siena':'SI',
-  'siracusa':'SR','sondrio':'SO','sud sardegna':'SU','taranto':'TA','teramo':'TE','terni':'TR','torino':'TO','trapani':'TP','trento':'TN',
-  'treviso':'TV','trieste':'TS','udine':'UD','varese':'VA','venezia':'VE','verbano-cusio-ossola':'VB','vercelli':'VC','verona':'VR',
-  'vibo valentia':'VV','vicenza':'VI','viterbo':'VT'
-};
-
-function normalizeProvinciaSigla(raw) {
-  const s = String(raw || '').trim();
-  if (!s) return '';
-  const mSigla = s.match(/\b([A-Za-z]{2})\b/);
-  if (mSigla) {
-    const up = mSigla[1].toUpperCase();
-    if (Object.values(PROVINCIA_NAME_TO_SIGLA).includes(up)) return up;
-  }
-  const norm = s.toLowerCase()
-    .replace(/^(città metropolitana di|provincia di|citta metropolitana di|prov\.?\s*di)\s+/i, '')
-    .replace(/[’']/g, "'")
-    .replace(/\s+/g, ' ')
-    .trim();
-  if (PROVINCIA_NAME_TO_SIGLA[norm]) return PROVINCIA_NAME_TO_SIGLA[norm];
-  const noAcc = norm.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  if (PROVINCIA_NAME_TO_SIGLA[noAcc]) return PROVINCIA_NAME_TO_SIGLA[noAcc];
-  return s.length === 2 ? s.toUpperCase() : '';
-}
-
-function toItalianTitleCase(str) {
-  const minor = new Set(['di','del','della','dello','dei','degli','delle','da','dal','dalla','dai','dagli','dalle','in','nel','nella','nei','negli','nelle','su','sul','sulla','e','ed','al','allo','ai','agli','alle','con','per','tra','fra']);
-  return String(str || '')
-    .split(/(\s+|-|'|’)/)
-    .map((tok, idx) => {
-      if (!tok || /^[\s\-'’]+$/.test(tok)) return tok;
-      const lower = tok.toLowerCase();
-      if (/^(via|corso|c\.so|strada|str\.?|piazza|p\.za|viale|v\.le|vicolo|largo|località|localita|loc\.?|frazione|fraz\.?|regione|reg\.?|borgata|borgo|cascina|contrada|sp|ss)$/i.test(tok)) {
-        const mapPrefix = { 'c.so':'Corso','str.':'Strada','p.za':'Piazza','v.le':'Viale','loc.':'Località','fraz.':'Frazione','reg.':'Regione' };
-        return mapPrefix[lower] || (lower.charAt(0).toUpperCase() + lower.slice(1));
-      }
-      if (idx > 0 && minor.has(lower)) return lower;
-      return lower.charAt(0).toUpperCase() + lower.slice(1);
-    })
-    .join('');
-}
-
-function cleanComuneCapProvinciaIndirizzo(comuneRaw, capRaw, provRaw, indirizzoRaw) {
-  let comune = String(comuneRaw || '').trim();
-  let cap = String(capRaw || '').replace(/[^\d]/g, '').slice(0, 5);
-  let provincia = normalizeProvinciaSigla(provRaw);
-  let indirizzo = String(indirizzoRaw || '').trim();
-
-  const capInComune = comune.match(/\b(\d{5})\b/);
-  if (!cap && capInComune) { cap = capInComune[1]; comune = comune.replace(capInComune[0], ' '); }
-  const provParenComune = comune.match(/\(([A-Za-z]{2})\)/);
-  if (!provincia && provParenComune) { provincia = normalizeProvinciaSigla(provParenComune[1]); comune = comune.replace(provParenComune[0], ' '); }
-
-  const capInInd = indirizzo.match(/\b(\d{5})\b/);
-  if (!cap && capInInd) { cap = capInInd[1]; indirizzo = indirizzo.replace(capInInd[0], ' '); }
-  const provParenInd = indirizzo.match(/\(([A-Za-z]{2})\)/);
-  if (!provincia && provParenInd) { provincia = normalizeProvinciaSigla(provParenInd[1]); indirizzo = indirizzo.replace(provParenInd[0], ' '); }
-
-  comune = comune.replace(/\s*-\s*[A-Za-z]{2}\s*$/i, '').replace(/\s+/g, ' ').trim();
-  indirizzo = indirizzo
-    .replace(/\b(italia|italy)\b/gi, ' ')
-    .replace(/\s*,\s*,/g, ',')
-    .replace(/\s+/g, ' ')
-    .replace(/^[,\s-]+|[,\s-]+$/g, '')
-    .trim();
-
-  comune = comune ? toItalianTitleCase(comune) : '';
-  indirizzo = indirizzo ? toItalianTitleCase(indirizzo) : '';
-
-  return { comune, cap, provincia, indirizzo };
-}
-
-async function reverseGeocodeCoords(lat, lon) {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    try {
-      const params = new URLSearchParams({ latlng: `${lat},${lon}`, language: 'it', region: 'it', key: gmKey });
-      const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
-      if (res.ok) {
-        const data = await res.json();
-        if (data.status === 'OK' && Array.isArray(data.results) && data.results.length) {
-          const r = data.results[0];
-          const comps = Array.isArray(r.address_components) ? r.address_components : [];
-          const getComp = (t) => comps.find(c => (c.types || []).includes(t));
-          const postcode = getComp('postal_code')?.long_name || '';
-          const locality = getComp('locality')?.long_name || getComp('administrative_area_level_3')?.long_name || '';
-          const provShort = getComp('administrative_area_level_2')?.short_name || '';
-          const provLong = getComp('administrative_area_level_2')?.long_name || '';
-          const provincia = normalizeProvinciaSigla(provShort || provLong);
-          return { formattedAddress: r.formatted_address || '', postcode, locality, provincia };
-        }
-      }
-    } catch (_) {}
-  }
-  try {
-    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}`;
-    const res = await fetch(url, { headers: { 'Accept': 'application/json' } });
-    if (res.ok) {
-      const data = await res.json();
-      const addr = data?.address || {};
-      const postcode = addr.postcode || '';
-      const locality = addr.city || addr.town || addr.village || addr.municipality || '';
-      const provincia = normalizeProvinciaSigla(addr.county_code || addr.state_district || addr.county || '');
-      return { formattedAddress: data?.display_name || '', postcode, locality, provincia };
-    }
-  } catch (_) {}
-  return null;
-}
-
-function setReverseAddressUI(text, status = 'neutral') {
-  const el = document.getElementById('gpsReverseAddress');
-  if (!el) return;
-  el.classList.remove('is-ok', 'is-warn');
-  if (!text) { el.textContent = ''; return; }
-  el.textContent = text;
-  if (status === 'ok') el.classList.add('is-ok');
-  if (status === 'warn') el.classList.add('is-warn');
-}
-
-async function confirmCoordsReverseAddress(lat, lon, expectedComune = '', expectedCap = '') {
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-    setReverseAddressUI('', 'neutral');
-    return null;
-  }
-  setReverseAddressUI('Verifica indirizzo GPS in corso...', 'neutral');
-  const rev = await reverseGeocodeCoords(lat, lon);
-  if (!rev || !rev.formattedAddress) {
-    setReverseAddressUI('Conferma indirizzo GPS non disponibile', 'warn');
-    return null;
-  }
-  const expCom = String(expectedComune || '').trim().toLowerCase();
-  const revCom = String(rev.locality || '').trim().toLowerCase();
-  const expCap = String(expectedCap || '').trim();
-  const revCap = String(rev.postcode || '').trim();
-  const mismatch = (expCom && revCom && !rev.formattedAddress.toLowerCase().includes(expCom)) ||
-                   (expCap && revCap && expCap !== revCap);
-  const prefix = mismatch ? '⚠ Conferma GPS (verifica): ' : '✓ Conferma GPS: ';
-  setReverseAddressUI(prefix + rev.formattedAddress, mismatch ? 'warn' : 'ok');
-  return rev;
-}
-
-function forceRecalculateRecordTechAndCosts(rec) {
-  const moduli = Math.max(0, Math.round(parseExcelNumber(rec.n_moduli, 0)));
-  const kw = Math.max(0, parseExcelNumber(rec.kw_totali, 0));
-  rec.n_moduli = moduli;
-  rec.kw_totali = kw;
-
-  const kmAr = Math.max(0, Number(rec.km_tragitto) || 0);
-  const tempoOre = Math.max(0, Number(rec.tempo_tragitto_ore) || 0);
-  const prezzoCarb = Math.max(0, Number(rec.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE);
-  const highwayKmAr = Number.isFinite(Number(rec._highway_km_ar)) ? Math.max(0, Number(rec._highway_km_ar)) : null;
-
-  rec.prezzo_diesel_litro = prezzoCarb;
-  rec.costo_tempo_tragitto = Number((tempoOre * 30).toFixed(2));
-  rec.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
-  rec.costo_carburante = Number(((kmAr / 15) * prezzoCarb).toFixed(2));
-  if (highwayKmAr !== null) {
-    rec.pedaggi = Number((highwayKmAr * 0.08).toFixed(2));
-  } else {
-    rec.pedaggi = Number((Number(rec.pedaggi) || 0).toFixed(2));
-  }
-
-  const costiAccesso = roundToWholeNumber(Number(rec.costi_accesso) || 0);
-  const costiTrasferta = roundToWholeNumber(Number(rec.costi_trasferta) || 0);
-  const costiHotel = roundToWholeNumber(Number(rec.costi_hotel) || 0);
-  const sconto = roundToWholeNumber(Number(rec.sconto_arrotondamento) || 0);
-  const totaleSpostamento = rec.costo_tempo_tragitto + rec.costo_km_usura + rec.costo_carburante + rec.pedaggi;
-
-  if (typeof calcolaPrezziSuggeriti === 'function') {
-    const prevMod = document.getElementById('n_moduli')?.value;
-    const prevKw = document.getElementById('kw_totali')?.value;
-    const prevKm = document.getElementById('km_tragitto')?.value;
-    const prevTot = document.getElementById('totale_costi_spostamento')?.value;
-    const prevSt = document.getElementById('prezzo_stimato')?.value;
-    const prevMe = document.getElementById('prezzo_medio')?.value;
-    try {
-      document.getElementById('n_moduli').value = moduli;
-      document.getElementById('kw_totali').value = kw;
-      document.getElementById('km_tragitto').value = kmAr;
-      document.getElementById('totale_costi_spostamento').value = totaleSpostamento.toFixed(2);
-      calcolaPrezziSuggeriti();
-      const st = roundToWholeNumber(parseFloat(document.getElementById('prezzo_stimato').value) || 0);
-      const me = roundToWholeNumber(parseFloat(document.getElementById('prezzo_medio').value) || 0);
-      if (st > 0) rec.prezzo_ipotetico = st;
-      if (me > 0) rec.prezzo_equilibrato = me;
-    } finally {
-      if (prevMod !== undefined) document.getElementById('n_moduli').value = prevMod;
-      if (prevKw !== undefined) document.getElementById('kw_totali').value = prevKw;
-      if (prevKm !== undefined) document.getElementById('km_tragitto').value = prevKm;
-      if (prevTot !== undefined) document.getElementById('totale_costi_spostamento').value = prevTot;
-      if (prevSt !== undefined) document.getElementById('prezzo_stimato').value = prevSt;
-      if (prevMe !== undefined) document.getElementById('prezzo_medio').value = prevMe;
-    }
-  }
-  if (!rec.prezzo_definitivo) {
-    rec.prezzo_definitivo = roundToWholeNumber((rec.prezzo_equilibrato || rec.prezzo_ipotetico || 0) + costiAccesso + costiTrasferta + costiHotel + sconto);
-  }
-}
-
 function aggiornaStileGpsApprox(isApprox) {
   const el = document.getElementById('coordinate_gps');
   if (!el) return;
@@ -3582,7 +3361,6 @@ function getFormData() {
     email: document.getElementById('email').value.trim(),
     comune: document.getElementById('comune').value.trim(),
     cap: document.getElementById('cap').value.trim(),
-    provincia: normalizeProvinciaSigla(document.getElementById('provincia').value),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
     latitudine: lat,
@@ -3641,10 +3419,8 @@ function fillForm(item) {
   document.getElementById('email').value = item?.email || '';
   document.getElementById('comune').value = item?.comune || '';
   document.getElementById('cap').value = item?.cap || '';
-  document.getElementById('provincia').value = item?.provincia || '';
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
-  if (item?.latitudine && item?.longitudine) { confirmCoordsReverseAddress(Number(item.latitudine), Number(item.longitudine), item?.comune || '', item?.cap || ''); } else { setReverseAddressUI('', 'neutral'); }
   aggiornaStileGpsApprox(false);
 
   document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
@@ -3767,8 +3543,8 @@ async function salvaScheda() {
         .update(writePayload)
         .eq('id', payload.id)
         .select();
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|provincia)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, provincia, ...fallbackPayload } = writePayload;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -4293,7 +4069,6 @@ const EXCEL_BASE_HEADERS = [
   'Email',
   'Comune',
   'CAP',
-  'Provincia',
   'Indirizzo',
   'Coordinate GPS',
   'N. Moduli',
@@ -4359,7 +4134,6 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Email': item.email || '',
     'Comune': item.comune || '',
     'CAP': item.cap || '',
-    'Provincia': item.provincia || '',
     'Indirizzo': item.indirizzo || '',
     'Coordinate GPS': item.coordinate_gps || '',
     'N. Moduli': Number(item.n_moduli) || 0,
@@ -4729,12 +4503,6 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
   const prezzoCarb = Math.max(0, parseExcelNumber(pick('prezzo carburante (€/l)', 'prezzo_diesel_litro', 'prezzo carburante'), DEFAULT_PREZZO_CARBURANTE));
   const pedaggiVal = Math.max(0, parseExcelNumber(pick('pedaggi a/r', 'pedaggi'), 0));
 
-  const cleanedAddr = cleanComuneCapProvinciaIndirizzo(
-    pick('comune', 'paese'),
-    pick('cap'),
-    pick('provincia', 'prov', 'sigla provincia', 'sigla_provincia'),
-    pick('indirizzo', 'via', 'indirizzo completo')
-  );
   return {
     id: generateUuid(),
     stato,
@@ -4745,10 +4513,9 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     nome,
     telefono: String(pick('telefono') || '').trim(),
     email: String(pick('email') || '').trim(),
-    comune: cleanedAddr.comune,
-    cap: cleanedAddr.cap,
-    provincia: cleanedAddr.provincia,
-    indirizzo: cleanedAddr.indirizzo,
+    comune: String(pick('comune', 'paese') || '').trim(),
+    cap: String(pick('cap') || '').trim(),
+    indirizzo: String(pick('indirizzo') || '').trim(),
     coordinate_gps: gpsRaw,
     latitudine: lat,
     longitudine: lon,
@@ -5024,68 +4791,20 @@ async function importaExcelFile(file) {
       }
     }
 
-    const enrichImportedRecord = async (rec) => {
-      const cleaned = cleanComuneCapProvinciaIndirizzo(rec.comune, rec.cap, rec.provincia, rec.indirizzo);
-      rec.comune = cleaned.comune;
-      rec.cap = cleaned.cap;
-      rec.provincia = cleaned.provincia;
-      rec.indirizzo = cleaned.indirizzo;
-
-      await ensureAutoGeoForRecord(rec);
-
-      const coords = parseCoords(rec.coordinate_gps);
-      if (coords) {
-        const rev = await reverseGeocodeCoords(coords.lat, coords.lon);
-        if (rev) {
-          if (!rec.cap && rev.postcode) rec.cap = String(rev.postcode).replace(/[^\d]/g, '').slice(0, 5);
-          if (!rec.provincia && rev.provincia) rec.provincia = rev.provincia;
-          if (!rec.comune && rev.locality) rec.comune = toItalianTitleCase(rev.locality);
-          rec._gps_confirmed_address = rev.formattedAddress || '';
-        }
-      }
-
-      if (coords && typeof computeRouteFromCoords === 'function') {
-        try {
-          const routeData = await computeRouteFromCoords(coords.lat, coords.lon);
-          if (routeData) {
-            rec.km_tragitto = Number(routeData.kmAr || rec.km_tragitto || 0);
-            rec.tempo_tragitto_ore = Number(routeData.durationHours || rec.tempo_tragitto_ore || 0);
-            if (routeData.highwayKmAr !== null && routeData.highwayKmAr !== undefined) {
-              rec._highway_km_ar = Number(routeData.highwayKmAr);
-            }
-          }
-        } catch (_) {}
-      }
-
-      forceRecalculateRecordTechAndCosts(rec);
-    };
-
-    const stripTransientFields = (obj) => {
-      const copy = { ...obj };
-      delete copy._highway_km_ar;
-      delete copy._gps_confirmed_address;
-      return copy;
-    };
-
     for (const upd of toUpdate) {
-      await enrichImportedRecord(upd);
-      await sleepMs(600);
+      await ensureAutoGeoForRecord(upd);
+      await sleepMs(1100);
     }
     for (const ins of toInsert) {
-      await enrichImportedRecord(ins);
-      await sleepMs(600);
+      await ensureAutoGeoForRecord(ins);
+      await sleepMs(1100);
     }
 
     for (const upd of toUpdate) {
-      let payloadUpd = stripTransientFields(upd);
-      let { error } = await supabaseClient
+      const { error } = await supabaseClient
         .from('interventi')
-        .update(payloadUpd)
+        .update(upd)
         .eq('id', upd.id);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|provincia)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, provincia, ...fallbackUpd } = payloadUpd;
-        ({ error } = await supabaseClient.from('interventi').update(fallbackUpd).eq('id', upd.id));
-      }
       if (error) {
         alert('Errore aggiornamento scheda duplicata: ' + error.message);
         return;
@@ -5093,14 +4812,9 @@ async function importaExcelFile(file) {
     }
 
     if (toInsert.length > 0) {
-      let payloadIns = toInsert.map(stripTransientFields);
-      let { error } = await supabaseClient
+      const { error } = await supabaseClient
         .from('interventi')
-        .insert(payloadIns);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|provincia)/i.test(error.message || '')) {
-        payloadIns = payloadIns.map(({ costi_accesso, costi_trasferta, costi_hotel, provincia, ...rest }) => rest);
-        ({ error } = await supabaseClient.from('interventi').insert(payloadIns));
-      }
+        .insert(toInsert);
       if (error) {
         alert('Errore inserimento schede importate: ' + error.message);
         return;

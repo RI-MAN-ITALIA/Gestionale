@@ -1005,6 +1005,18 @@
       color: #b91c1c !important;
       font-weight: 700 !important;
     }
+    
+    #btnRicalcolaGeo.is-geo-error {
+      background: #dc2626 !important;
+      border-color: #991b1b !important;
+      color: #ffffff !important;
+      font-weight: 700 !important;
+    }
+    #btnRicalcolaGeo.is-geo-error:hover {
+      background: #b91c1c !important;
+      filter: none;
+    }
+
     input#coordinate_gps.is-geo-approx {
       background: #fef2f2 !important;
       border-color: #ef4444 !important;
@@ -1459,9 +1471,9 @@
     </p>
     <div class="dup-summary-box" id="dupImportSummary"></div>
     <div class="dup-choice-stack">
-      <button type="button" class="primary" id="btnDupReplace">1. Sostituisci esistente (mantiene codice cliente)</button>
+      <button type="button" class="primary" id="btnDupReplace">1. Sostituisci esistente (mantiene codice e nome)</button>
       <button type="button" id="btnDupKeepExisting">2. Mantieni esistente nel database</button>
-      <button type="button" class="success" id="btnDupKeepBoth">3. Mantieni entrambi (nuovo numero cliente)</button>
+      <button type="button" class="success" id="btnDupKeepBoth">3. Duplica come nuova scheda (codice Excel se libero)</button>
     </div>
     <label style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer;">
       <input type="checkbox" id="chkDupApplyAll" style="width: auto; margin: 0; cursor: pointer;" />
@@ -3082,6 +3094,22 @@ async function computeRouteFromCoords(lat, lon) {
   return { kmAr, oreAr, highwayKmAr };
 }
 
+
+function updateGeoButtonAlertState(forceError = false) {
+  const btn = document.getElementById('btnRicalcolaGeo');
+  if (!btn) return;
+  const comune = (document.getElementById('comune')?.value || '').trim();
+  const cap = (document.getElementById('cap')?.value || '').trim();
+  const prov = (document.getElementById('provincia')?.value || '').trim();
+  const ind = (document.getElementById('indirizzo')?.value || '').trim();
+  const gps = (document.getElementById('coordinate_gps')?.value || '').trim();
+  const km = parseFloat(document.getElementById('km_tragitto')?.value) || 0;
+  const hasValidCoords = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(gps);
+  const allFieldsReady = !!(comune && cap && prov && ind && hasValidCoords && km > 0);
+  const shouldAlert = !!forceError || !allFieldsReady;
+  btn.classList.toggle('is-geo-error', shouldAlert);
+}
+
 async function geocodeAndRoute(forceFromAddress = true) {
   const statusEl = document.getElementById('geoStatus');
   const comune = document.getElementById('comune').value.trim();
@@ -3111,6 +3139,7 @@ async function geocodeAndRoute(forceFromAddress = true) {
       }
       aggiornaConfermaIndirizzoGps(lastGeoFormatted);
       aggiornaStileGpsApprox(geoWasApprox);
+      updateGeoButtonAlertState(geoWasApprox);
     }
   }
 
@@ -3127,6 +3156,7 @@ async function geocodeAndRoute(forceFromAddress = true) {
 
   if (lat === null || lon === null) {
     if (statusEl) statusEl.textContent = 'Coordinate non trovate';
+    updateGeoButtonAlertState(true);
     return null;
   }
 
@@ -3450,7 +3480,6 @@ function getFormData() {
     email: document.getElementById('email').value.trim(),
     comune: document.getElementById('comune').value.trim(),
     cap: document.getElementById('cap').value.trim(),
-    provincia: (document.getElementById('provincia')?.value || '').trim().toUpperCase(),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
     latitudine: lat,
@@ -4151,6 +4180,95 @@ function aggiornaIndicatoriOrdinamento() {
 /* =========================================================================
    FUNZIONI EXCEL: ESPORTA FILTRATO, GENERA MODELLO, IMPORTA + MODALE DUPLICATI
    ========================================================================= */
+
+function computeStoricoTotals(storicoList) {
+  const list = Array.isArray(storicoList) ? storicoList.filter(Boolean) : [];
+  let totalPrezzi = 0;
+  let totalAllOre = 0;
+  let totalLavOre = 0;
+  let totalOre = 0;
+  for (const entry of list) {
+    const p = Number(entry.prezzo) || 0;
+    const allOre = Number(entry.tempo_allestimento_ore) || 0;
+    const lavOre = Number(entry.tempo_lavaggio_ore) || 0;
+    const totOre = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null)
+      ? (Number(entry.tempo_totale_ore) || 0)
+      : (allOre + lavOre);
+    totalPrezzi += p;
+    totalAllOre += allOre;
+    totalLavOre += lavOre;
+    totalOre += totOre;
+  }
+  return {
+    count: list.length,
+    totalPrezzi: Number(totalPrezzi.toFixed(2)),
+    totalAllOre: Number(totalAllOre.toFixed(4)),
+    totalLavOre: Number(totalLavOre.toFixed(4)),
+    totalOre: Number(totalOre.toFixed(4))
+  };
+}
+
+function finalizeCalculatedRecordFields(record) {
+  const cleanGeo = normalizeAddressForGeo(record.indirizzo, record.comune);
+  if (cleanGeo.cleanInd) record.indirizzo = cleanGeo.cleanInd;
+  const comInfo = lookupComuneInfo(cleanGeo.cleanCom || '', record.cap || '');
+  if (cleanGeo.cleanCom) {
+    record.comune = cleanGeo.cleanCom;
+  } else if (comInfo?.nome) {
+    record.comune = comInfo.nome;
+  }
+  if (!record.cap && comInfo?.cap) record.cap = comInfo.cap;
+  const prov = normalizzaSiglaProvincia(record.provincia || comInfo?.provincia || record.comune || '');
+  if (prov) record.provincia = prov;
+
+  const moduli = Math.max(0, parseInt(record.n_moduli, 10) || 0);
+  const kw = Math.max(0, parseFloat(record.kw_totali) || 0);
+  const mq = Number((moduli * 2.4).toFixed(2));
+  const kwModulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
+
+  const ore = Math.max(0, Number(record.tempo_tragitto_ore) || 0);
+  const km = Math.max(0, Number(record.km_tragitto) || 0);
+  const carbLitro = Math.max(0, Number(record.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
+  const costoTempo = Number((ore * 30).toFixed(2));
+  const costoKm = Number((km * 0.25).toFixed(2));
+  const costoCarb = Number(((km / 15) * carbLitro).toFixed(2));
+  const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
+  const totaleSpostamento = Number((costoTempo + costoKm + costoCarb + pedaggi).toFixed(2));
+
+  const quotaOre = ((moduli / 60) + 1) * 180;
+  const quotaKw = (kw * 10) + 100;
+  const quotaMq = (mq * 2) + 100;
+  const stimato = Math.round((quotaOre + quotaKw + quotaMq) / 3);
+
+  const storicoList = Array.isArray(record.storico_eseguiti) ? record.storico_eseguiti.filter(Boolean) : [];
+  const storicoTotals = computeStoricoTotals(storicoList);
+
+  record.n_moduli = moduli;
+  record.kw_totali = kw;
+  record.kw_modulo = kwModulo;
+  record.mq_totali = mq;
+  record.tempo_tragitto_ore = ore;
+  record.km_tragitto = km;
+  record.prezzo_diesel_litro = carbLitro;
+  record.costo_tempo_tragitto = costoTempo;
+  record.costo_km_usura = costoKm;
+  record.costo_carburante = costoCarb;
+  record.pedaggi = pedaggi;
+  record.totale_costi_spostamento = totaleSpostamento;
+  if (!(Number(record.prezzo_ipotetico) > 0)) {
+    record.prezzo_ipotetico = stimato;
+  }
+  if (!(Number(record.prezzo_equilibrato) > 0)) {
+    record.prezzo_equilibrato = Number(record.prezzo_ipotetico) || stimato;
+  }
+  record.storico_conteggio = storicoTotals.count;
+  record.storico_totale_prezzi = storicoTotals.totalPrezzi;
+  record.storico_totale_allestimento_ore = storicoTotals.totalAllOre;
+  record.storico_totale_lavaggio_ore = storicoTotals.totalLavOre;
+  record.storico_totale_ore = storicoTotals.totalOre;
+  return record;
+}
+
 const EXCEL_BASE_HEADERS = [
   'Codice Cliente',
   'Stato',
@@ -4160,11 +4278,17 @@ const EXCEL_BASE_HEADERS = [
   'Telefono',
   'Email',
   'Comune',
+  'Provincia',
   'CAP',
   'Indirizzo',
+  'Indirizzo Google Confermato',
   'Coordinate GPS',
+  'Latitudine',
+  'Longitudine',
   'N. Moduli',
   'kW Totali',
+  'kW/Modulo',
+  'Mq Totali',
   'Disp. Acqua',
   'Disp. Corrente',
   'Presenza Linea Vita',
@@ -4172,9 +4296,13 @@ const EXCEL_BASE_HEADERS = [
   'Criticità',
   'Note Tecniche',
   'Tempo Tragitto (ore:min)',
+  'Costo Tempo Tragitto (€)',
   'Km Tragitto A/R',
+  'Costo Km Usura (€)',
   'Prezzo Carburante (€/L)',
+  'Costo Carburante (€)',
   'Pedaggi A/R',
+  'Totale Costi Spostamento (€)',
   'Prezzo Stimato',
   'Prezzo Medio',
   'Costi Accesso',
@@ -4193,6 +4321,13 @@ const EXCEL_BASE_HEADERS = [
   'Anno Prossimo',
   'Data da confermare',
   'Prossimo Intervento',
+  'Ultimo Intervento Data',
+  'Ultimo Intervento Prezzo (€)',
+  'Storico Conteggio',
+  'Storico Totale Prezzi (€)',
+  'Storico Totale Allestimento (ore:min)',
+  'Storico Totale Lavaggio (ore:min)',
+  'Storico Totale Ore (ore:min)',
   'Note Generali'
 ];
 
@@ -4216,53 +4351,73 @@ function buildExcelHeadersWithStorico(maxStoricoCount = 1) {
 }
 
 function itemToExcelRow(item, maxStoricoCount = 1) {
+  const calc = finalizeCalculatedRecordFields({ ...item });
+  const ultimoInfo = getUltimoInterventoInfo(calc);
+  const storicoList = Array.isArray(calc.storico_eseguiti) ? calc.storico_eseguiti.filter(Boolean) : [];
+  const totals = computeStoricoTotals(storicoList);
+
   const row = {
-    'Codice Cliente': item.codice_cliente || '',
-    'Stato': item.stato || '',
-    'Tipologia Intervento': item.tipologia_intervento || item.categoria_mappa || '',
-    'Provenienza': item.provenienza || '',
-    'Nominativo': item.nome || '',
-    'Telefono': item.telefono || '',
-    'Email': item.email || '',
-    'Comune': item.comune || '',
-    'Provincia': normalizzaSiglaProvincia(item.provincia || item.comune || ''),
-    'CAP': item.cap || '',
-    'Indirizzo': item.indirizzo || '',
-    'Coordinate GPS': item.coordinate_gps || '',
-    'N. Moduli': Number(item.n_moduli) || 0,
-    'kW Totali': Number(item.kw_totali) || 0,
-    'Disp. Acqua': item.disponibilita_acqua ? 'SI' : 'NO',
-    'Disp. Corrente': item.disponibilita_corrente ? 'SI' : 'NO',
-    'Presenza Linea Vita': item.presenza_linea_vita ? 'SI' : 'NO',
-    'Modalità Accesso': item.modalita_accesso || '',
-    'Criticità': item.criticita || '',
-    'Note Tecniche': item.note_tecniche || '',
-    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(item.tempo_tragitto_ore || 0),
-    'Km Tragitto A/R': Number(item.km_tragitto) || 0,
-    'Prezzo Carburante (€/L)': Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
-    'Pedaggi A/R': Number(item.pedaggi) || 0,
-    'Prezzo Stimato': roundToWholeNumber(item.prezzo_ipotetico || 0),
-    'Prezzo Medio': roundToWholeNumber(item.prezzo_equilibrato || 0),
-    'Costi Accesso': roundToWholeNumber(item.costi_accesso || 0),
-    'Costi Trasferta': roundToWholeNumber(item.costi_trasferta || 0),
-    'Costi Hotel': roundToWholeNumber(item.costi_hotel || 0),
-    'Sconto Arrotondamento': roundToWholeNumber(item.sconto_arrotondamento || 0),
-    'Prezzo Definitivo': roundToWholeNumber(item.prezzo_definitivo || 0),
-    'Ordine': item.flag_ordine ? 'SI' : 'NO',
-    'Pin': item.flag_pin ? 'SI' : 'NO',
-    'Wapp': item.flag_wapp ? 'SI' : 'NO',
-    'Da Fatturare': item.flag_fatturato ? 'SI' : 'NO',
-    'Da Pagare': item.flag_pagato ? 'SI' : 'NO',
-    'Sopralluoghi': item.flag_sopralluoghi ? 'SI' : 'NO',
-    'Dissuasori': item.flag_dissuasori ? 'SI' : 'NO',
-    'Lavaggi': item.flag_lavaggi ? 'SI' : 'NO',
-    'Anno Prossimo': item.flag_anno_prossimo ? 'SI' : 'NO',
-    'Data da confermare': item.flag_data_da_confermare ? 'SI' : 'NO',
-    'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
-    'Note Generali': item.note || ''
+    'Codice Cliente': calc.codice_cliente || '',
+    'Stato': calc.stato || '',
+    'Tipologia Intervento': calc.tipologia_intervento || calc.categoria_mappa || '',
+    'Provenienza': calc.provenienza || '',
+    'Nominativo': calc.nome || '',
+    'Telefono': calc.telefono || '',
+    'Email': calc.email || '',
+    'Comune': calc.comune || '',
+    'Provincia': normalizzaSiglaProvincia(calc.provincia || calc.comune || ''),
+    'CAP': calc.cap || '',
+    'Indirizzo': calc.indirizzo || '',
+    'Indirizzo Google Confermato': calc.indirizzo_google_confermato || '',
+    'Coordinate GPS': calc.coordinate_gps || '',
+    'Latitudine': calc.latitudine ?? '',
+    'Longitudine': calc.longitudine ?? '',
+    'N. Moduli': Number(calc.n_moduli) || 0,
+    'kW Totali': Number(calc.kw_totali) || 0,
+    'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
+    'Mq Totali': Number(calc.mq_totali || 0).toFixed(2),
+    'Disp. Acqua': calc.disponibilita_acqua ? 'SI' : 'NO',
+    'Disp. Corrente': calc.disponibilita_corrente ? 'SI' : 'NO',
+    'Presenza Linea Vita': calc.presenza_linea_vita ? 'SI' : 'NO',
+    'Modalità Accesso': calc.modalita_accesso || '',
+    'Criticità': calc.criticita || '',
+    'Note Tecniche': calc.note_tecniche || '',
+    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(calc.tempo_tragitto_ore || 0),
+    'Costo Tempo Tragitto (€)': Number(calc.costo_tempo_tragitto || 0).toFixed(2),
+    'Km Tragitto A/R': Number(calc.km_tragitto) || 0,
+    'Costo Km Usura (€)': Number(calc.costo_km_usura || 0).toFixed(2),
+    'Prezzo Carburante (€/L)': Number(calc.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
+    'Costo Carburante (€)': Number(calc.costo_carburante || 0).toFixed(2),
+    'Pedaggi A/R': Number(calc.pedaggi) || 0,
+    'Totale Costi Spostamento (€)': Number(calc.totale_costi_spostamento || 0).toFixed(2),
+    'Prezzo Stimato': roundToWholeNumber(calc.prezzo_ipotetico || 0),
+    'Prezzo Medio': roundToWholeNumber(calc.prezzo_equilibrato || 0),
+    'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
+    'Costi Trasferta': roundToWholeNumber(calc.costi_trasferta || 0),
+    'Costi Hotel': roundToWholeNumber(calc.costi_hotel || 0),
+    'Sconto Arrotondamento': roundToWholeNumber(calc.sconto_arrotondamento || 0),
+    'Prezzo Definitivo': roundToWholeNumber(calc.prezzo_definitivo || 0),
+    'Ordine': calc.flag_ordine ? 'SI' : 'NO',
+    'Pin': calc.flag_pin ? 'SI' : 'NO',
+    'Wapp': calc.flag_wapp ? 'SI' : 'NO',
+    'Da Fatturare': calc.flag_fatturato ? 'SI' : 'NO',
+    'Da Pagare': calc.flag_pagato ? 'SI' : 'NO',
+    'Sopralluoghi': calc.flag_sopralluoghi ? 'SI' : 'NO',
+    'Dissuasori': calc.flag_dissuasori ? 'SI' : 'NO',
+    'Lavaggi': calc.flag_lavaggi ? 'SI' : 'NO',
+    'Anno Prossimo': calc.flag_anno_prossimo ? 'SI' : 'NO',
+    'Data da confermare': calc.flag_data_da_confermare ? 'SI' : 'NO',
+    'Prossimo Intervento': calc.prossimo_intervento_richiesto || '',
+    'Ultimo Intervento Data': ultimoInfo.dataLabel === '—' ? '' : ultimoInfo.dataLabel,
+    'Ultimo Intervento Prezzo (€)': ultimoInfo.prezzoNum ?? '',
+    'Storico Conteggio': totals.count,
+    'Storico Totale Prezzi (€)': totals.totalPrezzi.toFixed(2),
+    'Storico Totale Allestimento (ore:min)': oreDecimaliAFormatoOrario(totals.totalAllOre),
+    'Storico Totale Lavaggio (ore:min)': oreDecimaliAFormatoOrario(totals.totalLavOre),
+    'Storico Totale Ore (ore:min)': oreDecimaliAFormatoOrario(totals.totalOre),
+    'Note Generali': calc.note || ''
   };
 
-  const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
   const totalBlocks = Math.max(1, maxStoricoCount, storicoList.length);
   for (let i = 1; i <= totalBlocks; i++) {
     const entry = storicoList[i - 1];
@@ -4842,7 +4997,7 @@ async function importaExcelFile(file) {
       }
     }
 
-    const toInsert = [...nonDuplicates];
+    const toInsert = nonDuplicates.map(rec => finalizeCalculatedRecordFields({ ...rec }));
     const toUpdate = [];
     const extraCodePool = [...toInsert];
     let keptExistingCount = 0;
@@ -4861,61 +5016,27 @@ async function importaExcelFile(file) {
       }
 
       if (choice === 'replace') {
-        const hasIncomingStorico = Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0;
-        const preservedStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
-        const keepIfZero = (incVal, exVal) => {
-          const incNum = Number(incVal);
-          const exNum = Number(exVal);
-          if (Number.isFinite(incNum) && incNum !== 0) return incVal;
-          if (Number.isFinite(exNum) && exNum !== 0) return exVal;
-          return Number.isFinite(incNum) ? incVal : (Number.isFinite(exNum) ? exVal : 0);
-        };
-        const mergedRecord = {
+        const mergedRecord = finalizeCalculatedRecordFields({
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          provincia: incoming.provincia || '',
-          comune: incoming.comune || '',
-          cap: incoming.cap || '',
-          indirizzo: incoming.indirizzo || '',
-          coordinate_gps: incoming.coordinate_gps || '',
-          latitudine: incoming.latitudine ?? null,
-          longitudine: incoming.longitudine ?? null,
-          n_moduli: keepIfZero(incoming.n_moduli, existing.n_moduli),
-          kw_totali: keepIfZero(incoming.kw_totali, existing.kw_totali),
-          tempo_tragitto_ore: incoming.tempo_tragitto_ore ?? 0,
-          costo_tempo_tragitto: incoming.costo_tempo_tragitto ?? 0,
-          km_tragitto: incoming.km_tragitto ?? 0,
-          costo_km_usura: keepIfZero(incoming.costo_km_usura, existing.costo_km_usura),
-          costo_carburante: keepIfZero(incoming.costo_carburante, existing.costo_carburante),
-          pedaggi: keepIfZero(incoming.pedaggi, existing.pedaggi),
-          prezzo_ipotetico: keepIfZero(incoming.prezzo_ipotetico, existing.prezzo_ipotetico),
-          prezzo_equilibrato: keepIfZero(incoming.prezzo_equilibrato, existing.prezzo_equilibrato),
-          costi_accesso: keepIfZero(incoming.costi_accesso, existing.costi_accesso),
-          costi_trasferta: keepIfZero(incoming.costi_trasferta, existing.costi_trasferta),
-          costi_hotel: keepIfZero(incoming.costi_hotel, existing.costi_hotel),
-          sconto_arrotondamento: keepIfZero(incoming.sconto_arrotondamento, existing.sconto_arrotondamento),
-          prezzo_definitivo: keepIfZero(incoming.prezzo_definitivo, existing.prezzo_definitivo),
-          storico_eseguiti: hasIncomingStorico ? incoming.storico_eseguiti : preservedStorico,
+          nome: existing.nome || incoming.nome,
           updated_at: new Date().toISOString()
-        };
-        if (Number(mergedRecord.km_tragitto) > 0 && Number(incoming.km_tragitto) === 0) {
-          const carb = Number(mergedRecord.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
-          mergedRecord.costo_km_usura = Number((Number(mergedRecord.km_tragitto) * 0.25).toFixed(2));
-          mergedRecord.costo_carburante = Number(((Number(mergedRecord.km_tragitto) / 15) * carb).toFixed(2));
-        }
-        if (Number(mergedRecord.tempo_tragitto_ore) > 0 && Number(incoming.tempo_tragitto_ore) === 0) {
-          mergedRecord.costo_tempo_tragitto = Number((Number(mergedRecord.tempo_tragitto_ore) * 30).toFixed(2));
-        }
+        });
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
-        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
-        const newRec = {
+        const excelCode = String(incoming.codice_cliente || '').trim().toUpperCase();
+        const codeTaken = !excelCode || codiceClienteEsiste(excelCode) ||
+          extraCodePool.some(r => String(r.codice_cliente || '').trim().toUpperCase() === excelCode);
+        const newCode = codeTaken
+          ? generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool)
+          : excelCode;
+        const newRec = finalizeCalculatedRecordFields({
           ...incoming,
           id: generateUuid(),
           codice_cliente: newCode,
           updated_at: new Date().toISOString()
-        };
+        });
         toInsert.push(newRec);
         extraCodePool.push(newRec);
       } else {
@@ -5983,8 +6104,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
+  document.getElementById('indirizzo').addEventListener('input', () => updateGeoButtonAlertState(false));
   document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
+  document.getElementById('cap').addEventListener('input', () => updateGeoButtonAlertState(false));
   document.getElementById('cap').addEventListener('change', () => geocodeAndRoute(true));
+  document.getElementById('coordinate_gps').addEventListener('input', () => updateGeoButtonAlertState(false));
   document.getElementById('coordinate_gps').addEventListener('change', () => {
     aggiornaStileGpsApprox(false);
     geocodeAndRoute(false);

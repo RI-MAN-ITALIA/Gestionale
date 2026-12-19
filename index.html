@@ -1288,7 +1288,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1704,7 +1704,7 @@
               <th class="th-sort" data-sort="nome">Nominativo <span class="sort-arrow" id="arrow-nome"></span></th>
               <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
               <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
-              <th class="th-sort col-comune" data-sort="paese">Comune <span class="sort-arrow" id="arrow-paese"></span></th>
+              <th class="th-sort col-comune" data-sort="comune">Comune <span class="sort-arrow" id="arrow-comune"></span></th>
               <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
               <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
               <th class="col-admin">Amministrativo</th>
@@ -2086,7 +2086,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.5";
+const APP_RELEASE = "12.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3170,7 +3170,7 @@ async function ensureAutoGeoForRecord(record, forceOverwrite = false) {
       try {
         const routeData = await computeRouteFromCoords(lat, lon);
         if (routeData) {
-          const carbLitro = Number(record.prezzo_carburante_litro || record.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
+          const carbLitro = Number(record.prezzo_carburante_litro || record.prezzo_carburante_litro) || DEFAULT_PREZZO_CARBURANTE;
           const kmAr = hasKm ? Number(record.km_tragitto) : routeData.kmAr;
           const oreAr = hasTempo ? Number(record.tempo_tragitto_ore) : routeData.oreAr;
           record.km_tragitto = Number(kmAr.toFixed(1));
@@ -3453,11 +3453,11 @@ function getFormData() {
     costo_tempo_tragitto: Number((parseFloat(document.getElementById('costo_tempo_tragitto').value) || 0).toFixed(2)),
     km_tragitto: parseFloat(document.getElementById('km_tragitto').value) || 0,
     costo_km_usura: Number((parseFloat(document.getElementById('costo_km_usura').value) || 0).toFixed(2)),
-    prezzo_diesel_litro: prezzoCarburante,
+    prezzo_carburante_litro: prezzoCarburante,
     costo_carburante: Number((parseFloat(document.getElementById('costo_carburante').value) || 0).toFixed(2)),
     pedaggi: Number((parseFloat(document.getElementById('pedaggi').value) || 0).toFixed(2)),
-    prezzo_ipotetico: prezzoStimato,
-    prezzo_equilibrato: prezzoMedioVal,
+    prezzo_stimato: prezzoStimato,
+    prezzo_medio: prezzoMedioVal,
     costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
     costi_trasferta: roundToWholeNumber(parseFloat(document.getElementById('costi_trasferta').value) || 0),
     costi_hotel: roundToWholeNumber(parseFloat(document.getElementById('costi_hotel').value) || 0),
@@ -3511,7 +3511,7 @@ function fillForm(item) {
   document.getElementById('criticita').value = item?.criticita || '';
   document.getElementById('note_tecniche').value = item?.note_tecniche || '';
 
-  const prezzoCarburanteVal = item?.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE;
+  const prezzoCarburanteVal = item?.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE;
   document.getElementById('tempo_tragitto_ore').value = oreDecimaliAFormatoOrario(item?.tempo_tragitto_ore ?? 0);
   document.getElementById('costo_tempo_tragitto').value = (Number(item?.costo_tempo_tragitto) || 0).toFixed(2);
   document.getElementById('km_tragitto').value = (Number(item?.km_tragitto) || 0).toFixed(1);
@@ -3522,8 +3522,8 @@ function fillForm(item) {
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
   aggiornaTotaleCostiSpostamento();
 
-  document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_ipotetico ?? 0);
-  document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(item?.prezzo_equilibrato ?? 0);
+  document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_stimato ?? 0);
+  document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(item?.prezzo_medio ?? 0);
   const costiAccessoVal = roundToWholeNumber(Number(item?.costi_accesso) || 0);
   document.getElementById('costi_accesso').value = String(costiAccessoVal);
   const costiTrasfertaVal = roundToWholeNumber(Number(item?.costi_trasferta) || 0);
@@ -3614,8 +3614,8 @@ async function salvaScheda() {
       payload.costo_km_usura = refreshed.costo_km_usura;
       payload.costo_carburante = refreshed.costo_carburante;
       payload.pedaggi = refreshed.pedaggi;
-      payload.prezzo_ipotetico = refreshed.prezzo_ipotetico;
-      payload.prezzo_equilibrato = refreshed.prezzo_equilibrato;
+      payload.prezzo_stimato = refreshed.prezzo_stimato;
+      payload.prezzo_medio = refreshed.prezzo_medio;
     }
 
     if (!payload.codice_cliente) {
@@ -4201,7 +4201,7 @@ function finalizeCalculatedRecordFields(record) {
 
   const ore = Math.max(0, Number(record.tempo_tragitto_ore) || 0);
   const km = Math.max(0, Number(record.km_tragitto) || 0);
-  const carbLitro = Math.max(0, Number(record.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
+  const carbLitro = Math.max(0, Number(record.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
   const costoTempo = Number((ore * 30).toFixed(2));
   const costoKm = Number((km * 0.25).toFixed(2));
   const costoCarb = Number(((km / 15) * carbLitro).toFixed(2));
@@ -4222,7 +4222,7 @@ function finalizeCalculatedRecordFields(record) {
   record.mq_totali = mq;
   record.tempo_tragitto_ore = ore;
   record.km_tragitto = km;
-  record.prezzo_diesel_litro = carbLitro;
+  record.prezzo_carburante_litro = carbLitro;
   record.costo_tempo_tragitto = costoTempo;
   record.costo_km_usura = costoKm;
   record.costo_carburante = costoCarb;
@@ -4230,14 +4230,14 @@ function finalizeCalculatedRecordFields(record) {
   record.totale_costi_spostamento = totaleSpostamento;
   const isAltriTip = String(record.tipologia_intervento || record.categoria_mappa || '').trim().toUpperCase() === 'ALTRI INTERVENTI';
   if (isAltriTip) {
-    record.prezzo_ipotetico = 0;
-    record.prezzo_equilibrato = 0;
+    record.prezzo_stimato = 0;
+    record.prezzo_medio = 0;
   } else {
-    if (!(Number(record.prezzo_ipotetico) > 0)) {
-      record.prezzo_ipotetico = stimato;
+    if (!(Number(record.prezzo_stimato) > 0)) {
+      record.prezzo_stimato = stimato;
     }
-    if (!(Number(record.prezzo_equilibrato) > 0)) {
-      record.prezzo_equilibrato = Number(record.prezzo_ipotetico) || stimato;
+    if (!(Number(record.prezzo_medio) > 0)) {
+      record.prezzo_medio = Number(record.prezzo_stimato) || stimato;
     }
   }
   record.storico_conteggio = storicoTotals.count;
@@ -4365,12 +4365,12 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Costo Tempo Tragitto (€)': Number(calc.costo_tempo_tragitto || 0).toFixed(2),
     'Km Tragitto A/R': Number(calc.km_tragitto) || 0,
     'Costo Km Usura (€)': Number(calc.costo_km_usura || 0).toFixed(2),
-    'Prezzo Carburante (€/L)': Number(calc.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
+    'Prezzo Carburante (€/L)': Number(calc.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE),
     'Costo Carburante (€)': Number(calc.costo_carburante || 0).toFixed(2),
     'Pedaggi A/R': Number(calc.pedaggi) || 0,
     'Totale Costi Spostamento (€)': Number(calc.totale_costi_spostamento || 0).toFixed(2),
-    'Prezzo Stimato': roundToWholeNumber(calc.prezzo_ipotetico || 0),
-    'Prezzo Medio': roundToWholeNumber(calc.prezzo_equilibrato || 0),
+    'Prezzo Stimato': roundToWholeNumber(calc.prezzo_stimato || 0),
+    'Prezzo Medio': roundToWholeNumber(calc.prezzo_medio || 0),
     'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
     'Costi Trasferta': roundToWholeNumber(calc.costi_trasferta || 0),
     'Costi Hotel': roundToWholeNumber(calc.costi_hotel || 0),
@@ -4728,7 +4728,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
 
   const tempoOre = formatoOrarioAOreDecimali(pick('tempo tragitto (ore:min)', 'tempo_tragitto_ore', 'tempo tragitto'));
   const kmAr = Math.max(0, parseExcelNumber(pick('km tragitto a/r', 'km_tragitto', 'km'), 0));
-  const prezzoCarb = Math.max(0, parseExcelNumber(pick('prezzo carburante (€/l)', 'prezzo_diesel_litro', 'prezzo carburante'), DEFAULT_PREZZO_CARBURANTE));
+  const prezzoCarb = Math.max(0, parseExcelNumber(pick('prezzo carburante (€/l)', 'prezzo_carburante_litro', 'prezzo carburante'), DEFAULT_PREZZO_CARBURANTE));
   const pedaggiVal = Math.max(0, parseExcelNumber(pick('pedaggi a/r', 'pedaggi'), 0));
 
   return {
@@ -4760,11 +4760,11 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     costo_tempo_tragitto: Number((tempoOre * 30).toFixed(2)),
     km_tragitto: kmAr,
     costo_km_usura: Number((kmAr * 0.25).toFixed(2)),
-    prezzo_diesel_litro: prezzoCarb,
+    prezzo_carburante_litro: prezzoCarb,
     costo_carburante: Number(((kmAr / 15) * prezzoCarb).toFixed(2)),
     pedaggi: pedaggiVal,
-    prezzo_ipotetico: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0)),
-    prezzo_equilibrato: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0)),
+    prezzo_stimato: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_stimato'), 0)),
+    prezzo_medio: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_medio'), 0)),
     costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
     costi_trasferta: roundToWholeNumber(parseExcelNumber(pick('costi trasferta', 'costi_trasferta'), 0)),
     costi_hotel: roundToWholeNumber(parseExcelNumber(pick('costi hotel', 'costi_hotel'), 0)),

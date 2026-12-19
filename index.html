@@ -1459,9 +1459,9 @@
     </p>
     <div class="dup-summary-box" id="dupImportSummary"></div>
     <div class="dup-choice-stack">
-      <button type="button" class="primary" id="btnDupReplace">1. Sostituisci esistente (mantiene codice cliente)</button>
+      <button type="button" class="primary" id="btnDupReplace">1. Sostituisci esistente (mantiene codice cliente e nome, ricalcola tutto)</button>
       <button type="button" id="btnDupKeepExisting">2. Mantieni esistente nel database</button>
-      <button type="button" class="success" id="btnDupKeepBoth">3. Mantieni entrambi (nuovo numero cliente)</button>
+      <button type="button" class="success" id="btnDupKeepBoth">3. Duplicata (assegna codice Excel se libero o progressivo, ricalcola tutto)</button>
     </div>
     <label style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer;">
       <input type="checkbox" id="chkDupApplyAll" style="width: auto; margin: 0; cursor: pointer;" />
@@ -3449,6 +3449,7 @@ function getFormData() {
     telefono: document.getElementById('telefono').value.trim(),
     email: document.getElementById('email').value.trim(),
     comune: document.getElementById('comune').value.trim(),
+    provincia: normalizzaSiglaProvincia(document.getElementById('comune').value.trim()),
     cap: document.getElementById('cap').value.trim(),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
@@ -4148,9 +4149,7 @@ function aggiornaIndicatoriOrdinamento() {
 }
 
 /* =========================================================================
-   FUNZIONI EXCEL: ESPORTA FILTRATO, GENERA MODELLO, IMPORTA + MODALE DUPLICATI
-   ========================================================================= */
-const EXCEL_BASE_HEADERS = [
+   FUNZIONI EXconst EXCEL_BASE_HEADERS = [
   'Codice Cliente',
   'Stato',
   'Tipologia Intervento',
@@ -4159,11 +4158,14 @@ const EXCEL_BASE_HEADERS = [
   'Telefono',
   'Email',
   'Comune',
+  'Provincia',
   'CAP',
   'Indirizzo',
   'Coordinate GPS',
   'N. Moduli',
   'kW Totali',
+  'kW/Modulo',
+  'MQ Totali',
   'Disp. Acqua',
   'Disp. Corrente',
   'Presenza Linea Vita',
@@ -4171,9 +4173,13 @@ const EXCEL_BASE_HEADERS = [
   'Criticità',
   'Note Tecniche',
   'Tempo Tragitto (ore:min)',
+  'Costo Tempo Tragitto (€)',
   'Km Tragitto A/R',
+  'Costo Km Usura (€)',
   'Prezzo Carburante (€/L)',
+  'Costo Carburante (€)',
   'Pedaggi A/R',
+  'Totale Costi Spostamento (€)',
   'Prezzo Stimato',
   'Prezzo Medio',
   'Costi Accesso',
@@ -4192,7 +4198,11 @@ const EXCEL_BASE_HEADERS = [
   'Anno Prossimo',
   'Data da confermare',
   'Prossimo Intervento',
-  'Note Generali'
+  'Note Generali',
+  'Storico Totale Prezzo (€)',
+  'Storico Totale Allestimento (ore:min)',
+  'Storico Totale Lavaggio (ore:min)',
+  'Storico Totale Tempo (ore:min)'
 ];
 
 function getStoricoBlockHeaders(index) {
@@ -4214,7 +4224,49 @@ function buildExcelHeadersWithStorico(maxStoricoCount = 1) {
   return headers;
 }
 
+function computeStoricoTotals(storicoList) {
+  const list = Array.isArray(storicoList) ? storicoList.filter(Boolean) : [];
+  let totPrezzo = 0;
+  let totAll = 0;
+  let totLav = 0;
+  let totTempo = 0;
+  for (const entry of list) {
+    const allOre = Number(entry.tempo_allestimento_ore) || 0;
+    const lavOre = Number(entry.tempo_lavaggio_ore) || 0;
+    const entryTot = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null)
+      ? (Number(entry.tempo_totale_ore) || 0)
+      : (allOre + lavOre);
+    totPrezzo += Number(entry.prezzo) || 0;
+    totAll += allOre;
+    totLav += lavOre;
+    totTempo += entryTot;
+  }
+  return { totPrezzo, totAll, totLav, totTempo };
+}
+
 function itemToExcelRow(item, maxStoricoCount = 1) {
+  const moduli = Number(item.n_moduli) || 0;
+  const kw = Number(item.kw_totali) || 0;
+  const kwModulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
+  const mqTotali = Number((moduli * 2.4).toFixed(2));
+  const tempoOre = Number(item.tempo_tragitto_ore) || 0;
+  const kmAr = Number(item.km_tragitto) || 0;
+  const carbLitro = Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE);
+  const costoTempo = (item.costo_tempo_tragitto !== undefined && item.costo_tempo_tragitto !== null)
+    ? Number(item.costo_tempo_tragitto)
+    : Number((tempoOre * 30).toFixed(2));
+  const costoKm = (item.costo_km_usura !== undefined && item.costo_km_usura !== null)
+    ? Number(item.costo_km_usura)
+    : Number((kmAr * 0.25).toFixed(2));
+  const costoCarb = (item.costo_carburante !== undefined && item.costo_carburante !== null)
+    ? Number(item.costo_carburante)
+    : Number(((kmAr / 15) * carbLitro).toFixed(2));
+  const pedaggi = Number(item.pedaggi) || 0;
+  const totSpostamento = Number((costoTempo + costoKm + costoCarb + pedaggi).toFixed(2));
+
+  const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
+  const totals = computeStoricoTotals(storicoList);
+
   const row = {
     'Codice Cliente': item.codice_cliente || '',
     'Stato': item.stato || '',
@@ -4228,18 +4280,24 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'CAP': item.cap || '',
     'Indirizzo': item.indirizzo || '',
     'Coordinate GPS': item.coordinate_gps || '',
-    'N. Moduli': Number(item.n_moduli) || 0,
-    'kW Totali': Number(item.kw_totali) || 0,
+    'N. Moduli': moduli,
+    'kW Totali': kw,
+    'kW/Modulo': kwModulo,
+    'MQ Totali': mqTotali,
     'Disp. Acqua': item.disponibilita_acqua ? 'SI' : 'NO',
     'Disp. Corrente': item.disponibilita_corrente ? 'SI' : 'NO',
     'Presenza Linea Vita': item.presenza_linea_vita ? 'SI' : 'NO',
     'Modalità Accesso': item.modalita_accesso || '',
     'Criticità': item.criticita || '',
     'Note Tecniche': item.note_tecniche || '',
-    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(item.tempo_tragitto_ore || 0),
-    'Km Tragitto A/R': Number(item.km_tragitto) || 0,
-    'Prezzo Carburante (€/L)': Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
-    'Pedaggi A/R': Number(item.pedaggi) || 0,
+    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(tempoOre),
+    'Costo Tempo Tragitto (€)': costoTempo,
+    'Km Tragitto A/R': kmAr,
+    'Costo Km Usura (€)': costoKm,
+    'Prezzo Carburante (€/L)': carbLitro,
+    'Costo Carburante (€)': costoCarb,
+    'Pedaggi A/R': pedaggi,
+    'Totale Costi Spostamento (€)': totSpostamento,
     'Prezzo Stimato': roundToWholeNumber(item.prezzo_ipotetico || 0),
     'Prezzo Medio': roundToWholeNumber(item.prezzo_equilibrato || 0),
     'Costi Accesso': roundToWholeNumber(item.costi_accesso || 0),
@@ -4258,10 +4316,13 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Anno Prossimo': item.flag_anno_prossimo ? 'SI' : 'NO',
     'Data da confermare': item.flag_data_da_confermare ? 'SI' : 'NO',
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
-    'Note Generali': item.note || ''
+    'Note Generali': item.note || '',
+    'Storico Totale Prezzo (€)': Number(totals.totPrezzo.toFixed(2)),
+    'Storico Totale Allestimento (ore:min)': oreDecimaliAFormatoOrario(totals.totAll),
+    'Storico Totale Lavaggio (ore:min)': oreDecimaliAFormatoOrario(totals.totLav),
+    'Storico Totale Tempo (ore:min)': oreDecimaliAFormatoOrario(totals.totTempo)
   };
 
-  const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
   const totalBlocks = Math.max(1, maxStoricoCount, storicoList.length);
   for (let i = 1; i <= totalBlocks; i++) {
     const entry = storicoList[i - 1];
@@ -4285,7 +4346,6 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
       row[hTot] = '';
     }
   }
-
   return row;
 }
 
@@ -4330,7 +4390,7 @@ function esportaExcelSelezionati() {
   exportRecordsToExcel(selezionati, 'schede_clienti_selezionate.xlsx');
 }
 
-async function eliminaSchedeSelezionate() {
+async function eliminaSchedeSelezionati() {
   if (!supabaseClient || !currentUser) return;
   const idsToDelete = getActiveInterventi()
     .filter(item => selectedMultiIds.has(item.id))
@@ -4419,112 +4479,125 @@ function normalizeExcelDate(val) {
   if (euM) {
     return `${euM[3]}-${euM[2].padStart(2, '0')}-${euM[1].padStart(2, '0')}`;
   }
-  return null;
+  return raw;
 }
 
-function parseExcelDurationHours(val) {
-  if (val === null || val === undefined || String(val).trim() === '') return 0;
-  if (val instanceof Date && !Number.isNaN(val.getTime())) {
-    return val.getHours() + (val.getMinutes() / 60);
+function extractStoricoFromExcelRow(normalizedMap) {
+  const pickByKey = (key) => {
+    const clean = String(key).trim().toLowerCase();
+    return normalizedMap.has(clean) ? normalizedMap.get(clean) : '';
+  };
+  const blocks = new Map();
+  for (const [k, v] of normalizedMap.entries()) {
+    const m = k.match(/^storico\s*(\d+)\s*-\s*(.+)$/);
+    if (!m) continue;
+    const idx = parseInt(m[1], 10);
+    const field = m[2].trim();
+    if (!blocks.has(idx)) blocks.set(idx, {});
+    blocks.get(idx)[field] = v;
   }
-  if (typeof val === 'number' && Number.isFinite(val)) {
-    if (val >= 0 && val < 1) {
-      return val * 24;
+
+  const indices = Array.from(blocks.keys()).sort((a, b) => a - b);
+  const storico = [];
+  for (const idx of indices) {
+    const b = blocks.get(idx) || {};
+    const dataVal = normalizeExcelDate(b['data'] ?? '');
+    const prezzoVal = parseExcelNumber(b['prezzo (€)'] ?? b['prezzo'] ?? 0, 0);
+    const allVal = formatoOrarioAOreDecimali(b['allestimento (ore:min)'] ?? b['allestimento'] ?? 0);
+    const lavVal = formatoOrarioAOreDecimali(b['lavaggio (ore:min)'] ?? b['lavaggio'] ?? 0);
+    const totRaw = b['tempo totale (ore:min)'] ?? b['tempo totale'] ?? '';
+    const totVal = String(totRaw ?? '').trim() !== ''
+      ? formatoOrarioAOreDecimali(totRaw)
+      : Number((allVal + lavVal).toFixed(4));
+    if (dataVal || prezzoVal > 0 || allVal > 0 || lavVal > 0 || totVal > 0) {
+      storico.push({
+        data: dataVal,
+        prezzo: prezzoVal,
+        tempo_allestimento_ore: allVal,
+        tempo_lavaggio_ore: lavVal,
+        tempo_totale_ore: totVal
+      });
     }
-    return Math.max(0, val);
   }
-  return formatoOrarioAOreDecimali(val);
+  return storico;
 }
 
-function parseStoricoFromNormalizedMap(normalizedMap) {
-  const blockIndices = new Set();
-  for (const key of normalizedMap.keys()) {
-    const m = key.match(/^storico\s*(\d+)\s*-/);
-    if (m) {
-      const idx = parseInt(m[1], 10);
-      if (idx >= 1) blockIndices.add(idx);
-    }
+function isCodiceClienteLibero(codice, extraRecords = [], excludeId = null) {
+  const target = String(codice || '').trim().toUpperCase();
+  if (!target) return false;
+  const allItems = [...getActiveInterventi(), ...extraRecords];
+  for (const item of allItems) {
+    if (!item) continue;
+    if (excludeId && item.id === excludeId) continue;
+    const existingCode = String(item.codice_cliente || '').trim().toUpperCase();
+    if (existingCode === target) return false;
   }
-  const sortedIndices = [...blockIndices].sort((a, b) => a - b);
-  const parsedList = [];
+  return true;
+}
 
-  for (const idx of sortedIndices) {
-    const getFieldVal = (suffixes) => {
-      for (const sfx of suffixes) {
-        const candidateKey = `storico ${idx} - ${sfx}`;
-        if (normalizedMap.has(candidateKey)) {
-          const v = normalizedMap.get(candidateKey);
-          if (v !== undefined && v !== null && String(v).trim() !== '') {
-            return v;
-          }
-        }
-      }
-      return '';
+function computeFullDerivedFieldsForRecord(rec) {
+  const geoNorm = normalizeAddressForGeo(rec.indirizzo, rec.comune);
+  if (geoNorm.cleanInd) rec.indirizzo = geoNorm.cleanInd;
+  if (geoNorm.cleanCom) rec.comune = geoNorm.cleanCom;
+
+  const comInfo = lookupComuneInfo(rec.comune || '', rec.cap || '');
+  if (comInfo) {
+    if (comInfo.nome) rec.comune = String(comInfo.nome).replace(/\s*\([A-Z]{2}\)\s*$/i, '').trim();
+    if (comInfo.cap) rec.cap = String(comInfo.cap).replace(/[^\d]/g, '').slice(0, 5);
+    if (comInfo.provincia) rec.provincia = normalizzaSiglaProvincia(comInfo.provincia);
+  }
+  rec.provincia = normalizzaSiglaProvincia(rec.provincia || rec.comune || '');
+
+  const moduli = Math.max(0, parseInt(rec.n_moduli, 10) || 0);
+  const kw = Math.max(0, parseFloat(rec.kw_totali) || 0);
+  rec.n_moduli = moduli;
+  rec.kw_totali = kw;
+  rec.kw_modulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
+  rec.mq_totali = Number((moduli * 2.4).toFixed(2));
+
+  const storicoList = Array.isArray(rec.storico_eseguiti) ? rec.storico_eseguiti.filter(Boolean) : [];
+  rec.storico_eseguiti = storicoList.map(entry => {
+    const allOre = Number(entry.tempo_allestimento_ore) || 0;
+    const lavOre = Number(entry.tempo_lavaggio_ore) || 0;
+    const totOre = Number((allOre + lavOre).toFixed(4));
+    return {
+      data: entry.data || null,
+      prezzo: Number(entry.prezzo) || 0,
+      tempo_allestimento_ore: allOre,
+      tempo_lavaggio_ore: lavOre,
+      tempo_totale_ore: totOre
     };
+  });
 
-    const rawData = getFieldVal(['data']);
-    const rawPrezzo = getFieldVal(['prezzo (€)', 'prezzo']);
-    const rawAll = getFieldVal(['allestimento (ore:min)', 'allestimento']);
-    const rawLav = getFieldVal(['lavaggio (ore:min)', 'lavaggio']);
-    const rawTot = getFieldVal(['tempo totale (ore:min)', 'tempo totale']);
+  const tempoOre = Math.max(0, Number(rec.tempo_tragitto_ore) || 0);
+  const kmAr = Math.max(0, Number(rec.km_tragitto) || 0);
+  const carbLitro = Number(rec.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE;
+  rec.tempo_tragitto_ore = Number(tempoOre.toFixed(4));
+  rec.km_tragitto = Number(kmAr.toFixed(1));
+  rec.prezzo_diesel_litro = carbLitro;
+  rec.costo_tempo_tragitto = Number((tempoOre * 30).toFixed(2));
+  rec.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
+  rec.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
+  const pedaggi = Math.max(0, Number(rec.pedaggi) || 0);
+  rec.pedaggi = pedaggi;
+  rec.totale_costi_spostamento = Number((rec.costo_tempo_tragitto + rec.costo_km_usura + rec.costo_carburante + pedaggi).toFixed(2));
 
-    const dataNorm = normalizeExcelDate(rawData);
-    const hasPrezzo = rawPrezzo !== '';
-    const hasAll = rawAll !== '';
-    const hasLav = rawLav !== '';
-    const hasTot = rawTot !== '';
+  const prezzoIpo = roundToWholeNumber(rec.prezzo_ipotetico || 0);
+  const prezzoEq = roundToWholeNumber(rec.prezzo_equilibrato || 0);
+  const costiAcc = roundToWholeNumber(rec.costi_accesso || 0);
+  const costiTrasf = roundToWholeNumber(rec.costi_trasferta || 0);
+  const costiHotel = roundToWholeNumber(rec.costi_hotel || 0);
+  const sconto = roundToWholeNumber(rec.sconto_arrotondamento || 0);
+  const defRaw = roundToWholeNumber(rec.prezzo_definitivo || 0);
+  rec.prezzo_ipotetico = prezzoIpo;
+  rec.prezzo_equilibrato = prezzoEq;
+  rec.costi_accesso = costiAcc;
+  rec.costi_trasferta = costiTrasf;
+  rec.costi_hotel = costiHotel;
+  rec.sconto_arrotondamento = sconto;
+  rec.prezzo_definitivo = defRaw > 0 ? defRaw : Math.max(0, prezzoEq + costiAcc + costiTrasf + costiHotel - sconto);
 
-    if (!dataNorm && !hasPrezzo && !hasAll && !hasLav && !hasTot) {
-      continue;
-    }
-
-    const prezzoNum = Math.max(0, parseExcelNumber(rawPrezzo, 0));
-    const allOre = parseExcelDurationHours(rawAll);
-    const lavOre = parseExcelDurationHours(rawLav);
-    let totOre = hasTot ? parseExcelDurationHours(rawTot) : (allOre + lavOre);
-    if (totOre === 0 && (allOre > 0 || lavOre > 0)) {
-      totOre = allOre + lavOre;
-    }
-
-    parsedList.push({
-      data: dataNorm || '',
-      prezzo: Number(prezzoNum.toFixed(2)),
-      tempo_allestimento_ore: Number(allOre.toFixed(4)),
-      tempo_lavaggio_ore: Number(lavOre.toFixed(4)),
-      tempo_totale_ore: Number(totOre.toFixed(4))
-    });
-  }
-
-  return parsedList;
-}
-
-const ALLOWED_MODALITA_ACCESSO = [
-  'A Terra',
-  'Abbaino/Finestra',
-  'Elevatore',
-  'Marinara',
-  'PLE',
-  'Scala 6M',
-  'Scala Esterna',
-  'Scala Interna',
-  'Scala Terra',
-  'Scala x2',
-  'Stegolatura',
-  'Terrazzo/Balcone',
-  'Velux/Botola',
-  'DA VERIFICARE'
-];
-
-function normalizeModalitaAccesso(val) {
-  const raw = String(val ?? '').trim();
-  if (!raw) return 'DA VERIFICARE';
-  const exact = ALLOWED_MODALITA_ACCESSO.find(opt => opt === raw);
-  if (exact) return exact;
-  const ci = ALLOWED_MODALITA_ACCESSO.find(opt => opt.toLowerCase() === raw.toLowerCase());
-  if (ci) return ci;
-  const compact = raw.toLowerCase().replace(/\s+/g, '');
-  const compactMatch = ALLOWED_MODALITA_ACCESSO.find(opt => opt.toLowerCase().replace(/\s+/g, '') === compact);
-  return compactMatch || 'DA VERIFICARE';
+  return rec;
 }
 
 function mapExcelRowToPayload(rawRow, extraRecords = []) {
@@ -4574,10 +4647,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
   const statoRaw = String(pick('stato') || 'PREVENTIVI IN ATTESA').trim().toUpperCase();
   const stato = statoAliasMap[statoRaw] || (Object.keys(STATO_COLORS).includes(statoRaw) ? statoRaw : 'PREVENTIVI IN ATTESA');
 
-  let codice = String(pick('codice cliente', 'codice_cliente', 'codice') || '').trim().toUpperCase();
-  if (!codice) {
-    codice = generaCodiceProgressivo(tipologia, extraRecords);
-  }
+  const codiceExcel = String(pick('codice cliente', 'codice_cliente', 'codice') || '').trim().toUpperCase();
+  const codice = codiceExcel || generaCodiceProgressivo(tipologia, extraRecords);
 
   const gpsRaw = String(pick('coordinate gps', 'coordinate_gps', 'gps') || '').trim();
   let lat = null;
@@ -4594,8 +4665,9 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
   const kmAr = Math.max(0, parseExcelNumber(pick('km tragitto a/r', 'km_tragitto', 'km'), 0));
   const prezzoCarb = Math.max(0, parseExcelNumber(pick('prezzo carburante (€/l)', 'prezzo_diesel_litro', 'prezzo carburante'), DEFAULT_PREZZO_CARBURANTE));
   const pedaggiVal = Math.max(0, parseExcelNumber(pick('pedaggi a/r', 'pedaggi'), 0));
+  const storico = extractStoricoFromExcelRow(normalizedMap);
 
-  return {
+  const payload = {
     id: generateUuid(),
     stato,
     tipologia_intervento: tipologia,
@@ -4612,20 +4684,20 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     coordinate_gps: gpsRaw,
     latitudine: lat,
     longitudine: lon,
-    n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
+    n_moduli: Math.max(0, parseInt(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0), 10) || 0),
     kw_totali: Math.max(0, parseExcelNumber(pick('kw totali', 'kw_totali', 'kw'), 0)),
-    disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'disponibilita_acqua')),
-    disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'disponibilita_corrente')),
-    presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'presenza_linea_vita')),
-    modalita_accesso: normalizeModalitaAccesso(pick('modalità accesso', 'modalita_accesso')),
+    disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'disponibilita_acqua', 'acqua')),
+    disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'disponibilita_corrente', 'corrente')),
+    presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'presenza_linea_vita', 'linea vita')),
+    modalita_accesso: String(pick('modalità accesso', 'modalita_accesso', 'accesso') || 'DA VERIFICARE').trim(),
     criticita: String(pick('criticità', 'criticita') || '').trim(),
     note_tecniche: String(pick('note tecniche', 'note_tecniche') || '').trim(),
     tempo_tragitto_ore: tempoOre,
-    costo_tempo_tragitto: Number((tempoOre * 30).toFixed(2)),
+    costo_tempo_tragitto: Math.max(0, parseExcelNumber(pick('costo tempo tragitto (€)', 'costo_tempo_tragitto'), tempoOre * 30)),
     km_tragitto: kmAr,
-    costo_km_usura: Number((kmAr * 0.25).toFixed(2)),
+    costo_km_usura: Math.max(0, parseExcelNumber(pick('costo km usura (€)', 'costo_km_usura'), kmAr * 0.25)),
     prezzo_diesel_litro: prezzoCarb,
-    costo_carburante: Number(((kmAr / 15) * prezzoCarb).toFixed(2)),
+    costo_carburante: Math.max(0, parseExcelNumber(pick('costo carburante (€)', 'costo_carburante'), (kmAr / 15) * prezzoCarb)),
     pedaggi: pedaggiVal,
     prezzo_ipotetico: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_ipotetico'), 0)),
     prezzo_equilibrato: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_equilibrato'), 0)),
@@ -4639,75 +4711,75 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     flag_wapp: parseExcelBool(pick('wapp', 'flag_wapp')),
     flag_fatturato: parseExcelBool(pick('da fatturare', 'flag_fatturato')),
     flag_pagato: parseExcelBool(pick('da pagare', 'flag_pagato')),
-    flag_anno_prossimo: parseExcelBool(pick('anno prossimo', 'flag_anno_prossimo')),
-    flag_data_da_confermare: parseExcelBool(pick('data da confermare', 'flag_data_da_confermare')),
     flag_sopralluoghi: parseExcelBool(pick('sopralluoghi', 'flag_sopralluoghi')),
     flag_dissuasori: parseExcelBool(pick('dissuasori', 'flag_dissuasori')),
     flag_lavaggi: parseExcelBool(pick('lavaggi', 'flag_lavaggi')),
-    storico_eseguiti: parseStoricoFromNormalizedMap(normalizedMap),
-    prossimo_intervento_richiesto: normalizeExcelDate(pick('prossimo intervento', 'prossimo_intervento_richiesto')),
+    flag_anno_prossimo: parseExcelBool(pick('anno prossimo', 'flag_anno_prossimo')),
+    flag_data_da_confermare: parseExcelBool(pick('data da confermare', 'flag_data_da_confermare')),
+    prossimo_intervento_richiesto: String(pick('prossimo intervento', 'prossimo_intervento_richiesto') || '').trim(),
     note: String(pick('note generali', 'note') || '').trim(),
-    updated_at: new Date().toISOString()
+    storico_eseguiti: storico
   };
+
+  return computeFullDerivedFieldsForRecord(payload);
 }
 
-function normalizeTextMatch(val) {
+function normalizePhoneForMatch(phone) {
+  return String(phone || '').replace(/\D/g, '');
+}
+
+function normalizeTextForMatch(val) {
   return String(val || '').trim().toLowerCase().replace(/\s+/g, ' ');
 }
 
-function normalizePhoneMatch(val) {
-  return String(val || '').replace(/[^\d]/g, '');
-}
-
 function evaluateDuplicateMatch(incoming, existing) {
-  const inNome = normalizeTextMatch(incoming.nome);
-  const exNome = normalizeTextMatch(existing.nome);
-  const nomeMatch = !!(inNome && exNome && inNome === exNome);
+  const inNome = normalizeTextForMatch(incoming.nome);
+  const exNome = normalizeTextForMatch(existing.nome);
+  const inComune = normalizeTextForMatch(incoming.comune);
+  const exComune = normalizeTextForMatch(existing.comune);
+  const inInd = normalizeTextForMatch(incoming.indirizzo);
+  const exInd = normalizeTextForMatch(existing.indirizzo);
+  const inTel = normalizePhoneForMatch(incoming.telefono);
+  const exTel = normalizePhoneForMatch(existing.telefono);
+  const inEmail = normalizeTextForMatch(incoming.email);
+  const exEmail = normalizeTextForMatch(existing.email);
+  const inStato = normalizeTextForMatch(incoming.stato);
+  const exStato = normalizeTextForMatch(existing.stato);
+  const inTip = normalizeTextForMatch(incoming.tipologia_intervento || incoming.categoria_mappa);
+  const exTip = normalizeTextForMatch(existing.tipologia_intervento || existing.categoria_mappa);
 
-  const inEmail = normalizeTextMatch(incoming.email);
-  const exEmail = normalizeTextMatch(existing.email);
-  const emailMatch = !!(inEmail && exEmail && inEmail === exEmail);
+  const nomeMatch = Boolean(inNome && exNome && inNome === exNome);
+  const comuneMatch = Boolean(inComune && exComune && inComune === exComune);
+  const indirizzoMatch = Boolean(inInd && exInd && inInd === exInd);
+  const telMatch = Boolean(inTel && exTel && inTel.length >= 6 && inTel === exTel);
+  const emailMatch = Boolean(inEmail && exEmail && inEmail === exEmail);
+  const statoMatch = Boolean(inStato && exStato && inStato === exStato);
+  const tipologiaMatch = Boolean(inTip && exTip && inTip === exTip);
 
-  const inTel = normalizePhoneMatch(incoming.telefono);
-  const exTel = normalizePhoneMatch(existing.telefono);
-  const telMatch = !!(inTel && exTel && inTel === exTel);
-
-  const inComune = normalizeTextMatch(incoming.comune);
-  const exComune = normalizeTextMatch(existing.comune);
-  const inIndirizzo = normalizeTextMatch(incoming.indirizzo);
-  const exIndirizzo = normalizeTextMatch(existing.indirizzo);
-  const comuneIndirizzoMatch = !!(
-    inComune && exComune && inComune === exComune &&
-    inIndirizzo && exIndirizzo && inIndirizzo === exIndirizzo
+  const isDuplicate = (
+    (nomeMatch && (comuneMatch || indirizzoMatch || telMatch || emailMatch)) ||
+    (telMatch && (comuneMatch || indirizzoMatch)) ||
+    (emailMatch && nomeMatch)
   );
-
-  const inStato = normalizeTextMatch(incoming.stato);
-  const exStato = normalizeTextMatch(existing.stato);
-  const statoMatch = !!(inStato && exStato && inStato === exStato);
-
-  const inTip = normalizeTextMatch(incoming.tipologia_intervento || incoming.categoria_mappa);
-  const exTip = normalizeTextMatch(existing.tipologia_intervento || existing.categoria_mappa);
-  const tipologiaMatch = !!(inTip && exTip && inTip === exTip);
-
-  const isDuplicate = nomeMatch || emailMatch || telMatch || comuneIndirizzoMatch;
 
   return {
     isDuplicate,
     nomeMatch,
-    emailMatch,
+    comuneMatch,
+    indirizzoMatch,
     telMatch,
-    comuneMatch: comuneIndirizzoMatch,
-    indirizzoMatch: comuneIndirizzoMatch,
+    emailMatch,
     statoMatch,
     tipologiaMatch
   };
 }
 
 function findDuplicateCliente(incoming) {
-  for (const ex of getActiveInterventi()) {
-    const matchInfo = evaluateDuplicateMatch(incoming, ex);
-    if (matchInfo.isDuplicate) {
-      return { existing: ex, matchInfo };
+  const active = getActiveInterventi();
+  for (const existing of active) {
+    const info = evaluateDuplicateMatch(incoming, existing);
+    if (info.isDuplicate) {
+      return { existing, matchInfo: info };
     }
   }
   return null;
@@ -4734,7 +4806,6 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
     }
 
     const info = matchInfo || evaluateDuplicateMatch(incoming, existing);
-
     progEl.textContent = `Duplicato ${currentIndex} di ${totalCount} (Codice esistente: ${existing.codice_cliente || '—'})`;
 
     const exStato = existing.stato || '—';
@@ -4787,10 +4858,6 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
   });
 }
 
-function sleepMs(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
-
 async function importaExcelFile(file) {
   if (!supabaseClient || !currentUser) {
     alert('Effettua prima il login su Supabase.');
@@ -4841,12 +4908,29 @@ async function importaExcelFile(file) {
       }
     }
 
-    const toInsert = [...nonDuplicates];
+    const toInsert = [];
     const toUpdate = [];
-    const extraCodePool = [...toInsert];
+    const extraCodePool = [];
     let keptExistingCount = 0;
     let bulkChoice = null;
 
+    // 1. SCHEDA NUOVA: assegna codice Excel se libero, altrimenti progressivo, poi ricalcola tutto
+    for (const rec of nonDuplicates) {
+      const desiredCode = String(rec.codice_cliente || '').trim().toUpperCase();
+      const finalCode = (desiredCode && isCodiceClienteLibero(desiredCode, extraCodePool))
+        ? desiredCode
+        : generaCodiceProgressivo(rec.tipologia_intervento, extraCodePool);
+      const newRec = computeFullDerivedFieldsForRecord({
+        ...rec,
+        id: generateUuid(),
+        codice_cliente: finalCode,
+        updated_at: new Date().toISOString()
+      });
+      toInsert.push(newRec);
+      extraCodePool.push(newRec);
+    }
+
+    // Gestione duplicati
     for (let i = 0; i < duplicates.length; i++) {
       const { incoming, existing, matchInfo } = duplicates[i];
       let choice = bulkChoice;
@@ -4860,55 +4944,27 @@ async function importaExcelFile(file) {
       }
 
       if (choice === 'replace') {
-        const hasIncomingStorico = Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0;
-        const preservedStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
-        const keepIfZero = (incVal, exVal) => {
-          const incNum = Number(incVal);
-          const exNum = Number(exVal);
-          if (Number.isFinite(incNum) && incNum !== 0) return incVal;
-          if (Number.isFinite(exNum) && exNum !== 0) return exVal;
-          return Number.isFinite(incNum) ? incVal : (Number.isFinite(exNum) ? exVal : 0);
-        };
-        const mergedRecord = {
+        // 3. SCHEDA ESISTENTE SOSTITUISCI: sovrascrive tutto tranne codice_cliente e nome, ricalcola tutto
+        const mergedRecord = computeFullDerivedFieldsForRecord({
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          provincia: incoming.provincia || existing.provincia || '',
-          n_moduli: keepIfZero(incoming.n_moduli, existing.n_moduli),
-          kw_totali: keepIfZero(incoming.kw_totali, existing.kw_totali),
-          tempo_tragitto_ore: keepIfZero(incoming.tempo_tragitto_ore, existing.tempo_tragitto_ore),
-          costo_tempo_tragitto: keepIfZero(incoming.costo_tempo_tragitto, existing.costo_tempo_tragitto),
-          km_tragitto: keepIfZero(incoming.km_tragitto, existing.km_tragitto),
-          costo_km_usura: keepIfZero(incoming.costo_km_usura, existing.costo_km_usura),
-          costo_carburante: keepIfZero(incoming.costo_carburante, existing.costo_carburante),
-          pedaggi: keepIfZero(incoming.pedaggi, existing.pedaggi),
-          prezzo_ipotetico: keepIfZero(incoming.prezzo_ipotetico, existing.prezzo_ipotetico),
-          prezzo_equilibrato: keepIfZero(incoming.prezzo_equilibrato, existing.prezzo_equilibrato),
-          costi_accesso: keepIfZero(incoming.costi_accesso, existing.costi_accesso),
-          costi_trasferta: keepIfZero(incoming.costi_trasferta, existing.costi_trasferta),
-          costi_hotel: keepIfZero(incoming.costi_hotel, existing.costi_hotel),
-          sconto_arrotondamento: keepIfZero(incoming.sconto_arrotondamento, existing.sconto_arrotondamento),
-          prezzo_definitivo: keepIfZero(incoming.prezzo_definitivo, existing.prezzo_definitivo),
-          storico_eseguiti: hasIncomingStorico ? incoming.storico_eseguiti : preservedStorico,
+          nome: existing.nome || incoming.nome,
           updated_at: new Date().toISOString()
-        };
-        if (Number(mergedRecord.km_tragitto) > 0 && Number(incoming.km_tragitto) === 0) {
-          const carb = Number(mergedRecord.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
-          mergedRecord.costo_km_usura = Number((Number(mergedRecord.km_tragitto) * 0.25).toFixed(2));
-          mergedRecord.costo_carburante = Number(((Number(mergedRecord.km_tragitto) / 15) * carb).toFixed(2));
-        }
-        if (Number(mergedRecord.tempo_tragitto_ore) > 0 && Number(incoming.tempo_tragitto_ore) === 0) {
-          mergedRecord.costo_tempo_tragitto = Number((Number(mergedRecord.tempo_tragitto_ore) * 30).toFixed(2));
-        }
+        });
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
-        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
-        const newRec = {
+        // 2. SCHEDA ESISTENTE DUPLICATA: come nuova, codice Excel se libero o progressivo, ricalcola tutto
+        const desiredCode = String(incoming.codice_cliente || '').trim().toUpperCase();
+        const finalCode = (desiredCode && isCodiceClienteLibero(desiredCode, extraCodePool))
+          ? desiredCode
+          : generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
+        const newRec = computeFullDerivedFieldsForRecord({
           ...incoming,
           id: generateUuid(),
-          codice_cliente: newCode,
+          codice_cliente: finalCode,
           updated_at: new Date().toISOString()
-        };
+        });
         toInsert.push(newRec);
         extraCodePool.push(newRec);
       } else {
@@ -4918,10 +4974,12 @@ async function importaExcelFile(file) {
 
     for (const upd of toUpdate) {
       await ensureAutoGeoForRecord(upd, true);
+      computeFullDerivedFieldsForRecord(upd);
       await sleepMs(1100);
     }
     for (const ins of toInsert) {
       await ensureAutoGeoForRecord(ins, true);
+      computeFullDerivedFieldsForRecord(ins);
       await sleepMs(1100);
     }
 
@@ -4950,6 +5008,11 @@ async function importaExcelFile(file) {
     await showInfoNoticeModal(
       `Importazione Excel completata: <b>${toInsert.length}</b> inserite, <b>${toUpdate.length}</b> sostituite` +
       (keptExistingCount > 0 ? `, <b>${keptExistingCount}</b> mantenute.` : '.')
+    );
+  } catch (err) {
+    alert('Errore lettura o importazione file Excel: ' + (err?.message || err));
+  }
+}stingCount}</b> mantenute.` : '.')
     );
   } catch (err) {
     alert('Errore lettura o importazione file Excel: ' + (err?.message || err));

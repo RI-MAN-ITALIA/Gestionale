@@ -1288,7 +1288,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2086,7 +2086,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.3";
+const APP_RELEASE = "12.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3253,6 +3253,12 @@ function calcolaPrezziSuggeriti() {
   const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
   const distSedeAttuale = getDistanzaSedeKm(null);
 
+  const tolleranzePerTipologia = {
+    'INDUSTRIALI': { moduli: 50, kw: 50, km: 20 },
+    'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 }
+  };
+  const tol = tolleranzePerTipologia[tipologiaAttuale] || { moduli: 30, kw: 50, km: 15 };
+
   const eseguitiSimili = getActiveInterventi().filter(x => {
     if (x.stato !== 'ESEGUITI' || x.id === selectedId) return false;
     const prezzoVal = Number(x.prezzo_definitivo) || 0;
@@ -3263,25 +3269,27 @@ function calcolaPrezziSuggeriti() {
 
     const sMod = Number(x.n_moduli) || 0;
     const sKw = Number(x.kw_totali) || 0;
-    if (Math.abs(moduli - sMod) > 30) return false;
-    if (Math.abs(kw - sKw) > 50) return false;
+    if (Math.abs(moduli - sMod) > tol.moduli) return false;
+    if (Math.abs(kw - sKw) > tol.kw) return false;
 
     const distSedeX = getDistanzaSedeKm(x);
-    if (Math.abs(distSedeAttuale - distSedeX) > 15) return false;
+    if (Math.abs(distSedeAttuale - distSedeX) > tol.km) return false;
 
     return true;
   });
 
+  const tolLabel = `±${tol.moduli} mod, ±${tol.kw} kW, ±${tol.km} km sede`;
+
   if (eseguitiSimili.length === 0) {
     document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(stimato);
-    document.getElementById('dettaglioMedio').textContent = 'Nessun ESEGUITO simile (±30 mod, ±50 kW, ±15 km sede): allineato a Stimato';
+    document.getElementById('dettaglioMedio').textContent = `Nessun ESEGUITO simile (${tolLabel}): allineato a Stimato`;
     return;
   }
 
   const sommaPrezzi = eseguitiSimili.reduce((acc, s) => acc + (Number(s.prezzo_definitivo) || 0), 0);
   const prezzoMedio = sommaPrezzi / eseguitiSimili.length;
   document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(prezzoMedio);
-  document.getElementById('dettaglioMedio').textContent = `Media su ${eseguitiSimili.length} ESEGUITI simili (±30 mod, ±50 kW, ±15 km sede)`;
+  document.getElementById('dettaglioMedio').textContent = `Media su ${eseguitiSimili.length} ESEGUITI simili (${tolLabel})`;
 }
 
 function getExtraCostiPreventivo() {

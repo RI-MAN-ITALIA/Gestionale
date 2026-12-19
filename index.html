@@ -1290,7 +1290,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2088,7 +2088,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.1";
+const APP_RELEASE = "12.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3022,15 +3022,26 @@ function updateGeoButtonAlertState(forceError = null) {
   if (!btn) return;
   const comune = (document.getElementById('comune')?.value || '').trim();
   const cap = (document.getElementById('cap')?.value || '').trim();
-  const prov = (document.getElementById('provincia')?.value || '').trim();
+  const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
   const ind = (document.getElementById('indirizzo')?.value || '').trim();
   const gps = (document.getElementById('coordinate_gps')?.value || '').trim();
   const km = parseFloat(document.getElementById('km_tragitto')?.value) || 0;
+  const tempoOre = formatoOrarioAOreDecimali(document.getElementById('tempo_tragitto_ore')?.value || '');
+  const prezzoMedio = parseFloat(document.getElementById('prezzo_medio')?.value) || 0;
   const hasValidCoords = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(gps);
-  const allFieldsReady = !!(comune && cap && prov && ind && hasValidCoords && km > 0);
+  const allFieldsReady = !!(
+    comune &&
+    /^\d{5}$/.test(cap) &&
+    /^[A-Z]{2}$/.test(prov) &&
+    ind &&
+    hasValidCoords &&
+    km > 0 &&
+    tempoOre > 0 &&
+    prezzoMedio > 0
+  );
   if (forceError === true) {
     lastGeoStatus = { checked: true, ok: false, approx: true, reason: 'forced' };
-  } else if (forceError === false && allFieldsReady) {
+  } else if (forceError === false && allFieldsReady && !lastGeoStatus.approx) {
     lastGeoStatus = { checked: true, ok: true, approx: false, reason: '' };
   }
   const shouldAlert = (forceError === true) || !allFieldsReady || (lastGeoStatus.checked && !lastGeoStatus.ok);
@@ -3045,6 +3056,13 @@ async function geocodeAndRoute(forceFromAddress = true) {
   const indEl = document.getElementById('indirizzo');
   const gpsEl = document.getElementById('coordinate_gps');
 
+  const rawComune = comuneEl.value.trim();
+  const rawIndirizzo = indEl.value.trim();
+  const { cleanInd, cleanCom } = normalizeAddressForGeo(rawIndirizzo, rawComune);
+  if (forceFromAddress) {
+    if (cleanInd) indEl.value = cleanInd;
+    if (cleanCom) comuneEl.value = cleanCom;
+  }
   const comune = comuneEl.value.trim();
   const cap = capEl.value.trim();
   const indirizzo = indEl.value.trim();
@@ -3132,12 +3150,14 @@ async function geocodeAndRoute(forceFromAddress = true) {
       }
       return { lat, lon, ...routeData };
     } else {
+      calcolaPrezziSuggeriti();
       lastGeoStatus = { checked: true, ok: false, approx: true, reason: 'no_route' };
       if (statusEl) statusEl.textContent = 'Percorso non disponibile su Google Routes';
       updateGeoButtonAlertState(true);
       return { lat, lon };
     }
   } catch (_) {
+    calcolaPrezziSuggeriti();
     lastGeoStatus = { checked: true, ok: false, approx: true, reason: 'route_error' };
     if (statusEl) statusEl.textContent = 'Errore calcolo percorso Google Routes';
     updateGeoButtonAlertState(true);
@@ -3561,7 +3581,21 @@ function fillForm(item) {
   aggiornaStileCampiNoteCriticita();
 
   ricalcolaTecnica();
-  lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
+  if (item) {
+    const hasCoords = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(String(item.coordinate_gps || '').trim());
+    const hasKm = (Number(item.km_tragitto) || 0) > 0;
+    const hasProv = /^[A-Z]{2}$/.test(normalizzaSiglaProvincia(item.provincia || ''));
+    const hasCap = /^\d{5}$/.test(String(item.cap || '').trim());
+    const hasAddr = !!(String(item.indirizzo || '').trim() && String(item.comune || '').trim());
+    lastGeoStatus = {
+      checked: true,
+      ok: !!(hasCoords && hasKm && hasProv && hasCap && hasAddr),
+      approx: !(hasCoords && hasKm),
+      reason: hasCoords && hasKm ? '' : 'incomplete_record'
+    };
+  } else {
+    lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
+  }
   updateGeoButtonAlertState(null);
 }
 

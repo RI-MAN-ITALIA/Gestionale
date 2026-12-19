@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>RI-MAN Gestionale Interventi</title>
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
   <style>
@@ -1290,7 +1288,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.3</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1341,7 +1339,7 @@
     </div>
     <div class="field">
       <label for="gmKey">Google Maps API Key (opzionale)</label>
-      <input type="text" id="gmKey" placeholder="AIzaSy... (vuoto = usa OpenStreetMap)" />
+      <input type="text" id="gmKey" placeholder="AIzaSy... (usa chiave Google integrata se vuoto)" />
     </div>
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
@@ -2088,7 +2086,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.2";
+const APP_RELEASE = "12.3";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2132,7 +2130,7 @@ let comuniItaliani = [];
 let map = null, markersLayer = null;
 let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWindow = null;
 let googleMapsLoadPromise = null;
-let activeMapEngine = 'leaflet'; // 'google' | 'leaflet'
+let activeMapEngine = 'google';
 let unlockedPinId = null;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
 
@@ -2273,102 +2271,68 @@ async function initMap() {
   const mapEl = document.getElementById('map');
   if (!mapEl) return;
 
+  activeMapEngine = 'google';
   const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    const ok = await loadGoogleMapsSdk();
-    if (ok) {
-      activeMapEngine = 'google';
-      if (!googleMap) {
-        const card = document.getElementById('mapDetailCard');
-        if (map) {
-          try { map.remove(); } catch (_) {}
-          map = null;
-          markersLayer = null;
-        }
-        const gContainer = document.createElement('div');
-        gContainer.id = 'googleMapCanvas';
-        gContainer.style.cssText = 'width:100%; height:100%; border-radius:8px;';
-        mapEl.innerHTML = '';
-        mapEl.appendChild(gContainer);
-        if (card) mapEl.appendChild(card);
+  const ok = gmKey ? await loadGoogleMapsSdk() : false;
 
-        googleMap = new google.maps.Map(gContainer, {
-          center: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
-          zoom: 9,
-          mapTypeId: 'roadmap',
-          mapTypeControl: true,
-          mapTypeControlOptions: {
-            style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,
-            position: google.maps.ControlPosition.TOP_LEFT,
-            mapTypeIds: ['roadmap', 'hybrid', 'satellite']
-          },
-          streetViewControl: true,
-          fullscreenControl: true
-        });
-        googleInfoWindow = new google.maps.InfoWindow();
-        googleSedeMarker = new google.maps.Marker({
-          position: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
-          map: googleMap,
-          title: SEDE_DRUENTO.label,
-          icon: {
-            url: 'img/Logo_pin.png',
-            scaledSize: new google.maps.Size(38, 38),
-            anchor: new google.maps.Point(19, 38)
-          }
-        });
-        googleSedeMarker.addListener('click', () => {
-          googleInfoWindow.setContent(`<b>${SEDE_DRUENTO.label}</b><br>${SEDE_DRUENTO.address}`);
-          googleInfoWindow.open(googleMap, googleSedeMarker);
-        });
-      }
-      setTimeout(() => {
-        if (googleMap && window.google?.maps?.event) {
-          google.maps.event.trigger(googleMap, 'resize');
-        }
-      }, 150);
-      return;
-    }
-  }
-
-  activeMapEngine = 'leaflet';
-  if (!map) {
+  if (!ok) {
     const card = document.getElementById('mapDetailCard');
-    if (mapEl.querySelector('#googleMapCanvas')) {
-      mapEl.innerHTML = '';
-      if (card) mapEl.appendChild(card);
-    }
-    map = L.map('map').setView([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], 9);
-    const layerMappa = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
-      attribution: '&copy; OpenStreetMap'
-    });
-    const layerSatellite = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-      attribution: 'Tiles &copy; Esri'
-    });
-    layerMappa.addTo(map);
-    L.control.layers(
-      { 'Mappa': layerMappa, 'Satellite': layerSatellite },
-      null,
-      { position: 'topleft', collapsed: false }
-    ).addTo(map);
-    const sedeIcon = L.icon({
-      iconUrl: 'img/Logo_pin.png',
-      iconSize: [38, 38],
-      iconAnchor: [19, 38],
-      tooltipAnchor: [0, -34],
-      popupAnchor: [0, -34]
-    });
-    sedeMarker = L.marker([SEDE_DRUENTO.lat, SEDE_DRUENTO.lon], { icon: sedeIcon }).addTo(map);
-    sedeMarker.bindTooltip(SEDE_DRUENTO.label, { permanent: false, direction: 'top' });
-    sedeMarker.bindPopup(`<b>${SEDE_DRUENTO.label}</b><br>${SEDE_DRUENTO.address}`);
-    markersLayer = L.layerGroup().addTo(map);
+    mapEl.innerHTML = `<div style="padding:24px; text-align:center; color:#b91c1c; font-weight:700;">
+      Google Maps non disponibile: verifica la chiave API Google Maps nelle impostazioni.
+    </div>`;
+    if (card) mapEl.appendChild(card);
+    return;
   }
-  setTimeout(() => map.invalidateSize(), 150);
+
+  if (!googleMap) {
+    const card = document.getElementById('mapDetailCard');
+    const gContainer = document.createElement('div');
+    gContainer.id = 'googleMapCanvas';
+    gContainer.style.cssText = 'width:100%; height:100%; border-radius:8px;';
+    mapEl.innerHTML = '';
+    mapEl.appendChild(gContainer);
+    if (card) mapEl.appendChild(card);
+
+    googleMap = new google.maps.Map(gContainer, {
+      center: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
+      zoom: 9,
+      mapTypeId: 'roadmap',
+      mapTypeControl: true,
+      mapTypeControlOptions: {
+        style: google.maps.MapTypeControlStyle.HORIZONTAL_BAR,
+        position: google.maps.ControlPosition.TOP_LEFT,
+        mapTypeIds: ['roadmap', 'hybrid', 'satellite']
+      },
+      streetViewControl: true,
+      fullscreenControl: true
+    });
+    googleInfoWindow = new google.maps.InfoWindow();
+    googleSedeMarker = new google.maps.Marker({
+      position: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
+      map: googleMap,
+      title: SEDE_DRUENTO.label,
+      icon: {
+        url: 'img/Logo_pin.png',
+        scaledSize: new google.maps.Size(38, 38),
+        anchor: new google.maps.Point(19, 38)
+      }
+    });
+    googleSedeMarker.addListener('click', () => {
+      googleInfoWindow.setContent(`<b>${SEDE_DRUENTO.label}</b><br>${SEDE_DRUENTO.address}`);
+      googleInfoWindow.open(googleMap, googleSedeMarker);
+    });
+  }
+  setTimeout(() => {
+    if (googleMap && window.google?.maps?.event) {
+      google.maps.event.trigger(googleMap, 'resize');
+    }
+  }, 150);
 }
 
 
 
 async function loadComuni() {
-  const fallback = [
+  comuniItaliani = [
     { nome: 'Druento', cap: '10040', provincia: 'TO' },
     { nome: 'Torino', cap: '10121', provincia: 'TO' },
     { nome: 'Venaria Reale', cap: '10078', provincia: 'TO' },
@@ -2385,19 +2349,6 @@ async function loadComuni() {
     { nome: 'Novara', cap: '28100', provincia: 'NO' },
     { nome: 'Milano', cap: '20121', provincia: 'MI' }
   ];
-  try {
-    const res = await fetch('https://raw.githubusercontent.com/matteocontrini/comuni-json/master/comuni.json');
-    if (res.ok) {
-      const data = await res.json();
-      comuniItaliani = data.map(c => ({
-        nome: c.nome,
-        cap: (c.cap && c.cap[0]) || '',
-        provincia: c.sigla || ''
-      }));
-      return;
-    }
-  } catch (_) {}
-  comuniItaliani = fallback;
 }
 
 function initSupabaseFromStorage() {
@@ -2623,13 +2574,7 @@ function renderQrFromSvgOrUri(container, totpData) {
   }
 
   if (uri) {
-    const img = document.createElement('img');
-    img.src = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(uri)}`;
-    img.alt = 'QR Code 2FA';
-    img.onerror = () => {
-      container.innerHTML = `<span class="small-note">QR non caricabile offline: usa la chiave segreta qui sotto.</span>`;
-    };
-    container.appendChild(img);
+    container.innerHTML = `<span class="small-note">Usa la chiave segreta qui sotto nella tua app Authenticator.</span>`;
   }
 }
 
@@ -5123,7 +5068,7 @@ function hideMapDetailCard() {
   unlockedPinId = null;
   const card = document.getElementById('mapDetailCard');
   if (card) card.style.display = 'none';
-  if (hadUnlocked && (markersLayer || googleMap)) renderMapMarkers();
+  if (hadUnlocked && googleMap) renderMapMarkers();
 }
 
 function showMapDetailCard(item) {
@@ -5476,72 +5421,6 @@ function renderMapMarkers() {
       continue;
     }
 
-    const icon = L.divIcon({
-      className: '',
-      html: htmlIcon,
-      iconSize: [22, 22],
-      iconAnchor: [11, 11],
-      popupAnchor: [0, -11]
-    });
-
-    const marker = L.marker([coords.lat, coords.lon], { icon, draggable: isUnlocked }).addTo(markersLayer);
-    marker.on('dragend', async (ev) => {
-      const pos = ev.target.getLatLng();
-      const newLat = Number(pos.lat.toFixed(6));
-      const newLon = Number(pos.lng.toFixed(6));
-      const newGps = `${newLat.toFixed(6)}, ${newLon.toFixed(6)}`;
-
-      const confermato = await showActionConfirmModal(
-        `Confermi la nuova posizione del PIN per <b>${escapeHtml(item.nome || 'cliente')}</b>?<br><span class="small-note">Nuove coordinate: ${escapeHtml(newGps)}</span>`
-      );
-      if (!confermato) {
-        marker.setLatLng([coords.lat, coords.lon]);
-        return;
-      }
-
-      item.latitudine = newLat;
-      item.longitudine = newLon;
-      item.coordinate_gps = newGps;
-      unlockedPinId = null;
-
-      if (selectedId === item.id) {
-        const gpsEl = document.getElementById('coordinate_gps');
-        if (gpsEl) gpsEl.value = newGps;
-        aggiornaStileGpsApprox(false);
-      }
-      if (supabaseClient && currentUser && item.id) {
-        const { error } = await supabaseClient
-          .from('interventi')
-          .update({
-            latitudine: newLat,
-            longitudine: newLon,
-            coordinate_gps: newGps,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', item.id);
-        if (error) {
-          alert('Errore salvataggio nuova posizione PIN: ' + error.message);
-        }
-      }
-      renderMapMarkers();
-      showMapDetailCard(item);
-    });
-    const telHrefPopup = normalizzaTelefonoHref(item.telefono);
-    const telPopupHtml = telHrefPopup
-      ? `<a class="map-detail-link" href="tel:${escapeHtml(telHrefPopup)}">${escapeHtml(item.telefono)}</a>`
-      : '—';
-    const mapsPopupHtml = `<a class="map-detail-link" href="${escapeHtml(buildMapsUrl(item))}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.indirizzo || '')}, ${escapeHtml(item.comune || '')} ↗</a>`;
-    marker.bindPopup(
-      `<b>${escapeHtml(item.nome || '—')}</b> (${escapeHtml(item.codice_cliente || '')})<br>` +
-      `Tel: ${telPopupHtml}<br>` +
-      `Ind.: ${mapsPopupHtml}<br>` +
-      `Tipologia: <b>${escapeHtml(formatTipologiaEstesa(item.tipologia_intervento))}</b> · ${escapeHtml(item.n_moduli ?? 0)} mod. · ${escapeHtml(item.kw_totali ?? 0)} kW<br>` +
-      `Prossimo interv.: <b>${item.prossimo_intervento_richiesto ? escapeHtml(formatDateSlash(item.prossimo_intervento_richiesto)) : '—'}</b>${extraInfo}`
-    );
-    marker.on('click', () => {
-      selectedId = item.id;
-      showMapDetailCard(item);
-    });
   }
 }
 
@@ -5734,11 +5613,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       googleMap = null;
       googleMarkers = [];
       googleSedeMarker = null;
-      if (map) {
-        try { map.remove(); } catch (_) {}
-        map = null;
-        markersLayer = null;
-      }
+
       const mapEl = document.getElementById('map');
       if (mapEl) {
         const card = document.getElementById('mapDetailCard');

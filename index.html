@@ -3150,45 +3150,7 @@ async function geocodeAndRoute(forceFromAddress = true) {
     }
   } catch (_) {
     if (statusEl) statusEl.textContent = 'Errore calcolo percorso';
-    // Ripete tutte le operazioni legate all'indirizzo e ai calcoli come per una scheda nuova/importata
-  const draftRecord = {
-    id: selectedId || null,
-    stato: document.getElementById('stato')?.value || 'PREVENTIVI IN ATTESA',
-    tipologia_intervento: document.getElementById('tipologia_intervento')?.value || 'INDUSTRIALI',
-    nome: document.getElementById('nome')?.value || '',
-    comune: document.getElementById('comune')?.value || '',
-    provincia: document.getElementById('provincia')?.value || '',
-    cap: document.getElementById('cap')?.value || '',
-    indirizzo: document.getElementById('indirizzo')?.value || '',
-    coordinate_gps: document.getElementById('coordinate_gps')?.value || '',
-    latitudine: lat,
-    longitudine: lon,
-    n_moduli: document.getElementById('n_moduli')?.value || 0,
-    kw_totali: document.getElementById('kw_totali')?.value || 0,
-    tempo_tragitto_ore: formatoOrarioAOreDecimali(document.getElementById('tempo_tragitto_ore')?.value || 0),
-    km_tragitto: document.getElementById('km_tragitto')?.value || 0,
-    prezzo_diesel_litro: document.getElementById('prezzo_carburante_litro')?.value || DEFAULT_PREZZO_CARBURANTE,
-    pedaggi: document.getElementById('pedaggi')?.value || 0,
-    prezzo_definitivo: document.getElementById('prezzo_definitivo')?.value || 0,
-    storico_eseguiti: Array.isArray(currentStoricoDraft) ? currentStoricoDraft : []
-  };
-  finalizeCalculatedFieldsForRecord(draftRecord, {
-    preserveManualPrices: false,
-    excludeId: selectedId || null
-  });
-  if (document.getElementById('indirizzo') && draftRecord.indirizzo) document.getElementById('indirizzo').value = draftRecord.indirizzo;
-  if (document.getElementById('comune') && draftRecord.comune) document.getElementById('comune').value = draftRecord.comune;
-  if (document.getElementById('cap') && draftRecord.cap) document.getElementById('cap').value = draftRecord.cap;
-  if (document.getElementById('provincia') && draftRecord.provincia) document.getElementById('provincia').value = draftRecord.provincia;
-  if (document.getElementById('coordinate_gps') && draftRecord.coordinate_gps) document.getElementById('coordinate_gps').value = draftRecord.coordinate_gps;
-  if (document.getElementById('mq_totali')) document.getElementById('mq_totali').value = Number(draftRecord.mq_totali || 0).toFixed(2);
-  if (document.getElementById('kw_modulo')) document.getElementById('kw_modulo').value = Number(draftRecord.kw_modulo || 0).toFixed(3);
-  if (document.getElementById('prezzo_stimato')) document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(draftRecord.prezzo_ipotetico || 0);
-  if (document.getElementById('prezzo_medio')) document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(draftRecord.prezzo_equilibrato || 0);
-  if (typeof aggiornaTotaleStoricoTempo === 'function') aggiornaTotaleStoricoTempo();
-  if (typeof renderMapMarkers === 'function') renderMapMarkers();
-
-  return { lat, lon };
+    return { lat, lon };
   }
 }
 
@@ -3488,6 +3450,7 @@ function getFormData() {
     email: document.getElementById('email').value.trim(),
     comune: document.getElementById('comune').value.trim(),
     cap: document.getElementById('cap').value.trim(),
+    provincia: (document.getElementById('provincia')?.value || '').trim().toUpperCase(),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
     latitudine: lat,
@@ -4197,18 +4160,11 @@ const EXCEL_BASE_HEADERS = [
   'Telefono',
   'Email',
   'Comune',
-  'Provincia',
   'CAP',
   'Indirizzo',
   'Coordinate GPS',
-  'Latitudine',
-  'Longitudine',
-  'Link Verifica Google',
-  'Distanza Sede (km)',
   'N. Moduli',
   'kW Totali',
-  'kW per Modulo',
-  'Mq Totali',
   'Disp. Acqua',
   'Disp. Corrente',
   'Presenza Linea Vita',
@@ -4218,11 +4174,7 @@ const EXCEL_BASE_HEADERS = [
   'Tempo Tragitto (ore:min)',
   'Km Tragitto A/R',
   'Prezzo Carburante (€/L)',
-  'Costo Tempo Tragitto',
-  'Costo Km Usura',
-  'Costo Carburante',
   'Pedaggi A/R',
-  'Totale Costi Spostamento',
   'Prezzo Stimato',
   'Prezzo Medio',
   'Costi Accesso',
@@ -4241,12 +4193,7 @@ const EXCEL_BASE_HEADERS = [
   'Anno Prossimo',
   'Data da confermare',
   'Prossimo Intervento',
-  'Note Generali',
-  'N. Interventi Storico',
-  'Totale Storico Prezzo (€)',
-  'Totale Storico Allestimento (ore:min)',
-  'Totale Storico Lavaggio (ore:min)',
-  'Totale Storico Tempo (ore:min)'
+  'Note Generali'
 ];
 
 function getStoricoBlockHeaders(index) {
@@ -4268,176 +4215,7 @@ function buildExcelHeadersWithStorico(maxStoricoCount = 1) {
   return headers;
 }
 
-
-function computeStoricoTotals(storicoList) {
-  const list = Array.isArray(storicoList) ? storicoList.filter(Boolean) : [];
-  let count = 0;
-  let totalPrezzo = 0;
-  let totalAllOre = 0;
-  let totalLavOre = 0;
-  let totalTempoOre = 0;
-  for (const entry of list) {
-    count += 1;
-    const allOre = Math.max(0, Number(entry.tempo_allestimento_ore) || 0);
-    const lavOre = Math.max(0, Number(entry.tempo_lavaggio_ore) || 0);
-    const totOre = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null && entry.tempo_totale_ore !== '')
-      ? Math.max(0, Number(entry.tempo_totale_ore) || 0)
-      : (allOre + lavOre);
-    const prezzo = Number(entry.prezzo) || 0;
-    totalPrezzo += prezzo;
-    totalAllOre += allOre;
-    totalLavOre += lavOre;
-    totalTempoOre += totOre;
-  }
-  return {
-    count,
-    totalPrezzo: Number(totalPrezzo.toFixed(2)),
-    totalAllOre: Number(totalAllOre.toFixed(4)),
-    totalLavOre: Number(totalLavOre.toFixed(4)),
-    totalTempoOre: Number(totalTempoOre.toFixed(4))
-  };
-}
-
-function finalizeCalculatedFieldsForRecord(record, options = {}) {
-  const {
-    preserveManualPrices = false,
-    referenceRecords = null,
-    excludeId = null
-  } = options;
-
-  const moduli = Math.max(0, parseInt(record.n_moduli, 10) || 0);
-  const kw = Math.max(0, parseFloat(record.kw_totali) || 0);
-  const mq = Number((moduli * 2.4).toFixed(2));
-  const kwModulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
-
-  record.n_moduli = moduli;
-  record.kw_totali = kw;
-  record.mq_totali = mq;
-  record.kw_modulo = kwModulo;
-
-  const normAddr = normalizeAddressForGeo(record.indirizzo, record.comune);
-  if (normAddr.cleanInd) record.indirizzo = normAddr.cleanInd;
-  const comInfo = lookupComuneInfo(record.comune || normAddr.cleanCom || '', record.cap || '');
-  if (comInfo?.nome) record.comune = comInfo.nome;
-  else if (normAddr.cleanCom && !record.comune) record.comune = normAddr.cleanCom;
-  if (!record.cap && comInfo?.cap) record.cap = comInfo.cap;
-  const prov = normalizzaSiglaProvincia(record.provincia || record.comune || '');
-  if (prov) record.provincia = prov;
-
-  const lat = parseCoord(record.latitudine);
-  const lon = parseCoord(record.longitudine);
-  if (lat !== null && lon !== null) {
-    record.latitudine = lat;
-    record.longitudine = lon;
-    record.coordinate_gps = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-  }
-
-  const kmAr = Math.max(0, Number(record.km_tragitto) || 0);
-  const oreAr = Math.max(0, Number(record.tempo_tragitto_ore) || 0);
-  const carbLitro = Math.max(0, Number(record.prezzo_diesel_litro ?? record.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
-  const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
-
-  record.prezzo_diesel_litro = carbLitro;
-  record.km_tragitto = Number(kmAr.toFixed(1));
-  record.tempo_tragitto_ore = Number(oreAr.toFixed(4));
-  record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
-  record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
-  record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
-  record.pedaggi = Number(pedaggi.toFixed(2));
-  record.totale_costi_spostamento = Number((
-    record.costo_tempo_tragitto +
-    record.costo_km_usura +
-    record.costo_carburante +
-    record.pedaggi
-  ).toFixed(2));
-
-  const quotaOre = ((moduli / 60) + 1) * 180;
-  const quotaKw = (kw * 10) + 100;
-  const quotaMq = (mq * 2) + 100;
-  const stimato = (quotaOre + quotaKw + quotaMq) / 3;
-  const stimatoRounded = roundToWholeNumber(stimato);
-
-  const distSedeAttuale = getDistanzaSedeKm(record);
-  const tipologiaAttuale = String(record.tipologia_intervento || record.categoria_mappa || '').trim().toUpperCase();
-  const pool = Array.isArray(referenceRecords) ? referenceRecords : getActiveInterventi();
-  const eseguitiSimili = pool.filter(x => {
-    if (!x || x.stato !== 'ESEGUITI' || (excludeId && x.id === excludeId)) return false;
-    const prezzoVal = Number(x.prezzo_definitivo) || 0;
-    if (prezzoVal <= 0) return false;
-    const tipX = String(x.tipologia_intervento || x.categoria_mappa || '').trim().toUpperCase();
-    if (tipologiaAttuale && tipX !== tipologiaAttuale) return false;
-    const sMod = Number(x.n_moduli) || 0;
-    const sKw = Number(x.kw_totali) || 0;
-    if (Math.abs(moduli - sMod) > 30) return false;
-    if (Math.abs(kw - sKw) > 50) return false;
-    const distSedeX = getDistanzaSedeKm(x);
-    if (Math.abs(distSedeAttuale - distSedeX) > 15) return false;
-    return true;
-  });
-
-  const medioRounded = eseguitiSimili.length === 0
-    ? stimatoRounded
-    : roundToWholeNumber(eseguitiSimili.reduce((sum, x) => sum + (Number(x.prezzo_definitivo) || 0), 0) / eseguitiSimili.length);
-
-  if (!preserveManualPrices || !(Number(record.prezzo_ipotetico) > 0)) {
-    record.prezzo_ipotetico = stimatoRounded;
-  } else {
-    record.prezzo_ipotetico = roundToWholeNumber(record.prezzo_ipotetico);
-  }
-
-  if (!preserveManualPrices || !(Number(record.prezzo_equilibrato) > 0)) {
-    record.prezzo_equilibrato = medioRounded;
-  } else {
-    record.prezzo_equilibrato = roundToWholeNumber(record.prezzo_equilibrato);
-  }
-
-  const storicoList = Array.isArray(record.storico_eseguiti) ? record.storico_eseguiti.filter(Boolean) : [];
-  record.storico_eseguiti = storicoList.map(entry => {
-    const allOre = Math.max(0, Number(entry.tempo_allestimento_ore) || 0);
-    const lavOre = Math.max(0, Number(entry.tempo_lavaggio_ore) || 0);
-    const totOre = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null && entry.tempo_totale_ore !== '')
-      ? Math.max(0, Number(entry.tempo_totale_ore) || 0)
-      : (allOre + lavOre);
-    return {
-      ...entry,
-      prezzo: roundToWholeNumber(entry.prezzo || 0),
-      tempo_allestimento_ore: allOre,
-      tempo_lavaggio_ore: lavOre,
-      tempo_totale_ore: totOre
-    };
-  });
-
-  const stTotals = computeStoricoTotals(record.storico_eseguiti);
-  record.storico_count = stTotals.count;
-  record.storico_totale_prezzo = stTotals.totalPrezzo;
-  record.storico_totale_allestimento_ore = stTotals.totalAllOre;
-  record.storico_totale_lavaggio_ore = stTotals.totalLavOre;
-  record.storico_totale_tempo_ore = stTotals.totalTempoOre;
-  record.distanza_sede_km = Number(distSedeAttuale.toFixed(1));
-  record.google_maps_verifica = buildMapsUrl(record);
-
-  return record;
-}
-
 function itemToExcelRow(item, maxStoricoCount = 1) {
-  const moduli = Number(item.n_moduli) || 0;
-  const kw = Number(item.kw_totali) || 0;
-  const mq = Number.isFinite(Number(item.mq_totali)) && Number(item.mq_totali) > 0
-    ? Number(item.mq_totali)
-    : Number((moduli * 2.4).toFixed(2));
-  const kwModulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
-  const kmAr = Number(item.km_tragitto) || 0;
-  const oreAr = Number(item.tempo_tragitto_ore) || 0;
-  const carbLitro = Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE);
-  const costoTempo = Number.isFinite(Number(item.costo_tempo_tragitto)) ? Number(item.costo_tempo_tragitto) : Number((oreAr * 30).toFixed(2));
-  const costoKm = Number.isFinite(Number(item.costo_km_usura)) ? Number(item.costo_km_usura) : Number((kmAr * 0.25).toFixed(2));
-  const costoCarb = Number.isFinite(Number(item.costo_carburante)) ? Number(item.costo_carburante) : Number(((kmAr / 15) * carbLitro).toFixed(2));
-  const pedaggi = Number(item.pedaggi) || 0;
-  const totSpost = Number((costoTempo + costoKm + costoCarb + pedaggi).toFixed(2));
-  const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
-  const stTotals = computeStoricoTotals(storicoList);
-  const distSede = Number(getDistanzaSedeKm(item).toFixed(1));
-
   const row = {
     'Codice Cliente': item.codice_cliente || '',
     'Stato': item.stato || '',
@@ -4451,28 +4229,18 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'CAP': item.cap || '',
     'Indirizzo': item.indirizzo || '',
     'Coordinate GPS': item.coordinate_gps || '',
-    'Latitudine': item.latitudine ?? '',
-    'Longitudine': item.longitudine ?? '',
-    'Link Verifica Google': buildMapsUrl(item),
-    'Distanza Sede (km)': distSede,
-    'N. Moduli': moduli,
-    'kW Totali': kw,
-    'kW per Modulo': kwModulo,
-    'Mq Totali': mq,
+    'N. Moduli': Number(item.n_moduli) || 0,
+    'kW Totali': Number(item.kw_totali) || 0,
     'Disp. Acqua': item.disponibilita_acqua ? 'SI' : 'NO',
     'Disp. Corrente': item.disponibilita_corrente ? 'SI' : 'NO',
     'Presenza Linea Vita': item.presenza_linea_vita ? 'SI' : 'NO',
     'Modalità Accesso': item.modalita_accesso || '',
     'Criticità': item.criticita || '',
     'Note Tecniche': item.note_tecniche || '',
-    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(oreAr),
-    'Km Tragitto A/R': kmAr,
-    'Prezzo Carburante (€/L)': carbLitro,
-    'Costo Tempo Tragitto': costoTempo.toFixed(2),
-    'Costo Km Usura': costoKm.toFixed(2),
-    'Costo Carburante': costoCarb.toFixed(2),
-    'Pedaggi A/R': pedaggi,
-    'Totale Costi Spostamento': totSpost.toFixed(2),
+    'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(item.tempo_tragitto_ore || 0),
+    'Km Tragitto A/R': Number(item.km_tragitto) || 0,
+    'Prezzo Carburante (€/L)': Number(item.prezzo_diesel_litro ?? DEFAULT_PREZZO_CARBURANTE),
+    'Pedaggi A/R': Number(item.pedaggi) || 0,
     'Prezzo Stimato': roundToWholeNumber(item.prezzo_ipotetico || 0),
     'Prezzo Medio': roundToWholeNumber(item.prezzo_equilibrato || 0),
     'Costi Accesso': roundToWholeNumber(item.costi_accesso || 0),
@@ -4491,12 +4259,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Anno Prossimo': item.flag_anno_prossimo ? 'SI' : 'NO',
     'Data da confermare': item.flag_data_da_confermare ? 'SI' : 'NO',
     'Prossimo Intervento': item.prossimo_intervento_richiesto || '',
-    'Note Generali': item.note || '',
-    'N. Interventi Storico': stTotals.count,
-    'Totale Storico Prezzo (€)': stTotals.totalPrezzo,
-    'Totale Storico Allestimento (ore:min)': oreDecimaliAFormatoOrario(stTotals.totalAllOre),
-    'Totale Storico Lavaggio (ore:min)': oreDecimaliAFormatoOrario(stTotals.totalLavOre),
-    'Totale Storico Tempo (ore:min)': oreDecimaliAFormatoOrario(stTotals.totalTempoOre)
+    'Note Generali': item.note || ''
   };
 
   const storicoList = Array.isArray(item.storico_eseguiti) ? item.storico_eseguiti.filter(Boolean) : [];
@@ -4607,11 +4370,7 @@ function generaModelloExcel() {
     alert('Libreria Excel non disponibile.');
     return;
   }
-  const maxStorico = Math.max(1, getActiveInterventi().reduce((m, it) => {
-    const len = Array.isArray(it.storico_eseguiti) ? it.storico_eseguiti.filter(Boolean).length : 0;
-    return Math.max(m, len);
-  }, 1));
-  const headers = buildExcelHeadersWithStorico(maxStorico);
+  const headers = buildExcelHeadersWithStorico(1);
   const emptyRow = {};
   for (const h of headers) {
     emptyRow[h] = '';
@@ -5089,16 +4848,6 @@ async function importaExcelFile(file) {
     let keptExistingCount = 0;
     let bulkChoice = null;
 
-    const isCodeFree = (codeRaw) => {
-      const code = String(codeRaw || '').trim().toUpperCase();
-      if (!code) return false;
-      const usedInActive = getActiveInterventi().some(x => String(x?.codice_cliente || '').trim().toUpperCase() === code);
-      if (usedInActive) return false;
-      const usedInPool = extraCodePool.some(x => String(x?.codice_cliente || '').trim().toUpperCase() === code);
-      if (usedInPool) return false;
-      return true;
-    };
-
     for (let i = 0; i < duplicates.length; i++) {
       const { incoming, existing, matchInfo } = duplicates[i];
       let choice = bulkChoice;
@@ -5114,47 +4863,64 @@ async function importaExcelFile(file) {
       if (choice === 'replace') {
         const hasIncomingStorico = Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0;
         const preservedStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
-        const { id: _incId, codice_cliente: _incCode, nome: _incNome, ...incomingWithoutProtected } = incoming;
-        const replacedRecord = {
-          ...incomingWithoutProtected,
+        const keepIfZero = (incVal, exVal) => {
+          const incNum = Number(incVal);
+          const exNum = Number(exVal);
+          if (Number.isFinite(incNum) && incNum !== 0) return incVal;
+          if (Number.isFinite(exNum) && exNum !== 0) return exVal;
+          return Number.isFinite(incNum) ? incVal : (Number.isFinite(exNum) ? exVal : 0);
+        };
+        const mergedRecord = {
+          ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
-          nome: existing.nome || incoming.nome,
+          provincia: incoming.provincia || '',
+          comune: incoming.comune || '',
+          cap: incoming.cap || '',
+          indirizzo: incoming.indirizzo || '',
+          coordinate_gps: incoming.coordinate_gps || '',
+          latitudine: incoming.latitudine ?? null,
+          longitudine: incoming.longitudine ?? null,
+          n_moduli: keepIfZero(incoming.n_moduli, existing.n_moduli),
+          kw_totali: keepIfZero(incoming.kw_totali, existing.kw_totali),
+          tempo_tragitto_ore: incoming.tempo_tragitto_ore ?? 0,
+          costo_tempo_tragitto: incoming.costo_tempo_tragitto ?? 0,
+          km_tragitto: incoming.km_tragitto ?? 0,
+          costo_km_usura: keepIfZero(incoming.costo_km_usura, existing.costo_km_usura),
+          costo_carburante: keepIfZero(incoming.costo_carburante, existing.costo_carburante),
+          pedaggi: keepIfZero(incoming.pedaggi, existing.pedaggi),
+          prezzo_ipotetico: keepIfZero(incoming.prezzo_ipotetico, existing.prezzo_ipotetico),
+          prezzo_equilibrato: keepIfZero(incoming.prezzo_equilibrato, existing.prezzo_equilibrato),
+          costi_accesso: keepIfZero(incoming.costi_accesso, existing.costi_accesso),
+          costi_trasferta: keepIfZero(incoming.costi_trasferta, existing.costi_trasferta),
+          costi_hotel: keepIfZero(incoming.costi_hotel, existing.costi_hotel),
+          sconto_arrotondamento: keepIfZero(incoming.sconto_arrotondamento, existing.sconto_arrotondamento),
+          prezzo_definitivo: keepIfZero(incoming.prezzo_definitivo, existing.prezzo_definitivo),
           storico_eseguiti: hasIncomingStorico ? incoming.storico_eseguiti : preservedStorico,
           updated_at: new Date().toISOString()
         };
-        finalizeCalculatedFieldsForRecord(replacedRecord, {
-          preserveManualPrices: false,
-          excludeId: existing.id
-        });
-        toUpdate.push(replacedRecord);
+        if (Number(mergedRecord.km_tragitto) > 0 && Number(incoming.km_tragitto) === 0) {
+          const carb = Number(mergedRecord.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
+          mergedRecord.costo_km_usura = Number((Number(mergedRecord.km_tragitto) * 0.25).toFixed(2));
+          mergedRecord.costo_carburante = Number(((Number(mergedRecord.km_tragitto) / 15) * carb).toFixed(2));
+        }
+        if (Number(mergedRecord.tempo_tragitto_ore) > 0 && Number(incoming.tempo_tragitto_ore) === 0) {
+          mergedRecord.costo_tempo_tragitto = Number((Number(mergedRecord.tempo_tragitto_ore) * 30).toFixed(2));
+        }
+        toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
-        const candidateCode = String(incoming.codice_cliente || '').trim().toUpperCase();
-        const assignedCode = isCodeFree(candidateCode)
-          ? candidateCode
-          : generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
+        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
         const newRec = {
           ...incoming,
           id: generateUuid(),
-          codice_cliente: assignedCode,
+          codice_cliente: newCode,
           updated_at: new Date().toISOString()
         };
-        finalizeCalculatedFieldsForRecord(newRec, {
-          preserveManualPrices: false,
-          referenceRecords: [...getActiveInterventi(), ...extraCodePool]
-        });
         toInsert.push(newRec);
         extraCodePool.push(newRec);
       } else {
         keptExistingCount += 1;
       }
-    }
-
-    for (const ins of toInsert) {
-      finalizeCalculatedFieldsForRecord(ins, {
-        preserveManualPrices: false,
-        referenceRecords: [...getActiveInterventi(), ...toInsert]
-      });
     }
 
     for (const upd of toUpdate) {

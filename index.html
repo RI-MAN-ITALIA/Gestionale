@@ -1288,7 +1288,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.4</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1551,7 +1551,7 @@
             <option value="">Stato</option>
             <option value="nome">Nominativo</option>
             <option value="provenienza">Provenienza</option>
-            <option value="paese">Comune</option>
+            <option value="comune">Comune</option>
             <option value="ultimo_data">Ultimo intervento</option>
             <option value="prossimo_data">Prossimo intervento</option>
             <option value="n_moduli">N. moduli</option>
@@ -1935,7 +1935,7 @@
       <h2 class="section-title">PREVENTIVO / NOTE</h2>
 
       <!-- Riga etichette, riga caselle e riga pulsanti perfettamente allineate -->
-      <div class="preventivo-align-grid">
+      <div class="preventivo-align-grid" id="prezziSuggeritiBox">
         <label for="prezzo_stimato">Prezzo Stimato</label>
         <label for="prezzo_medio">Prezzo Medio (ESEGUITI)</label>
 
@@ -2086,7 +2086,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.4";
+const APP_RELEASE = "12.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3236,7 +3236,30 @@ function getDistanzaSedeKm(item) {
   return kmForm > 0 ? kmForm / 2 : 0;
 }
 
+function aggiornaVisibilitaPrezziSuggeriti() {
+  const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
+  const isAltri = tipologiaAttuale === 'ALTRI INTERVENTI';
+  const box = document.getElementById('prezziSuggeritiBox');
+  if (box) box.style.display = isAltri ? 'none' : 'grid';
+  if (isAltri) {
+    const stimEl = document.getElementById('prezzo_stimato');
+    const medEl = document.getElementById('prezzo_medio');
+    const detS = document.getElementById('dettaglioStimato');
+    const detM = document.getElementById('dettaglioMedio');
+    if (stimEl) stimEl.value = '0.00';
+    if (medEl) medEl.value = '0.00';
+    if (detS) detS.textContent = '';
+    if (detM) detM.textContent = '';
+  }
+}
+
 function calcolaPrezziSuggeriti() {
+  const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
+  aggiornaVisibilitaPrezziSuggeriti();
+  if (tipologiaAttuale === 'ALTRI INTERVENTI') {
+    return;
+  }
+
   const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
   const mq = moduli * 2.4;
@@ -3250,12 +3273,12 @@ function calcolaPrezziSuggeriti() {
   document.getElementById('dettaglioStimato').textContent =
     `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
-  const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
   const distSedeAttuale = getDistanzaSedeKm(null);
 
   const tolleranzePerTipologia = {
     'INDUSTRIALI': { moduli: 50, kw: 50, km: 20 },
-    'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 }
+    'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 },
+    'PARCHI': { moduli: 100, kw: 100, km: 30 }
   };
   const tol = tolleranzePerTipologia[tipologiaAttuale] || { moduli: 30, kw: 50, km: 15 };
 
@@ -4061,7 +4084,7 @@ function getSortedAndFilteredClienti() {
       if (!prA) return 1;
       if (!prB) return -1;
       cmp = prA.localeCompare(prB, 'it', { sensitivity: 'base' });
-    } else if (sortField === 'paese') {
+    } else if (sortField === 'comune') {
       const pA = String(a.comune || '').trim();
       const pB = String(b.comune || '').trim();
       if (!pA && !pB) return 0;
@@ -4205,11 +4228,17 @@ function finalizeCalculatedRecordFields(record) {
   record.costo_carburante = costoCarb;
   record.pedaggi = pedaggi;
   record.totale_costi_spostamento = totaleSpostamento;
-  if (!(Number(record.prezzo_ipotetico) > 0)) {
-    record.prezzo_ipotetico = stimato;
-  }
-  if (!(Number(record.prezzo_equilibrato) > 0)) {
-    record.prezzo_equilibrato = Number(record.prezzo_ipotetico) || stimato;
+  const isAltriTip = String(record.tipologia_intervento || record.categoria_mappa || '').trim().toUpperCase() === 'ALTRI INTERVENTI';
+  if (isAltriTip) {
+    record.prezzo_ipotetico = 0;
+    record.prezzo_equilibrato = 0;
+  } else {
+    if (!(Number(record.prezzo_ipotetico) > 0)) {
+      record.prezzo_ipotetico = stimato;
+    }
+    if (!(Number(record.prezzo_equilibrato) > 0)) {
+      record.prezzo_equilibrato = Number(record.prezzo_ipotetico) || stimato;
+    }
   }
   record.storico_conteggio = storicoTotals.count;
   record.storico_totale_prezzi = storicoTotals.totalPrezzi;
@@ -4673,6 +4702,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     'CONFERMATO ANNO IN CORSO': 'CONFERMATI ANNO IN CORSO',
     'CONFERMATI ANNO SUCCESSIVO': 'CONFERMATI ANNO SUCCESSIVO',
     'PREVENTIVO IN ATTESA': 'PREVENTIVI IN ATTESA',
+    'PREVENTIVI IN ATTESA': 'PREVENTIVI IN ATTESA',
     'RIFIUTATO': 'RIFIUTATI',
     'RIFIUTATI': 'RIFIUTATI',
     'DA CONTATTARE': 'DA CONTATTARE'
@@ -5002,10 +5032,18 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
-      const { error } = await supabaseClient
+      let writeUpd = { ...upd };
+      let { error } = await supabaseClient
         .from('interventi')
-        .update(upd)
+        .update(writeUpd)
         .eq('id', upd.id);
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
+        ({ error } = await supabaseClient
+          .from('interventi')
+          .update(fallbackUpd)
+          .eq('id', upd.id));
+      }
       if (error) {
         alert('Errore aggiornamento scheda duplicata: ' + error.message);
         return;
@@ -5013,9 +5051,16 @@ async function importaExcelFile(file) {
     }
 
     if (toInsert.length > 0) {
-      const { error } = await supabaseClient
+      let writeIns = toInsert.map(r => ({ ...r }));
+      let { error } = await supabaseClient
         .from('interventi')
-        .insert(toInsert);
+        .insert(writeIns);
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        writeIns = writeIns.map(({ costi_accesso, costi_trasferta, costi_hotel, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
+        ({ error } = await supabaseClient
+          .from('interventi')
+          .insert(writeIns));
+      }
       if (error) {
         alert('Errore inserimento schede importate: ' + error.message);
         return;

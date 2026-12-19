@@ -1278,7 +1278,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 11.7</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 11.8</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1790,18 +1790,18 @@
           <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
         </div>
       </div>
-      <!-- Riga GPS: Coordinate GPS a sinistra + pulsanti Google Maps e Calcola GPS & Percorso -->
-      <div class="inline-btn-row" style="justify-content: space-between; align-items: flex-end; gap: 10px; margin-bottom: 12px; flex-wrap: wrap;">
-        <div class="field" style="flex: 1 1 280px; min-width: 240px; margin-bottom: 0;">
-          <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
-          <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
-          <div class="small-note" id="geoAddressConfirm" style="margin-top: 4px; color: #475569; font-style: italic;"></div>
+      <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
+      <div style="margin-bottom: 12px;">
+        <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 8px; flex-wrap: nowrap;">
+          <div class="field" style="flex: 0 1 230px; min-width: 175px; max-width: 240px; margin-bottom: 0;">
+            <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
+            <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
+          </div>
+          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 38px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+          <button type="button" id="btnRicalcolaGeo" style="height: 38px; white-space: nowrap; flex: 0 0 auto;">Calcola GPS &amp; Percorso</button>
         </div>
-        <div class="inline-btn-row" style="justify-content: flex-end; gap: 8px; flex-wrap: wrap;">
-          <span class="small-note" id="geoStatus"></span>
-          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; padding: 0;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-          <button type="button" id="btnRicalcolaGeo">Calcola GPS & Percorso</button>
-        </div>
+        <div class="small-note" id="geoAddressConfirm" style="margin-top: 4px; color: #475569; font-style: italic;"></div>
+        <div class="small-note" id="geoStatus" style="margin-top: 2px;"></div>
       </div>
 
       <hr class="section-divider" />
@@ -2076,7 +2076,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "11.7";
+const APP_RELEASE = "11.8";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4224,6 +4224,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Telefono': item.telefono || '',
     'Email': item.email || '',
     'Comune': item.comune || '',
+    'Provincia': normalizzaSiglaProvincia(item.provincia || item.comune || ''),
     'CAP': item.cap || '',
     'Indirizzo': item.indirizzo || '',
     'Coordinate GPS': item.coordinate_gps || '',
@@ -4605,6 +4606,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     telefono: String(pick('telefono') || '').trim(),
     email: String(pick('email') || '').trim(),
     comune: String(pick('comune', 'paese') || '').trim(),
+    provincia: normalizzaSiglaProvincia(pick('provincia', 'prov', 'sigla provincia') || pick('comune', 'paese') || ''),
     cap: String(pick('cap') || '').trim(),
     indirizzo: String(pick('indirizzo') || '').trim(),
     coordinate_gps: gpsRaw,
@@ -4860,13 +4862,45 @@ async function importaExcelFile(file) {
       if (choice === 'replace') {
         const hasIncomingStorico = Array.isArray(incoming.storico_eseguiti) && incoming.storico_eseguiti.length > 0;
         const preservedStorico = Array.isArray(existing.storico_eseguiti) ? existing.storico_eseguiti : [];
-        toUpdate.push({
+        const keepIfZero = (incVal, exVal) => {
+          const incNum = Number(incVal);
+          const exNum = Number(exVal);
+          if (Number.isFinite(incNum) && incNum !== 0) return incVal;
+          if (Number.isFinite(exNum) && exNum !== 0) return exVal;
+          return Number.isFinite(incNum) ? incVal : (Number.isFinite(exNum) ? exVal : 0);
+        };
+        const mergedRecord = {
           ...incoming,
           id: existing.id,
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
+          provincia: incoming.provincia || existing.provincia || '',
+          n_moduli: keepIfZero(incoming.n_moduli, existing.n_moduli),
+          kw_totali: keepIfZero(incoming.kw_totali, existing.kw_totali),
+          tempo_tragitto_ore: keepIfZero(incoming.tempo_tragitto_ore, existing.tempo_tragitto_ore),
+          costo_tempo_tragitto: keepIfZero(incoming.costo_tempo_tragitto, existing.costo_tempo_tragitto),
+          km_tragitto: keepIfZero(incoming.km_tragitto, existing.km_tragitto),
+          costo_km_usura: keepIfZero(incoming.costo_km_usura, existing.costo_km_usura),
+          costo_carburante: keepIfZero(incoming.costo_carburante, existing.costo_carburante),
+          pedaggi: keepIfZero(incoming.pedaggi, existing.pedaggi),
+          prezzo_ipotetico: keepIfZero(incoming.prezzo_ipotetico, existing.prezzo_ipotetico),
+          prezzo_equilibrato: keepIfZero(incoming.prezzo_equilibrato, existing.prezzo_equilibrato),
+          costi_accesso: keepIfZero(incoming.costi_accesso, existing.costi_accesso),
+          costi_trasferta: keepIfZero(incoming.costi_trasferta, existing.costi_trasferta),
+          costi_hotel: keepIfZero(incoming.costi_hotel, existing.costi_hotel),
+          sconto_arrotondamento: keepIfZero(incoming.sconto_arrotondamento, existing.sconto_arrotondamento),
+          prezzo_definitivo: keepIfZero(incoming.prezzo_definitivo, existing.prezzo_definitivo),
           storico_eseguiti: hasIncomingStorico ? incoming.storico_eseguiti : preservedStorico,
           updated_at: new Date().toISOString()
-        });
+        };
+        if (Number(mergedRecord.km_tragitto) > 0 && Number(incoming.km_tragitto) === 0) {
+          const carb = Number(mergedRecord.prezzo_diesel_litro) || DEFAULT_PREZZO_CARBURANTE;
+          mergedRecord.costo_km_usura = Number((Number(mergedRecord.km_tragitto) * 0.25).toFixed(2));
+          mergedRecord.costo_carburante = Number(((Number(mergedRecord.km_tragitto) / 15) * carb).toFixed(2));
+        }
+        if (Number(mergedRecord.tempo_tragitto_ore) > 0 && Number(incoming.tempo_tragitto_ore) === 0) {
+          mergedRecord.costo_tempo_tragitto = Number((Number(mergedRecord.tempo_tragitto_ore) * 30).toFixed(2));
+        }
+        toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
         const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool);
         const newRec = {

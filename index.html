@@ -1322,7 +1322,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.10</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.11</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2151,7 +2151,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.10";
+const APP_RELEASE = "12.11";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3291,7 +3291,7 @@ async function ensureAutoGeoForRecord(record, forceOverwrite = false) {
           const kw = Math.max(0, parseFloat(record.kw_totali) || 0);
           const tipRecord = record.tipologia_intervento || record.categoria_mappa || '';
           const { stimato } = calcolaQuotePrezzoStimato(tipRecord, moduli, kw);
-          record.prezzo_stimato = Math.round(stimato);
+          record.prezzo_stimato = String(tipRecord).trim().toUpperCase() === 'ALTRI INTERVENTI' ? 0 : Math.round(stimato);
           record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
           record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
           record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
@@ -4394,10 +4394,7 @@ const EXCEL_BASE_HEADERS = [
   'Provincia',
   'CAP',
   'Indirizzo',
-  'Indirizzo Google Confermato',
   'Coordinate GPS',
-  'Latitudine',
-  'Longitudine',
   'N. Moduli',
   'kW Totali',
   'kW/Modulo',
@@ -4415,11 +4412,7 @@ const EXCEL_BASE_HEADERS = [
   'Prezzo Carburante (€/L)',
   'Costo Carburante (€)',
   'Pedaggi A/R',
-  'Totale Costi Spostamento (€)',
   'Giorni Intervento',
-  'Totale Costi Spostamento (x giorni) (€)',
-  'Prezzo Stimato',
-  'Prezzo Medio',
   'Costo Acqua',
   'Costo Luce',
   'Costi Accesso',
@@ -4476,10 +4469,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Provincia': normalizzaSiglaProvincia(calc.provincia || calc.comune || ''),
     'CAP': calc.cap || '',
     'Indirizzo': calc.indirizzo || '',
-    'Indirizzo Google Confermato': calc.indirizzo_google_confermato || '',
     'Coordinate GPS': calc.coordinate_gps || '',
-    'Latitudine': calc.latitudine ?? '',
-    'Longitudine': calc.longitudine ?? '',
     'N. Moduli': Number(calc.n_moduli) || 0,
     'kW Totali': Number(calc.kw_totali) || 0,
     'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
@@ -4497,11 +4487,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Prezzo Carburante (€/L)': Number(calc.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE),
     'Costo Carburante (€)': Number(calc.costo_carburante || 0).toFixed(2),
     'Pedaggi A/R': Number(calc.pedaggi) || 0,
-    'Totale Costi Spostamento (€)': Number(calc.totale_costi_spostamento || 0).toFixed(2),
     'Giorni Intervento': Number(calc.giorni_intervento ?? 1),
-    'Totale Costi Spostamento (x giorni) (€)': Number(calc.totale_costi_spostamento_giorni || 0).toFixed(2),
-    'Prezzo Stimato': roundToWholeNumber(calc.prezzo_stimato || 0),
-    'Prezzo Medio': roundToWholeNumber(calc.prezzo_medio || 0),
     'Costo Acqua': roundToWholeNumber(calc.costo_acqua || 0),
     'Costo Luce': roundToWholeNumber(calc.costo_luce || 0),
     'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
@@ -4876,10 +4862,10 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     longitudine: lon,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
     kw_totali: Math.max(0, parseExcelNumber(pick('kw totali', 'kw_totali', 'kw'), 0)),
-    disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'disponibilita_acqua')),
-    disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'disponibilita_corrente')),
-    presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'presenza_linea_vita')),
-    modalita_accesso: normalizeModalitaAccesso(pick('modalità accesso', 'modalita_accesso')),
+    disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'acqua', 'disponibilita_acqua')),
+    disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'corrente', 'disponibilita_corrente')),
+    presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'linea vita', 'presenza_linea_vita')),
+    modalita_accesso: normalizeModalitaAccesso(pick('modalità accesso', 'modalità di accesso', 'modalita_accesso')),
     criticita: String(pick('criticità', 'criticita') || '').trim(),
     note_tecniche: String(pick('note tecniche', 'note_tecniche') || '').trim(),
     tempo_tragitto_ore: tempoOre,
@@ -4894,14 +4880,14 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
       return gVal > 0 ? gVal : 1;
     })(),
     totale_costi_spostamento_giorni: 0,
-    prezzo_stimato: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_stimato'), 0)),
-    prezzo_medio: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_medio'), 0)),
+    prezzo_stimato: 0,
+    prezzo_medio: 0,
     costo_acqua: roundToWholeNumber(parseExcelNumber(pick('costo acqua', 'costo_acqua'), 0)),
     costo_luce: roundToWholeNumber(parseExcelNumber(pick('costo luce', 'costo_luce'), 0)),
     costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
     costi_trasferta: roundToWholeNumber(parseExcelNumber(pick('costi trasferta', 'costi_trasferta'), 0)),
     costi_hotel: roundToWholeNumber(parseExcelNumber(pick('costi hotel', 'costi_hotel'), 0)),
-    sconto_arrotondamento: roundToWholeNumber(parseExcelNumber(pick('sconto arrotondamento', 'sconto_arrotondamento'), 0)),
+    sconto_arrotondamento: roundToWholeNumber(parseExcelNumber(pick('sconto arrotondamento', 'sconto/arrotondamento', 'sconto_arrotondamento'), 0)),
     prezzo_definitivo: roundToWholeNumber(parseExcelNumber(pick('prezzo definitivo', 'prezzo_definitivo'), 0)),
     flag_ordine: parseExcelBool(pick('ordine', 'flag_ordine')),
     flag_pin: parseExcelBool(pick('pin', 'flag_pin')),

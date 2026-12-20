@@ -1322,7 +1322,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.11</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.12</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2151,7 +2151,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.11";
+const APP_RELEASE = "12.12";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4406,13 +4406,11 @@ const EXCEL_BASE_HEADERS = [
   'Criticità',
   'Note Tecniche',
   'Tempo Tragitto (ore:min)',
-  'Costo Tempo Tragitto (€)',
   'Km Tragitto A/R',
-  'Costo Km Usura (€)',
-  'Prezzo Carburante (€/L)',
-  'Costo Carburante (€)',
   'Pedaggi A/R',
+  'Totale Costi Spostamento (€)',
   'Giorni Intervento',
+  'Totale Costi Spostamento (N giorni) (€)',
   'Costo Acqua',
   'Costo Luce',
   'Costi Accesso',
@@ -4481,13 +4479,11 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Criticità': calc.criticita || '',
     'Note Tecniche': calc.note_tecniche || '',
     'Tempo Tragitto (ore:min)': oreDecimaliAFormatoOrario(calc.tempo_tragitto_ore || 0),
-    'Costo Tempo Tragitto (€)': Number(calc.costo_tempo_tragitto || 0).toFixed(2),
     'Km Tragitto A/R': Number(calc.km_tragitto) || 0,
-    'Costo Km Usura (€)': Number(calc.costo_km_usura || 0).toFixed(2),
-    'Prezzo Carburante (€/L)': Number(calc.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE),
-    'Costo Carburante (€)': Number(calc.costo_carburante || 0).toFixed(2),
     'Pedaggi A/R': Number(calc.pedaggi) || 0,
+    'Totale Costi Spostamento (€)': Number(calc.totale_costi_spostamento || 0).toFixed(2),
     'Giorni Intervento': Number(calc.giorni_intervento ?? 1),
+    'Totale Costi Spostamento (N giorni) (€)': Number(calc.totale_costi_spostamento_giorni || 0).toFixed(2),
     'Costo Acqua': roundToWholeNumber(calc.costo_acqua || 0),
     'Costo Luce': roundToWholeNumber(calc.costo_luce || 0),
     'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
@@ -4838,10 +4834,12 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     }
   }
 
-  const tempoOre = formatoOrarioAOreDecimali(pick('tempo tragitto (ore:min)', 'tempo_tragitto_ore', 'tempo tragitto'));
-  const kmAr = Math.max(0, parseExcelNumber(pick('km tragitto a/r', 'km_tragitto', 'km'), 0));
+  // Esclusi da importazione su richiesta: kW/Modulo, Mq Totali, Tempo tragitto A/R,
+  // km tragitto A/R, pedaggi A/R, totale costi spostamento, Totale costi spostamento (N.giorni)
+  const tempoOre = 0;
+  const kmAr = 0;
   const prezzoCarb = Math.max(0, parseExcelNumber(pick('prezzo carburante (€/l)', 'prezzo_carburante_litro', 'prezzo carburante'), DEFAULT_PREZZO_CARBURANTE));
-  const pedaggiVal = Math.max(0, parseExcelNumber(pick('pedaggi a/r', 'pedaggi'), 0));
+  const pedaggiVal = 0;
 
   return {
     id: generateUuid(),

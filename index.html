@@ -3258,9 +3258,9 @@ function calcolaQuotePrezzoStimato(tipologia, moduli, kw) {
   const tip = String(tipologia || '').trim().toUpperCase();
 
   if (tip === 'INDUSTRIALI' || tip === 'PARCHI') {
-    const quotaOre = ((((mod * 25) / 60) / 60) + 2) * 150;
+    const quotaOre = ((((mod * 25) / 60) / 60) + 2) * 100;
     const quotaKw = (k * 2);
-    const quotaMq = (mq * 0.6);
+    const quotaMq = (mq * 0.5);
     return { quotaOre, quotaKw, quotaMq, stimato: (quotaOre + quotaKw + quotaMq) / 3, profilo: 'INDUSTRIALI/PARCHI' };
   }
 

@@ -1322,7 +1322,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.9</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.10</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2006,6 +2006,23 @@
         <span class="small-note" id="dettaglioMedio"></span>
       </div>
 
+      <div class="preventivo-finale-grid" style="margin-bottom: 12px;">
+        <div class="field" style="margin-bottom:0;">
+          <label for="costo_acqua">Costo Acqua</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="costo_acqua" class="euro-input keep-spinner" min="0" step="1" value="0" />
+          </div>
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="costo_luce">Costo Luce</label>
+          <div class="euro-input-wrap">
+            <span class="euro-prefix">€</span>
+            <input type="number" id="costo_luce" class="euro-input keep-spinner" min="0" step="1" value="0" />
+          </div>
+        </div>
+      </div>
+
       <div class="preventivo-costi-extra-grid">
         <div class="field" style="margin-bottom:0;">
           <label for="costi_accesso">Costi Accesso</label>
@@ -2134,7 +2151,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.9";
+const APP_RELEASE = "12.10";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2756,11 +2773,10 @@ function getGiorniIntervento() {
 }
 
 function aggiornaTotaleCostiSpostamento() {
-  const costoTempo = parseFloat(document.getElementById('costo_tempo_tragitto')?.value) || 0;
   const costoKm = parseFloat(document.getElementById('costo_km_usura')?.value) || 0;
   const costoCarburante = parseFloat(document.getElementById('costo_carburante')?.value) || 0;
   const pedaggi = parseFloat(document.getElementById('pedaggi')?.value) || 0;
-  const totaleSingolo = costoTempo + costoKm + costoCarburante + pedaggi;
+  const totaleSingolo = costoKm + costoCarburante + pedaggi;
   const giorni = typeof getGiorniIntervento === 'function' ? getGiorniIntervento() : 1;
   const totaleGiorni = totaleSingolo * giorni;
 
@@ -3267,8 +3283,7 @@ async function ensureAutoGeoForRecord(record, forceOverwrite = false) {
           if (routeData.highwayKmAr !== null && routeData.highwayKmAr !== undefined) {
             record.pedaggi = Number((Math.max(0, routeData.highwayKmAr) * 0.08).toFixed(2));
           }
-          const totSp = (Number(record.costo_tempo_tragitto) || 0) +
-                        (Number(record.costo_km_usura) || 0) +
+          const totSp = (Number(record.costo_km_usura) || 0) +
                         (Number(record.costo_carburante) || 0) +
                         (Number(record.pedaggi) || 0);
           record.totale_costi_spostamento = Number(totSp.toFixed(2));
@@ -3416,11 +3431,13 @@ function calcolaPrezziSuggeriti() {
 }
 
 function getExtraCostiPreventivo() {
+  const costoAcqua = roundToWholeNumber(parseFloat(document.getElementById('costo_acqua')?.value) || 0);
+  const costoLuce = roundToWholeNumber(parseFloat(document.getElementById('costo_luce')?.value) || 0);
   const costiAccesso = roundToWholeNumber(parseFloat(document.getElementById('costi_accesso')?.value) || 0);
   const costiTrasferta = roundToWholeNumber(parseFloat(document.getElementById('costi_trasferta')?.value) || 0);
   const costiHotel = roundToWholeNumber(parseFloat(document.getElementById('costi_hotel')?.value) || 0);
   const scontoArr = roundToWholeNumber(parseFloat(document.getElementById('sconto_arrotondamento')?.value) || 0);
-  return costiAccesso + costiTrasferta + costiHotel + scontoArr;
+  return costoAcqua + costoLuce + costiAccesso + costiTrasferta + costiHotel + scontoArr;
 }
 
 function aggiornaPrezzoDefinitivoDaSconto() {
@@ -3560,6 +3577,8 @@ function getFormData() {
     totale_costi_spostamento_giorni: Number((parseFloat(document.getElementById('totale_costi_spostamento_giorni').value) || 0).toFixed(2)),
     prezzo_stimato: prezzoStimato,
     prezzo_medio: prezzoMedioVal,
+    costo_acqua: roundToWholeNumber(parseFloat(document.getElementById('costo_acqua').value) || 0),
+    costo_luce: roundToWholeNumber(parseFloat(document.getElementById('costo_luce').value) || 0),
     costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
     costi_trasferta: roundToWholeNumber(parseFloat(document.getElementById('costi_trasferta').value) || 0),
     costi_hotel: roundToWholeNumber(parseFloat(document.getElementById('costi_hotel').value) || 0),
@@ -3631,6 +3650,10 @@ function fillForm(item) {
 
   document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_stimato ?? 0);
   document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(item?.prezzo_medio ?? 0);
+  const costoAcquaVal = roundToWholeNumber(Number(item?.costo_acqua) || 0);
+  document.getElementById('costo_acqua').value = String(costoAcquaVal);
+  const costoLuceVal = roundToWholeNumber(Number(item?.costo_luce) || 0);
+  document.getElementById('costo_luce').value = String(costoLuceVal);
   const costiAccessoVal = roundToWholeNumber(Number(item?.costi_accesso) || 0);
   document.getElementById('costi_accesso').value = String(costiAccessoVal);
   const costiTrasfertaVal = roundToWholeNumber(Number(item?.costi_trasferta) || 0);
@@ -3642,7 +3665,7 @@ function fillForm(item) {
   const defVal = roundToWholeNumber(Number(item?.prezzo_definitivo) || 0);
   document.getElementById('prezzo_definitivo').value = roundToWholeWithDecimals(defVal);
   document.getElementById('prezzo_definitivo').dataset.basePrice = roundToWholeWithDecimals(
-    defVal - (costiAccessoVal + costiTrasfertaVal + costiHotelVal + scontoVal)
+    defVal - (costoAcquaVal + costoLuceVal + costiAccessoVal + costiTrasfertaVal + costiHotelVal + scontoVal)
   );
 
   document.getElementById('flag_ordine').checked = !!item?.flag_ordine;
@@ -3744,8 +3767,8 @@ async function salvaScheda() {
         .update(writePayload)
         .eq('id', payload.id)
         .select();
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
+      if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -3773,8 +3796,8 @@ async function salvaScheda() {
         .from('interventi')
         .insert([writePayload])
         .select();
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
+      if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -4313,7 +4336,7 @@ function finalizeCalculatedRecordFields(record) {
   const costoKm = Number((km * 0.25).toFixed(2));
   const costoCarb = Number(((km / 15) * carbLitro).toFixed(2));
   const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
-  const totaleSpostamento = Number((costoTempo + costoKm + costoCarb + pedaggi).toFixed(2));
+  const totaleSpostamento = Number((costoKm + costoCarb + pedaggi).toFixed(2));
 
   const tipCalc = record.tipologia_intervento || record.categoria_mappa || '';
   const { stimato: stimatoRaw } = calcolaQuotePrezzoStimato(tipCalc, moduli, kw);
@@ -4397,6 +4420,8 @@ const EXCEL_BASE_HEADERS = [
   'Totale Costi Spostamento (x giorni) (€)',
   'Prezzo Stimato',
   'Prezzo Medio',
+  'Costo Acqua',
+  'Costo Luce',
   'Costi Accesso',
   'Costi Trasferta',
   'Costi Hotel',
@@ -4477,6 +4502,8 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Totale Costi Spostamento (x giorni) (€)': Number(calc.totale_costi_spostamento_giorni || 0).toFixed(2),
     'Prezzo Stimato': roundToWholeNumber(calc.prezzo_stimato || 0),
     'Prezzo Medio': roundToWholeNumber(calc.prezzo_medio || 0),
+    'Costo Acqua': roundToWholeNumber(calc.costo_acqua || 0),
+    'Costo Luce': roundToWholeNumber(calc.costo_luce || 0),
     'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
     'Costi Trasferta': roundToWholeNumber(calc.costi_trasferta || 0),
     'Costi Hotel': roundToWholeNumber(calc.costi_hotel || 0),
@@ -4869,6 +4896,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     totale_costi_spostamento_giorni: 0,
     prezzo_stimato: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_stimato'), 0)),
     prezzo_medio: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_medio'), 0)),
+    costo_acqua: roundToWholeNumber(parseExcelNumber(pick('costo acqua', 'costo_acqua'), 0)),
+    costo_luce: roundToWholeNumber(parseExcelNumber(pick('costo luce', 'costo_luce'), 0)),
     costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
     costi_trasferta: roundToWholeNumber(parseExcelNumber(pick('costi trasferta', 'costi_trasferta'), 0)),
     costi_hotel: roundToWholeNumber(parseExcelNumber(pick('costi hotel', 'costi_hotel'), 0)),
@@ -5141,8 +5170,8 @@ async function importaExcelFile(file) {
         .from('interventi')
         .update(writeUpd)
         .eq('id', upd.id);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
+      if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
         ({ error } = await supabaseClient
           .from('interventi')
           .update(fallbackUpd)
@@ -5159,8 +5188,8 @@ async function importaExcelFile(file) {
       let { error } = await supabaseClient
         .from('interventi')
         .insert(writeIns);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        writeIns = writeIns.map(({ costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
+      if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        writeIns = writeIns.map(({ costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
         ({ error } = await supabaseClient
           .from('interventi')
           .insert(writeIns));
@@ -6210,7 +6239,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   document.getElementById('btnDuplicaScheda').addEventListener('click', duplicaScheda);
 
-  ['costi_accesso', 'costi_trasferta', 'costi_hotel'].forEach(id => {
+  ['costo_acqua', 'costo_luce', 'costi_accesso', 'costi_trasferta', 'costi_hotel'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('input', aggiornaPrezzoDefinitivoDaSconto);
     el.addEventListener('change', (e) => {

@@ -3188,11 +3188,9 @@ async function ensureAutoGeoForRecord(record, forceOverwrite = false) {
           record.totale_costi_spostamento = Number(totSp.toFixed(2));
           const moduli = Math.max(0, parseInt(record.n_moduli, 10) || 0);
           const kw = Math.max(0, parseFloat(record.kw_totali) || 0);
-          const mq = moduli * 2.4;
-          const quotaOre = ((moduli / 60) + 1) * 180;
-          const quotaKw = (kw * 10) + 100;
-          const quotaMq = (mq * 2) + 100;
-          record.prezzo_stimato = Math.round((quotaOre + quotaKw + quotaMq) / 3);
+          const tipRecord = record.tipologia_intervento || record.categoria_mappa || '';
+          const { stimato } = calcolaQuotePrezzoStimato(tipRecord, moduli, kw);
+          record.prezzo_stimato = Math.round(stimato);
           record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
           record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
           record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
@@ -3253,6 +3251,26 @@ function aggiornaVisibilitaPrezziSuggeriti() {
   }
 }
 
+function calcolaQuotePrezzoStimato(tipologia, moduli, kw) {
+  const mod = Math.max(0, Number(moduli) || 0);
+  const k = Math.max(0, Number(kw) || 0);
+  const mq = mod * 2.4;
+  const tip = String(tipologia || '').trim().toUpperCase();
+
+  if (tip === 'INDUSTRIALI' || tip === 'PARCHI') {
+    const quotaOre = ((mod / 25) + 1) * 150;
+    const quotaKw = (k * 2) + 100;
+    const quotaMq = (mq * 0.6) + 100;
+    return { quotaOre, quotaKw, quotaMq, stimato: (quotaOre + quotaKw + quotaMq) / 3, profilo: 'INDUSTRIALI/PARCHI' };
+  }
+
+  // PRIVATI-CONDOMINI (e default)
+  const quotaOre = ((mod / 60) + 1) * 180;
+  const quotaKw = (k * 10) + 100;
+  const quotaMq = (mq * 2) + 100;
+  return { quotaOre, quotaKw, quotaMq, stimato: (quotaOre + quotaKw + quotaMq) / 3, profilo: 'PRIVATI-CONDOMINI' };
+}
+
 function calcolaPrezziSuggeriti() {
   const tipologiaAttuale = String(document.getElementById('tipologia_intervento')?.value || '').trim().toUpperCase();
   aggiornaVisibilitaPrezziSuggeriti();
@@ -3262,16 +3280,12 @@ function calcolaPrezziSuggeriti() {
 
   const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
-  const mq = moduli * 2.4;
 
-  const quotaOre = ((moduli / 60) + 1) * 180;
-  const quotaKw = (kw * 10) + 100;
-  const quotaMq = (mq * 2) + 100;
-  const stimato = (quotaOre + quotaKw + quotaMq) / 3;
+  const { quotaOre, quotaKw, quotaMq, stimato, profilo } = calcolaQuotePrezzoStimato(tipologiaAttuale, moduli, kw);
 
   document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(stimato);
   document.getElementById('dettaglioStimato').textContent =
-    `Media: Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
+    `Media (${profilo}): Tempo €${quotaOre.toFixed(2)} | kW €${quotaKw.toFixed(2)} | Mq €${quotaMq.toFixed(2)}`;
 
   const distSedeAttuale = getDistanzaSedeKm(null);
 
@@ -4208,10 +4222,9 @@ function finalizeCalculatedRecordFields(record) {
   const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
   const totaleSpostamento = Number((costoTempo + costoKm + costoCarb + pedaggi).toFixed(2));
 
-  const quotaOre = ((moduli / 60) + 1) * 180;
-  const quotaKw = (kw * 10) + 100;
-  const quotaMq = (mq * 2) + 100;
-  const stimato = Math.round((quotaOre + quotaKw + quotaMq) / 3);
+  const tipCalc = record.tipologia_intervento || record.categoria_mappa || '';
+  const { stimato: stimatoRaw } = calcolaQuotePrezzoStimato(tipCalc, moduli, kw);
+  const stimato = Math.round(stimatoRaw);
 
   const storicoList = Array.isArray(record.storico_eseguiti) ? record.storico_eseguiti.filter(Boolean) : [];
   const storicoTotals = computeStoricoTotals(storicoList);

@@ -987,6 +987,32 @@
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
+    .giorni-intervento-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+      align-items: end;
+    }
+    @media (max-width: 780px) {
+      .giorni-intervento-row { grid-template-columns: 1fr; }
+    }
+    input#giorni_intervento.giorni-input-highlight {
+      background: #eff6ff !important;
+      border-color: #2563eb !important;
+      color: #1d4ed8 !important;
+      font-weight: 700 !important;
+    }
+    .totale-costi-giorni-input {
+      background: #eff6ff !important;
+      border-color: #2563eb !important;
+      color: #1d4ed8 !important;
+      font-weight: 700 !important;
+      padding-left: 24px !important;
+    }
+    .totale-costi-giorni-wrap .costo-euro-prefix {
+      color: #1d4ed8;
+    }
     .prezzo-definitivo-wrap .euro-prefix {
       color: #15803d;
     }
@@ -1288,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.8</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1927,6 +1953,20 @@
           <div class="costo-euro-wrap totale-costi-wrap">
             <span class="costo-euro-prefix">€</span>
             <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
+          </div>
+        </div>
+      </div>
+
+      <div class="giorni-intervento-row">
+        <div class="field" style="margin-bottom:0;">
+          <label for="giorni_intervento">Giorni intervento</label>
+          <input type="number" id="giorni_intervento" min="0" step="1" placeholder="1" />
+        </div>
+        <div class="field" style="margin-bottom:0;">
+          <label for="totale_costi_spostamento_giorni" id="lblTotaleCostiGiorni">Totale Costi Spostamento (1 giorni)</label>
+          <div class="costo-euro-wrap totale-costi-giorni-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="text" id="totale_costi_spostamento_giorni" class="totale-costi-giorni-input" readonly value="0.00" />
           </div>
         </div>
       </div>
@@ -2697,6 +2737,14 @@ function formatGiorniLabelCount(giorni) {
   const n = Number(giorni);
   if (!Number.isFinite(n) || n <= 0) return '1';
   return Number.isInteger(n) ? String(n) : String(n).replace('.', ',');
+}
+
+function getGiorniIntervento() {
+  const raw = String(document.getElementById('giorni_intervento')?.value ?? '').trim().replace(',', '.');
+  if (!raw) return 1;
+  const num = parseFloat(raw);
+  if (!Number.isFinite(num) || num <= 0) return 1;
+  return num;
 }
 
 function aggiornaTotaleCostiSpostamento() {
@@ -3493,6 +3541,8 @@ function getFormData() {
     prezzo_carburante_litro: prezzoCarburante,
     costo_carburante: Number((parseFloat(document.getElementById('costo_carburante').value) || 0).toFixed(2)),
     pedaggi: Number((parseFloat(document.getElementById('pedaggi').value) || 0).toFixed(2)),
+    giorni_intervento: getGiorniIntervento(),
+    totale_costi_spostamento_giorni: Number((parseFloat(document.getElementById('totale_costi_spostamento_giorni').value) || 0).toFixed(2)),
     prezzo_stimato: prezzoStimato,
     prezzo_medio: prezzoMedioVal,
     costi_accesso: roundToWholeNumber(parseFloat(document.getElementById('costi_accesso').value) || 0),
@@ -3557,6 +3607,11 @@ function fillForm(item) {
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
+  const giorniEl = document.getElementById('giorni_intervento');
+  if (giorniEl) {
+    const gRaw = item?.giorni_intervento;
+    giorniEl.value = (gRaw === undefined || gRaw === null || gRaw === '' || Number(gRaw) === 1) ? '' : String(gRaw);
+  }
   aggiornaTotaleCostiSpostamento();
 
   document.getElementById('prezzo_stimato').value = roundToWholeWithDecimals(item?.prezzo_stimato ?? 0);
@@ -3674,8 +3729,8 @@ async function salvaScheda() {
         .update(writePayload)
         .eq('id', payload.id)
         .select();
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, ...fallbackPayload } = writePayload;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -3703,8 +3758,8 @@ async function salvaScheda() {
         .from('interventi')
         .insert([writePayload])
         .select();
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, ...fallbackPayload } = writePayload;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -4264,6 +4319,11 @@ function finalizeCalculatedRecordFields(record) {
   record.costo_carburante = costoCarb;
   record.pedaggi = pedaggi;
   record.totale_costi_spostamento = totaleSpostamento;
+  const rawGiorni = String(record.giorni_intervento ?? '').trim().replace(',', '.');
+  const giorniParsed = rawGiorni === '' ? 1 : parseFloat(rawGiorni);
+  const giorniVal = (Number.isFinite(giorniParsed) && giorniParsed > 0) ? giorniParsed : 1;
+  record.giorni_intervento = giorniVal;
+  record.totale_costi_spostamento_giorni = Number((totaleSpostamento * giorniVal).toFixed(2));
   const isAltriTip = String(record.tipologia_intervento || record.categoria_mappa || '').trim().toUpperCase() === 'ALTRI INTERVENTI';
   if (isAltriTip) {
     record.prezzo_stimato = 0;
@@ -4318,6 +4378,8 @@ const EXCEL_BASE_HEADERS = [
   'Costo Carburante (€)',
   'Pedaggi A/R',
   'Totale Costi Spostamento (€)',
+  'Giorni Intervento',
+  'Totale Costi Spostamento (x giorni) (€)',
   'Prezzo Stimato',
   'Prezzo Medio',
   'Costi Accesso',
@@ -4396,6 +4458,8 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Costo Carburante (€)': Number(calc.costo_carburante || 0).toFixed(2),
     'Pedaggi A/R': Number(calc.pedaggi) || 0,
     'Totale Costi Spostamento (€)': Number(calc.totale_costi_spostamento || 0).toFixed(2),
+    'Giorni Intervento': Number(calc.giorni_intervento ?? 1),
+    'Totale Costi Spostamento (x giorni) (€)': Number(calc.totale_costi_spostamento_giorni || 0).toFixed(2),
     'Prezzo Stimato': roundToWholeNumber(calc.prezzo_stimato || 0),
     'Prezzo Medio': roundToWholeNumber(calc.prezzo_medio || 0),
     'Costi Accesso': roundToWholeNumber(calc.costi_accesso || 0),
@@ -4783,6 +4847,11 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     prezzo_carburante_litro: prezzoCarb,
     costo_carburante: Number(((kmAr / 15) * prezzoCarb).toFixed(2)),
     pedaggi: pedaggiVal,
+    giorni_intervento: (() => {
+      const gVal = parseExcelNumber(pick('giorni intervento', 'giorni_intervento', 'giorni'), 1);
+      return gVal > 0 ? gVal : 1;
+    })(),
+    totale_costi_spostamento_giorni: 0,
     prezzo_stimato: roundToWholeNumber(parseExcelNumber(pick('prezzo stimato', 'prezzo_stimato'), 0)),
     prezzo_medio: roundToWholeNumber(parseExcelNumber(pick('prezzo medio', 'prezzo_medio'), 0)),
     costi_accesso: roundToWholeNumber(parseExcelNumber(pick('costi accesso', 'costi_accesso'), 0)),
@@ -5057,8 +5126,8 @@ async function importaExcelFile(file) {
         .from('interventi')
         .update(writeUpd)
         .eq('id', upd.id);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        const { costi_accesso, costi_trasferta, costi_hotel, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        const { costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
         ({ error } = await supabaseClient
           .from('interventi')
           .update(fallbackUpd)
@@ -5075,8 +5144,8 @@ async function importaExcelFile(file) {
       let { error } = await supabaseClient
         .from('interventi')
         .insert(writeIns);
-      if (error && /(costi_accesso|costi_trasferta|costi_hotel|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        writeIns = writeIns.map(({ costi_accesso, costi_trasferta, costi_hotel, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
+      if (error && /(costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
+        writeIns = writeIns.map(({ costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
         ({ error } = await supabaseClient
           .from('interventi')
           .insert(writeIns));
@@ -6157,6 +6226,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById(id).addEventListener('input', () => aggiornaTotaleStoricoTempo(false));
     document.getElementById(id).addEventListener('change', () => aggiornaTotaleStoricoTempo(true));
   });
+
+  document.getElementById('giorni_intervento')?.addEventListener('input', aggiornaTotaleCostiSpostamento);
+  document.getElementById('giorni_intervento')?.addEventListener('change', aggiornaTotaleCostiSpostamento);
 
   document.getElementById('btnAggiungiStorico').addEventListener('click', () => {
     const dataVal = document.getElementById('storicoData').value;

@@ -973,9 +973,17 @@
       pointer-events: none;
     }
     .costo-voce-input {
-      color: var(--text) !important;
-      font-weight: 700 !important;
+      background: #f1f5f9 !important;
+      border-color: var(--border) !important;
+      color: #334155 !important;
+      font-weight: 600 !important;
       padding-left: 24px !important;
+    }
+    #prezzo_stimato, #prezzo_medio {
+      background: #f1f5f9 !important;
+      border-color: var(--border) !important;
+      color: #334155 !important;
+      font-weight: 600 !important;
     }
     .totale-costi-wrap .costo-euro-prefix {
       color: var(--danger);
@@ -1322,7 +1330,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.12</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.0</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2151,7 +2159,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.12";
+const APP_RELEASE = "13.0";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3574,6 +3582,7 @@ function getFormData() {
     costo_carburante: Number((parseFloat(document.getElementById('costo_carburante').value) || 0).toFixed(2)),
     pedaggi: Number((parseFloat(document.getElementById('pedaggi').value) || 0).toFixed(2)),
     giorni_intervento: getGiorniIntervento(),
+    totale_costi_spostamento: Number((parseFloat(document.getElementById('totale_costi_spostamento').value) || 0).toFixed(2)),
     totale_costi_spostamento_giorni: Number((parseFloat(document.getElementById('totale_costi_spostamento_giorni').value) || 0).toFixed(2)),
     prezzo_stimato: prezzoStimato,
     prezzo_medio: prezzoMedioVal,
@@ -3687,6 +3696,7 @@ function fillForm(item) {
   aggiornaStileCampiNoteCriticita();
 
   ricalcolaTecnica();
+  aggiornaTotaleCostiSpostamento();
   if (item) {
     const hasCoords = /^-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?$/.test(String(item.coordinate_gps || '').trim());
     const hasKm = (Number(item.km_tragitto) || 0) > 0;
@@ -4367,11 +4377,30 @@ function finalizeCalculatedRecordFields(record) {
     record.prezzo_stimato = 0;
     record.prezzo_medio = 0;
   } else {
-    if (!(Number(record.prezzo_stimato) > 0)) {
-      record.prezzo_stimato = stimato;
-    }
-    if (!(Number(record.prezzo_medio) > 0)) {
-      record.prezzo_medio = Number(record.prezzo_stimato) || stimato;
+    record.prezzo_stimato = stimato;
+    const distSede = getDistanzaSedeKm(record);
+    const tolleranzePerTipologia = {
+      'INDUSTRIALI': { moduli: 50, kw: 50, km: 20 },
+      'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 },
+      'PARCHI': { moduli: 100, kw: 100, km: 30 }
+    };
+    const tol = tolleranzePerTipologia[tipCalc] || { moduli: 30, kw: 50, km: 15 };
+    const simili = getActiveInterventi().filter(x => {
+      if (x.stato !== 'ESEGUITI' || x.id === record.id) return false;
+      const pVal = Number(x.prezzo_definitivo) || 0;
+      if (pVal <= 0) return false;
+      const tipX = String(x.tipologia_intervento || x.categoria_mappa || '').trim().toUpperCase();
+      if (tipCalc && tipX !== tipCalc) return false;
+      if (Math.abs(moduli - (Number(x.n_moduli) || 0)) > tol.moduli) return false;
+      if (Math.abs(kw - (Number(x.kw_totali) || 0)) > tol.kw) return false;
+      if (Math.abs(distSede - getDistanzaSedeKm(x)) > tol.km) return false;
+      return true;
+    });
+    if (simili.length > 0) {
+      const somma = simili.reduce((acc, s) => acc + (Number(s.prezzo_definitivo) || 0), 0);
+      record.prezzo_medio = Math.round(somma / simili.length);
+    } else {
+      record.prezzo_medio = stimato;
     }
   }
   record.storico_conteggio = storicoTotals.count;
@@ -5142,10 +5171,22 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
+      upd.prezzo_stimato = 0;
+      upd.prezzo_medio = 0;
+      upd.km_tragitto = 0;
+      upd.tempo_tragitto_ore = 0;
+      upd.pedaggi = 0;
       await ensureAutoGeoForRecord(upd, true);
+      finalizeCalculatedRecordFields(upd);
     }
     for (const ins of toInsert) {
+      ins.prezzo_stimato = 0;
+      ins.prezzo_medio = 0;
+      ins.km_tragitto = 0;
+      ins.tempo_tragitto_ore = 0;
+      ins.pedaggi = 0;
       await ensureAutoGeoForRecord(ins, true);
+      finalizeCalculatedRecordFields(ins);
     }
 
     for (const upd of toUpdate) {

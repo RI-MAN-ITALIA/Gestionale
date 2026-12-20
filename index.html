@@ -1004,13 +1004,21 @@
       font-weight: 700 !important;
     }
     .totale-costi-giorni-input {
-      background: #eff6ff !important;
-      border-color: #2563eb !important;
-      color: #1d4ed8 !important;
+      background: #f1f5f9 !important;
+      border-color: var(--border) !important;
+      color: #334155 !important;
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
     .totale-costi-giorni-wrap .costo-euro-prefix {
+      color: #334155;
+    }
+    .totale-costi-giorni-wrap.is-multi-day .totale-costi-giorni-input {
+      background: #eff6ff !important;
+      border-color: #2563eb !important;
+      color: #1d4ed8 !important;
+    }
+    .totale-costi-giorni-wrap.is-multi-day .costo-euro-prefix {
       color: #1d4ed8;
     }
     .prezzo-definitivo-wrap .euro-prefix {
@@ -1314,7 +1322,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 12.8</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 12.9</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2126,7 +2134,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.8";
+const APP_RELEASE = "12.9";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2759,14 +2767,21 @@ function aggiornaTotaleCostiSpostamento() {
   const totEl = document.getElementById('totale_costi_spostamento');
   if (totEl) totEl.value = totaleSingolo.toFixed(2);
 
+  const isMultiDay = Math.abs(giorni - 1) > 1e-9;
+
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
-    giorniEl.classList.toggle('giorni-input-highlight', Math.abs(giorni - 1) > 1e-9);
+    giorniEl.classList.toggle('giorni-input-highlight', isMultiDay);
   }
 
   const lblTotGiorni = document.getElementById('lblTotaleCostiGiorni');
   if (lblTotGiorni) {
     lblTotGiorni.textContent = `Totale Costi Spostamento (${formatGiorniLabelCount(giorni)} giorni)`;
+  }
+
+  const totGiorniWrap = document.querySelector('.totale-costi-giorni-wrap');
+  if (totGiorniWrap) {
+    totGiorniWrap.classList.toggle('is-multi-day', isMultiDay);
   }
 
   const totGiorniEl = document.getElementById('totale_costi_spostamento_giorni');

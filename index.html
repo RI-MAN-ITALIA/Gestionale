@@ -2086,7 +2086,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "12.6";
+const APP_RELEASE = "12.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4300,13 +4300,6 @@ const EXCEL_BASE_HEADERS = [
   'Anno Prossimo',
   'Data da confermare',
   'Prossimo Intervento',
-  'Ultimo Intervento Data',
-  'Ultimo Intervento Prezzo (€)',
-  'Storico Conteggio',
-  'Storico Totale Prezzi (€)',
-  'Storico Totale Allestimento (ore:min)',
-  'Storico Totale Lavaggio (ore:min)',
-  'Storico Totale Ore (ore:min)',
   'Note Generali'
 ];
 
@@ -4331,9 +4324,7 @@ function buildExcelHeadersWithStorico(maxStoricoCount = 1) {
 
 function itemToExcelRow(item, maxStoricoCount = 1) {
   const calc = finalizeCalculatedRecordFields({ ...item });
-  const ultimoInfo = getUltimoInterventoInfo(calc);
   const storicoList = Array.isArray(calc.storico_eseguiti) ? calc.storico_eseguiti.filter(Boolean) : [];
-  const totals = computeStoricoTotals(storicoList);
 
   const row = {
     'Codice Cliente': calc.codice_cliente || '',
@@ -4387,13 +4378,6 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Anno Prossimo': calc.flag_anno_prossimo ? 'SI' : 'NO',
     'Data da confermare': calc.flag_data_da_confermare ? 'SI' : 'NO',
     'Prossimo Intervento': calc.prossimo_intervento_richiesto || '',
-    'Ultimo Intervento Data': ultimoInfo.dataLabel === '—' ? '' : ultimoInfo.dataLabel,
-    'Ultimo Intervento Prezzo (€)': ultimoInfo.prezzoNum ?? '',
-    'Storico Conteggio': totals.count,
-    'Storico Totale Prezzi (€)': totals.totalPrezzi.toFixed(2),
-    'Storico Totale Allestimento (ore:min)': oreDecimaliAFormatoOrario(totals.totalAllOre),
-    'Storico Totale Lavaggio (ore:min)': oreDecimaliAFormatoOrario(totals.totalLavOre),
-    'Storico Totale Ore (ore:min)': oreDecimaliAFormatoOrario(totals.totalOre),
     'Note Generali': calc.note || ''
   };
 

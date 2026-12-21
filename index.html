@@ -2159,7 +2159,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.0";
+const APP_RELEASE = "13.1";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3561,6 +3561,7 @@ function getFormData() {
     telefono: document.getElementById('telefono').value.trim(),
     email: document.getElementById('email').value.trim(),
     comune: document.getElementById('comune').value.trim(),
+    provincia: normalizzaSiglaProvincia(document.getElementById('provincia')?.value || document.getElementById('comune').value || ''),
     cap: document.getElementById('cap').value.trim(),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
@@ -3568,6 +3569,8 @@ function getFormData() {
     longitudine: lon,
     n_moduli: parseInt(document.getElementById('n_moduli').value, 10) || 0,
     kw_totali: parseFloat(document.getElementById('kw_totali').value) || 0,
+    kw_modulo: Number((parseFloat(document.getElementById('kw_modulo').value) || 0).toFixed(3)),
+    mq_totali: Number((parseFloat(document.getElementById('mq_totali').value) || 0).toFixed(2)),
     disponibilita_acqua: document.getElementById('disponibilita_acqua').checked,
     disponibilita_corrente: document.getElementById('disponibilita_corrente').checked,
     presenza_linea_vita: document.getElementById('presenza_linea_vita').checked,
@@ -3778,7 +3781,7 @@ async function salvaScheda() {
         .eq('id', payload.id)
         .select();
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, kw_modulo, mq_totali, provincia, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -3807,7 +3810,7 @@ async function salvaScheda() {
         .insert([writePayload])
         .select();
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, ...fallbackPayload } = writePayload;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, kw_modulo, mq_totali, provincia, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -4889,6 +4892,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     longitudine: lon,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
     kw_totali: Math.max(0, parseExcelNumber(pick('kw totali', 'kw_totali', 'kw'), 0)),
+    kw_modulo: Math.max(0, parseExcelNumber(pick('kw/modulo', 'kw_modulo'), 0)),
+    mq_totali: Math.max(0, parseExcelNumber(pick('mq totali', 'mq_totali'), 0)),
     disponibilita_acqua: parseExcelBool(pick('disp. acqua', 'acqua', 'disponibilita_acqua')),
     disponibilita_corrente: parseExcelBool(pick('disp. corrente', 'corrente', 'disponibilita_corrente')),
     presenza_linea_vita: parseExcelBool(pick('presenza linea vita', 'linea vita', 'presenza_linea_vita')),
@@ -5196,7 +5201,7 @@ async function importaExcelFile(file) {
         .update(writeUpd)
         .eq('id', upd.id);
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
         ({ error } = await supabaseClient
           .from('interventi')
           .update(fallbackUpd)
@@ -5214,7 +5219,7 @@ async function importaExcelFile(file) {
         .from('interventi')
         .insert(writeIns);
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        writeIns = writeIns.map(({ costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, provincia, indirizzo_google_confermato, ...rest }) => rest);
+        writeIns = writeIns.map(({ costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, ...rest }) => rest);
         ({ error } = await supabaseClient
           .from('interventi')
           .insert(writeIns));

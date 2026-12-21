@@ -2159,7 +2159,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.1";
+const APP_RELEASE = "13.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4406,11 +4406,6 @@ function finalizeCalculatedRecordFields(record) {
       record.prezzo_medio = stimato;
     }
   }
-  record.storico_conteggio = storicoTotals.count;
-  record.storico_totale_prezzi = storicoTotals.totalPrezzi;
-  record.storico_totale_allestimento_ore = storicoTotals.totalAllOre;
-  record.storico_totale_lavaggio_ore = storicoTotals.totalLavOre;
-  record.storico_totale_ore = storicoTotals.totalOre;
   return record;
 }
 
@@ -5201,7 +5196,7 @@ async function importaExcelFile(file) {
         .update(writeUpd)
         .eq('id', upd.id);
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, ...fallbackUpd } = writeUpd;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, storico_conteggio, storico_totale_prezzi, storico_totale_allestimento_ore, storico_totale_lavaggio_ore, storico_totale_ore, ...fallbackUpd } = writeUpd;
         ({ error } = await supabaseClient
           .from('interventi')
           .update(fallbackUpd)
@@ -5219,7 +5214,7 @@ async function importaExcelFile(file) {
         .from('interventi')
         .insert(writeIns);
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni|sconto_arrotondamento|provincia|indirizzo_google_confermato)/i.test(error.message || '')) {
-        writeIns = writeIns.map(({ costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, ...rest }) => rest);
+        writeIns = writeIns.map(({ costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, sconto_arrotondamento, indirizzo_google_confermato, storico_conteggio, storico_totale_prezzi, storico_totale_allestimento_ore, storico_totale_lavaggio_ore, storico_totale_ore, ...rest }) => rest);
         ({ error } = await supabaseClient
           .from('interventi')
           .insert(writeIns));

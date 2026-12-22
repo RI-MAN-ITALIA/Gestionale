@@ -1331,7 +1331,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2160,7 +2160,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.3";
+const APP_RELEASE = "13.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3659,6 +3659,8 @@ function getFormData() {
 
 function fillForm(item) {
   selectedId = item ? item.id : null;
+  const sugEl = document.getElementById('comuneSuggestions');
+  if (sugEl) sugEl.style.display = 'none';
   document.getElementById('titoloScheda').textContent = 'SCHEDA CLIENTE / INTERVENTO';
 
   const tip = item?.tipologia_intervento || item?.categoria_mappa || 'INDUSTRIALI';
@@ -6197,29 +6199,105 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const comuneInput = document.getElementById('comune');
   const sugBox = document.getElementById('comuneSuggestions');
-  comuneInput.addEventListener('input', () => {
-    const q = comuneInput.value.trim().toLowerCase();
+  let isManualComuneTyping = false;
+  let comuneSearchTimer = null;
+
+  const renderComuneSuggestions = (matches) => {
+    if (!matches || !matches.length) {
+      sugBox.style.display = 'none';
+      return;
+    }
+    sugBox.innerHTML = matches.slice(0, 10).map(m =>
+      `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(m.nome)}${m.provincia ? ` (${escapeHtml(m.provincia)})` : ''}${m.cap ? ` — CAP ${escapeHtml(m.cap)}` : ''}</div>`
+    ).join('');
+    sugBox.style.display = 'block';
+  };
+
+  const searchComuniManual = async (queryText) => {
+    const q = String(queryText || '').trim().toLowerCase();
     if (q.length < 2) {
       sugBox.style.display = 'none';
       return;
     }
-    const matches = comuniItaliani.filter(c => c.nome.toLowerCase().startsWith(q)).slice(0, 10);
-    if (!matches.length) {
+    const localMatches = comuniItaliani.filter(c =>
+      String(c.nome || '').toLowerCase().startsWith(q) ||
+      String(c.nome || '').toLowerCase().includes(q)
+    );
+    if (localMatches.length > 0) {
+      renderComuneSuggestions(localMatches);
+    }
+    try {
+      const gmKey = getGoogleMapsApiKey();
+      if (gmKey && window.google?.maps?.places?.AutocompleteService) {
+        const svc = new window.google.maps.places.AutocompleteService();
+        svc.getPlacePredictions({
+          input: queryText.trim(),
+          componentRestrictions: { country: 'it' },
+          types: ['(cities)'],
+          language: 'it'
+        }, (predictions, status) => {
+          if (!isManualComuneTyping) return;
+          if (status === window.google.maps.places.PlacesServiceStatus.OK && Array.isArray(predictions) && predictions.length) {
+            const mapped = predictions.map(p => {
+              const terms = p.terms || [];
+              const nome = p.structured_formatting?.main_text || terms[0]?.value || '';
+              const provRaw = terms.length >= 3 ? terms[1]?.value : (p.structured_formatting?.secondary_text || '');
+              const prov = normalizzaSiglaProvincia(provRaw);
+              const localHit = comuniItaliani.find(c => String(c.nome || '').toLowerCase() === nome.toLowerCase());
+              return {
+                nome,
+                provincia: prov || localHit?.provincia || '',
+                cap: localHit?.cap || ''
+              };
+            }).filter(x => x.nome);
+            if (mapped.length) {
+              renderComuneSuggestions(mapped);
+            }
+          }
+        });
+      }
+    } catch (_) {}
+  };
+
+  comuneInput.addEventListener('keydown', (e) => {
+    if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
+      isManualComuneTyping = true;
+    }
+  });
+  comuneInput.addEventListener('paste', () => {
+    isManualComuneTyping = true;
+  });
+  comuneInput.addEventListener('input', () => {
+    if (!isManualComuneTyping) {
       sugBox.style.display = 'none';
       return;
     }
-    sugBox.innerHTML = matches.map(m =>
-      `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-cap="${escapeHtml(m.cap)}">${escapeHtml(m.nome)} (${escapeHtml(m.provincia)}) — CAP ${escapeHtml(m.cap)}</div>`
-    ).join('');
-    sugBox.style.display = 'block';
+    const q = comuneInput.value.trim();
+    if (comuneSearchTimer) clearTimeout(comuneSearchTimer);
+    comuneSearchTimer = setTimeout(() => {
+      if (isManualComuneTyping) searchComuniManual(q);
+    }, 140);
+  });
+  comuneInput.addEventListener('blur', () => {
+    setTimeout(() => {
+      isManualComuneTyping = false;
+    }, 180);
   });
 
   sugBox.addEventListener('click', (e) => {
     const item = e.target.closest('.autocomplete-item');
     if (!item) return;
-    comuneInput.value = item.dataset.nome;
-    if (item.dataset.cap) document.getElementById('cap').value = item.dataset.cap;
+    isManualComuneTyping = false;
+    const nomeSel = item.dataset.nome || '';
+    const provSel = normalizzaSiglaProvincia(item.dataset.provincia || '');
+    const capSel = String(item.dataset.cap || '').replace(/[^\d]/g, '').slice(0, 5);
+    comuneInput.value = nomeSel;
+    const provEl = document.getElementById('provincia');
+    const capEl = document.getElementById('cap');
+    if (provSel && provEl) provEl.value = provSel;
+    if (capSel && capEl) capEl.value = capSel;
     sugBox.style.display = 'none';
+    updateGeoButtonAlertState(false);
     geocodeAndRoute(true);
   });
 

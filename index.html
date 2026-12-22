@@ -2160,7 +2160,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.4";
+const APP_RELEASE = "13.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2200,7 +2200,6 @@ let filtroMappa = 'TUTTI';
 const mappaStatiSelezionati = new Set(['CONFERMATI ANNO IN CORSO']);
 const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
-let comuniItaliani = [];
 let map = null, markersLayer = null;
 let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWindow = null;
 let googleMapsLoadPromise = null;
@@ -2402,29 +2401,6 @@ async function initMap() {
     }
   }, 150);
 }
-
-
-
-async function loadComuni() {
-  comuniItaliani = [
-    { nome: 'Druento', cap: '10040', provincia: 'TO' },
-    { nome: 'Torino', cap: '10121', provincia: 'TO' },
-    { nome: 'Venaria Reale', cap: '10078', provincia: 'TO' },
-    { nome: 'Collegno', cap: '10093', provincia: 'TO' },
-    { nome: 'Rivoli', cap: '10098', provincia: 'TO' },
-    { nome: 'Chivasso', cap: '10034', provincia: 'TO' },
-    { nome: 'Ivrea', cap: '10015', provincia: 'TO' },
-    { nome: 'Pinerolo', cap: '10064', provincia: 'TO' },
-    { nome: 'Ciriè', cap: '10073', provincia: 'TO' },
-    { nome: 'Moncalieri', cap: '10024', provincia: 'TO' },
-    { nome: 'Asti', cap: '14100', provincia: 'AT' },
-    { nome: 'Cuneo', cap: '12100', provincia: 'CN' },
-    { nome: 'Alessandria', cap: '15121', provincia: 'AL' },
-    { nome: 'Novara', cap: '28100', provincia: 'NO' },
-    { nome: 'Milano', cap: '20121', provincia: 'MI' }
-  ];
-}
-
 function initSupabaseFromStorage() {
   const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
   const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_KEY).trim();
@@ -2868,19 +2844,8 @@ function aggiornaDaModificaManualeCosti(formattaTempo = false) {
   aggiornaTotaleCostiSpostamento();
 }
 
-function lookupComuneInfo(comuneRaw, capRaw = '') {
-  const cleanCom = String(comuneRaw || '').trim().toLowerCase();
-  const cleanCap = String(capRaw || '').trim();
-  if (!Array.isArray(comuniItaliani) || !comuniItaliani.length) return null;
-
-  let match = null;
-  if (cleanCom) {
-    match = comuniItaliani.find(c => String(c.nome || '').trim().toLowerCase() === cleanCom) || null;
-  }
-  if (!match && cleanCap) {
-    match = comuniItaliani.find(c => String(c.cap || '').trim() === cleanCap) || null;
-  }
-  return match;
+function lookupComuneInfo() {
+  return null;
 }
 
 
@@ -5834,8 +5799,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   if (revEl) revEl.textContent = `Rev. ${APP_RELEASE}`;
   initBrandLogo();
   initSupabaseFromStorage();
-  await loadComuni();
-  await checkSession();
+await checkSession();
 
   document.querySelectorAll('.nav-tab').forEach(tab => {
     tab.addEventListener('click', () => setActivePage(tab.dataset.page));
@@ -6214,49 +6178,54 @@ document.addEventListener('DOMContentLoaded', async () => {
   };
 
   const searchComuniManual = async (queryText) => {
-    const q = String(queryText || '').trim().toLowerCase();
+    const q = String(queryText || '').trim();
     if (q.length < 2) {
       sugBox.style.display = 'none';
       return;
     }
-    const localMatches = comuniItaliani.filter(c =>
-      String(c.nome || '').toLowerCase().startsWith(q) ||
-      String(c.nome || '').toLowerCase().includes(q)
-    );
-    if (localMatches.length > 0) {
-      renderComuneSuggestions(localMatches);
-    }
     try {
       const gmKey = getGoogleMapsApiKey();
-      if (gmKey && window.google?.maps?.places?.AutocompleteService) {
-        const svc = new window.google.maps.places.AutocompleteService();
-        svc.getPlacePredictions({
-          input: queryText.trim(),
-          componentRestrictions: { country: 'it' },
-          types: ['(cities)'],
-          language: 'it'
-        }, (predictions, status) => {
-          if (!isManualComuneTyping) return;
-          if (status === window.google.maps.places.PlacesServiceStatus.OK && Array.isArray(predictions) && predictions.length) {
-            const mapped = predictions.map(p => {
-              const terms = p.terms || [];
-              const nome = p.structured_formatting?.main_text || terms[0]?.value || '';
-              const provRaw = terms.length >= 3 ? terms[1]?.value : (p.structured_formatting?.secondary_text || '');
-              const prov = normalizzaSiglaProvincia(provRaw);
-              const localHit = comuniItaliani.find(c => String(c.nome || '').toLowerCase() === nome.toLowerCase());
-              return {
-                nome,
-                provincia: prov || localHit?.provincia || '',
-                cap: localHit?.cap || ''
-              };
-            }).filter(x => x.nome);
-            if (mapped.length) {
-              renderComuneSuggestions(mapped);
-            }
-          }
-        });
+      if (!gmKey) {
+        sugBox.style.display = 'none';
+        return;
       }
-    } catch (_) {}
+      const ok = await loadGoogleMapsSdk();
+      if (!ok || !window.google?.maps?.places?.AutocompleteService) {
+        sugBox.style.display = 'none';
+        return;
+      }
+      const svc = new window.google.maps.places.AutocompleteService();
+      svc.getPlacePredictions({
+        input: q,
+        componentRestrictions: { country: 'it' },
+        types: ['(cities)'],
+        language: 'it'
+      }, (predictions, status) => {
+        if (!isManualComuneTyping) return;
+        if (status === window.google.maps.places.PlacesServiceStatus.OK && Array.isArray(predictions) && predictions.length) {
+          const mapped = predictions.map(p => {
+            const terms = p.terms || [];
+            const nome = p.structured_formatting?.main_text || terms[0]?.value || '';
+            const provRaw = terms.length >= 3 ? terms[1]?.value : (p.structured_formatting?.secondary_text || '');
+            const prov = normalizzaSiglaProvincia(provRaw);
+            return {
+              nome,
+              provincia: prov || '',
+              cap: ''
+            };
+          }).filter(x => x.nome);
+          if (mapped.length) {
+            renderComuneSuggestions(mapped);
+          } else {
+            sugBox.style.display = 'none';
+          }
+        } else {
+          sugBox.style.display = 'none';
+        }
+      });
+    } catch (_) {
+      sugBox.style.display = 'none';
+    }
   };
 
   comuneInput.addEventListener('keydown', (e) => {

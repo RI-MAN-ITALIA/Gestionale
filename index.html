@@ -1057,9 +1057,10 @@
       filter: none;
     }
 
-    input#coordinate_gps.is-geo-approx {
+    input#coordinate_gps.is-geo-approx,
+    input#coordinate_gps.has-content {
       background: #fef2f2 !important;
-      border-color: #ef4444 !important;
+      border-color: #fca5a5 !important;
       color: #b91c1c !important;
       font-weight: 700 !important;
     }
@@ -1330,7 +1331,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.0</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.3</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2159,7 +2160,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.2";
+const APP_RELEASE = "13.3";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2914,32 +2915,58 @@ function normalizzaSiglaProvincia(val) {
   return PROVINCIA_NOME_TO_SIGLA[key] || '';
 }
 
-function aggiornaConfermaIndirizzoGps(text) {
+function aggiornaConfermaIndirizzoGps(text, isNotFound = false) {
   const el = document.getElementById('geoAddressConfirm');
   if (!el) return;
   const msg = String(text || '').trim();
+  if (isNotFound) {
+    el.textContent = 'Indirizzo non trovato';
+    el.style.color = '#b91c1c';
+    el.style.fontWeight = '700';
+    return;
+  }
+  el.style.color = '#475569';
+  el.style.fontWeight = '400';
   el.textContent = msg ? `Indirizzo confermato da Google: ${msg}` : '';
+}
+
+function compareConfirmedAddressWithInput(formattedAddress, comune, indirizzo) {
+  const fmt = String(formattedAddress || '').toLowerCase();
+  if (!fmt) return false;
+  const comClean = normalizeAddressForGeo(indirizzo, comune).cleanCom.toLowerCase();
+  const indClean = normalizeAddressForGeo(indirizzo, comune).cleanInd.toLowerCase();
+  if (!comClean || !indClean) return false;
+  const streetToken = indClean.replace(/\b(via|corso|viale|strada|piazza|piazzale|vicolo|largo|frazione|localit[àa])\b/gi, '').replace(/\d+[a-zA-Z\/\-]*$/g, '').trim();
+  const hasCom = fmt.includes(comClean);
+  const hasStreet = streetToken ? fmt.includes(streetToken) : fmt.includes(indClean);
+  return hasCom && hasStreet;
 }
 
 function normalizeAddressForGeo(indirizzo, comune) {
   let cleanInd = String(indirizzo || '').trim()
-    .replace(/\bC\.so\b\.?/gi, 'Corso')
-    .replace(/\bV\.le\b\.?/gi, 'Viale')
-    .replace(/\bStr\.\s*/gi, 'Strada ')
-    .replace(/\bP\.zza\b\.?/gi, 'Piazza')
-    .replace(/\bP\.za\b\.?/gi, 'Piazza')
-    .replace(/\bFraz\.\s*/gi, 'Frazione ')
-    .replace(/\bLoc\.\s*/gi, 'Località ')
-    .replace(/\bV\.\s+/gi, 'Via ')
-    .replace(/\bS\.N\.C\.?\b/gi, '')
-    .replace(/\bS\.R\.L\.?\b/gi, '')
+    .replace(/\bC\.?so\b\.?/gi, 'Corso')
+    .replace(/\bV\.?le\b\.?/gi, 'Viale')
+    .replace(/\bStr\.?\s*/gi, 'Strada ')
+    .replace(/\bP\.?zza\b\.?/gi, 'Piazza')
+    .replace(/\bP\.?za\b\.?/gi, 'Piazza')
+    .replace(/\bP\.?le\b\.?/gi, 'Piazzale')
+    .replace(/\bFraz\.?\s*/gi, 'Frazione ')
+    .replace(/\bLoc\.?\s*/gi, 'Località ')
+    .replace(/\bV\.?\s+/gi, 'Via ')
+    .replace(/\bS\.?N\.?C\.?\b/gi, '')
+    .replace(/\bS\.?R\.?L\.?\b/gi, '')
+    .replace(/\bS\.?P\.?A\.?\b/gi, '')
+    .replace(/\bS\.?A\.?S\.?\b/gi, '')
     .replace(/\s*\([^)]*\)\s*/g, ' ')
+    .replace(/[\*#°§]/g, ' ')
     .replace(/\s*,\s*,/g, ',')
     .replace(/\s+/g, ' ')
     .trim();
   let cleanCom = String(comune || '').trim()
-    .replace(/\s*\([A-Z]{2}\)\s*$/i, '')
+    .replace(/\s*\([A-Za-z]{2}\)\s*/g, ' ')
+    .replace(/\s*-\s*[A-Za-z]{2}\s*$/i, '')
     .replace(/\b\d{5}\b/g, '')
+    .replace(/[,;:*#°§\/\\()\[\]]+/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
   return { cleanInd, cleanCom };
@@ -2949,6 +2976,7 @@ function aggiornaStileGpsApprox(isApprox) {
   const el = document.getElementById('coordinate_gps');
   if (!el) return;
   el.classList.toggle('is-geo-approx', !!isApprox);
+  el.classList.toggle('has-content', !!isApprox);
 }
 
 async function fetchCoordsForAddress(indirizzo, cap, comune) {
@@ -3139,15 +3167,17 @@ async function geocodeAndRoute(forceFromAddress = true) {
   if (forceFromAddress && (indirizzo || comune || cap)) {
     if (statusEl) statusEl.textContent = 'Verifica indirizzo con Google Geocoding...';
     coords = await fetchCoordsForAddress(indirizzo, cap, comune);
-    if (coords) {
+    const hasBothInputs = !!(cleanCom && cleanInd);
+    if (coords && hasBothInputs) {
       lat = coords.lat;
       lon = coords.lon;
-      geoWasApprox = !coords.isExact;
       lastGeoFormatted = coords.formattedAddress || '';
+      const matched = compareConfirmedAddressWithInput(lastGeoFormatted, cleanCom, cleanInd);
+      geoWasApprox = !coords.isExact || !matched;
 
       const tempRec = {
-        indirizzo,
-        comune: coords.city || comune,
+        indirizzo: cleanInd,
+        comune: coords.city || cleanCom,
         cap: coords.postcode || cap,
         provincia: coords.provinceCode || provEl.value,
         indirizzo_google_confermato: lastGeoFormatted
@@ -3159,10 +3189,24 @@ async function geocodeAndRoute(forceFromAddress = true) {
       if (tempRec.cap) capEl.value = tempRec.cap;
       if (tempRec.provincia && provEl) provEl.value = tempRec.provincia;
       gpsEl.value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-      aggiornaConfermaIndirizzoGps(lastGeoFormatted);
-      aggiornaStileGpsApprox(geoWasApprox);
+      if (matched && coords.isExact) {
+        aggiornaConfermaIndirizzoGps(lastGeoFormatted, false);
+        aggiornaStileGpsApprox(false);
+      } else {
+        aggiornaConfermaIndirizzoGps('', true);
+        aggiornaStileGpsApprox(true);
+      }
+      if (activePage === 'mappa' && googleMap) {
+        renderMapMarkers();
+        googleMap.panTo({ lat, lng: lon });
+      }
     } else {
-      aggiornaConfermaIndirizzoGps('');
+      aggiornaConfermaIndirizzoGps('', true);
+      aggiornaStileGpsApprox(true);
+      lastGeoStatus = { checked: true, ok: false, approx: true, reason: 'not_found' };
+      updateGeoButtonAlertState(true);
+      if (statusEl) statusEl.textContent = hasBothInputs ? 'Indirizzo non trovato su Google' : 'Inserisci Comune e Indirizzo completi';
+      return null;
     }
   }
 
@@ -4490,11 +4534,11 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Nominativo': calc.nome || '',
     'Telefono': calc.telefono || '',
     'Email': calc.email || '',
-    'Comune': calc.comune || '',
-    'Provincia': normalizzaSiglaProvincia(calc.provincia || calc.comune || ''),
-    'CAP': calc.cap || '',
-    'Indirizzo': calc.indirizzo || '',
-    'Coordinate GPS': calc.coordinate_gps || '',
+    ...(calc.comune ? { 'Comune': calc.comune } : {}),
+    ...(normalizzaSiglaProvincia(calc.provincia || '') ? { 'Provincia': normalizzaSiglaProvincia(calc.provincia || '') } : {}),
+    ...(calc.cap ? { 'CAP': calc.cap } : {}),
+    ...(calc.indirizzo ? { 'Indirizzo': calc.indirizzo } : {}),
+    ...(calc.coordinate_gps ? { 'Coordinate GPS': calc.coordinate_gps } : {}),
     'N. Moduli': Number(calc.n_moduli) || 0,
     'kW Totali': Number(calc.kw_totali) || 0,
     'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
@@ -4879,12 +4923,12 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     telefono: String(pick('telefono') || '').trim(),
     email: String(pick('email') || '').trim(),
     comune: String(pick('comune', 'paese') || '').trim(),
-    provincia: normalizzaSiglaProvincia(pick('provincia', 'prov', 'sigla provincia') || pick('comune', 'paese') || ''),
-    cap: String(pick('cap') || '').trim(),
+    provincia: '',
+    cap: '',
     indirizzo: String(pick('indirizzo') || '').trim(),
-    coordinate_gps: gpsRaw,
-    latitudine: lat,
-    longitudine: lon,
+    coordinate_gps: '',
+    latitudine: null,
+    longitudine: null,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
     kw_totali: Math.max(0, parseExcelNumber(pick('kw totali', 'kw_totali', 'kw'), 0)),
     kw_modulo: Math.max(0, parseExcelNumber(pick('kw/modulo', 'kw_modulo'), 0)),
@@ -6185,9 +6229,22 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   });
 
-  document.getElementById('comune').addEventListener('input', () => updateGeoButtonAlertState(false));
+  let autoGeoTimer = null;
+  const triggerAutoGeoFromInputs = () => {
+    updateGeoButtonAlertState(false);
+    if (autoGeoTimer) clearTimeout(autoGeoTimer);
+    autoGeoTimer = setTimeout(() => {
+      const cVal = (document.getElementById('comune')?.value || '').trim();
+      const iVal = (document.getElementById('indirizzo')?.value || '').trim();
+      if (cVal && iVal) {
+        geocodeAndRoute(true);
+      }
+    }, 550);
+  };
+  document.getElementById('comune').addEventListener('input', triggerAutoGeoFromInputs);
+  document.getElementById('comune').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('provincia')?.addEventListener('input', () => updateGeoButtonAlertState(false));
-  document.getElementById('indirizzo').addEventListener('input', () => updateGeoButtonAlertState(false));
+  document.getElementById('indirizzo').addEventListener('input', triggerAutoGeoFromInputs);
   document.getElementById('km_tragitto').addEventListener('input', () => updateGeoButtonAlertState(false));
   document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('cap').addEventListener('input', () => updateGeoButtonAlertState(false));

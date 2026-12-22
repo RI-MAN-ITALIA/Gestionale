@@ -2225,7 +2225,7 @@ function loadGoogleMapsSdk() {
     if (existing) existing.remove();
     const script = document.createElement('script');
     script.id = scriptId;
-    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&language=it&region=IT`;
+    script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&libraries=places&loading=async&language=it&region=IT`;
     script.async = true;
     script.defer = true;
     script.onload = () => resolve(!!(window.google && window.google.maps && window.google.maps.Map));
@@ -2896,15 +2896,35 @@ function aggiornaConfermaIndirizzoGps(text, isNotFound = false) {
 }
 
 function compareConfirmedAddressWithInput(formattedAddress, comune, indirizzo) {
-  const fmt = String(formattedAddress || '').toLowerCase();
+  const stripAccents = (s) => String(s || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase();
+
+  const fmt = stripAccents(formattedAddress);
   if (!fmt) return false;
-  const comClean = normalizeAddressForGeo(indirizzo, comune).cleanCom.toLowerCase();
-  const indClean = normalizeAddressForGeo(indirizzo, comune).cleanInd.toLowerCase();
-  if (!comClean || !indClean) return false;
-  const streetToken = indClean.replace(/\b(via|corso|viale|strada|piazza|piazzale|vicolo|largo|frazione|localit[àa])\b/gi, '').replace(/\d+[a-zA-Z\/\-]*$/g, '').trim();
-  const hasCom = fmt.includes(comClean);
-  const hasStreet = streetToken ? fmt.includes(streetToken) : fmt.includes(indClean);
-  return hasCom && hasStreet;
+
+  const norm = normalizeAddressForGeo(indirizzo, comune);
+  const comClean = stripAccents(norm.cleanCom).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  const indClean = stripAccents(norm.cleanInd).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!comClean && !indClean) return false;
+
+  const stopWords = new Set(['via','corso','viale','strada','piazza','piazzale','vicolo','largo','frazione','fraz','localita','loc','borgo','contrada','di','del','della','delle','dei','degli','da','al','alla','alle','ai','agli','il','lo','la','i','gli','le','snc','srl','spa','sas']);
+  const comTokens = comClean.split(' ').filter(t => t.length >= 3 && !stopWords.has(t));
+  const streetToken = stripAccents(indClean)
+    .replace(/\b(via|corso|viale|strada|piazza|piazzale|vicolo|largo|frazione|localita|borgo)\b/gi, ' ')
+    .replace(/\b\d+[a-zA-Z\/\-]*$/g, ' ')
+    .replace(/[^a-z0-9\s]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const streetTokens = streetToken.split(' ').filter(t => t.length >= 3 && !stopWords.has(t));
+
+  const hasCom = !comClean || fmt.includes(comClean) || comTokens.some(t => fmt.includes(t));
+  const hasStreet = !streetToken || fmt.includes(streetToken) || streetTokens.some(t => fmt.includes(t));
+
+  if (hasCom && hasStreet) return true;
+  if (comTokens.some(t => fmt.includes(t)) && fmt.length > 10) return true;
+  return false;
 }
 
 function normalizeAddressForGeo(indirizzo, comune) {
@@ -6191,6 +6211,42 @@ await checkSession();
       }
       const ok = await loadGoogleMapsSdk();
       if (!ok || !window.google?.maps?.places?.AutocompleteService) {
+        sugBox.style.display = 'none';
+        return;
+      }
+      if (window.google?.maps?.places?.AutocompleteSuggestion?.fetchAutocompleteSuggestions) {
+        try {
+          const resp = await window.google.maps.places.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+            input: q,
+            includedRegionCodes: ['it'],
+            includedPrimaryTypes: ['locality', 'administrative_area_level_3'],
+            language: 'it'
+          });
+          const suggs = resp?.suggestions || [];
+          if (suggs.length && isManualComuneTyping) {
+            const mapped = suggs.map(s => {
+              const pred = s.placePrediction;
+              const mainText = pred?.mainText?.text || pred?.text?.text || '';
+              const secText = pred?.secondaryText?.text || '';
+              return { description: secText ? (mainText + ', ' + secText) : mainText, mainText };
+            }).filter(x => x.mainText);
+            if (mapped.length) {
+              sugBox.innerHTML = mapped.map((m, idx) => `<div class="sug-item" data-idx="${idx}" style="padding:7px 10px;cursor:pointer;border-bottom:1px solid #eef2f7;">${escapeHtml(m.description)}</div>`).join('');
+              sugBox.style.display = 'block';
+              Array.from(sugBox.querySelectorAll('.sug-item')).forEach((el, idx) => {
+                el.addEventListener('mousedown', (ev) => {
+                  ev.preventDefault();
+                  inputCom.value = mapped[idx].mainText;
+                  sugBox.style.display = 'none';
+                  if (typeof triggerAutoGeoFromInputs === 'function') triggerAutoGeoFromInputs();
+                });
+              });
+              return;
+            }
+          }
+        } catch (_e) {}
+      }
+      if (!window.google?.maps?.places?.AutocompleteService) {
         sugBox.style.display = 'none';
         return;
       }

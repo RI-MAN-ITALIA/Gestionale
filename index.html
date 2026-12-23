@@ -2690,12 +2690,13 @@ async function fetchInterventi() {
   renderAll();
 }
 
-function generaCodiceProgressivo(tipologia, extraRecords = []) {
+function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new Set()) {
   const prefix = PREFIX_MAP[tipologia] || 'XTR';
   const usedNumbers = new Set();
-  const allItems = [...getActiveInterventi(), ...extraRecords];
+  const activeItems = getActiveInterventi().filter(item => !item?.id || !excludeIds.has(item.id));
+  const allItems = [...activeItems, ...(Array.isArray(extraRecords) ? extraRecords : [])];
   for (const item of allItems) {
-    const code = (item?.codice_cliente || '').trim().toUpperCase();
+    const code = String(item?.codice_cliente || '').trim().toUpperCase();
     const match = code.match(new RegExp(`^${prefix}-(\d+)$`));
     if (match) {
       const n = parseInt(match[1], 10);
@@ -4741,7 +4742,11 @@ async function importaExcelFile(file) {
 
     const toInsert = nonDuplicates.map(rec => finalizeCalculatedRecordFields({ ...rec }));
     const toUpdate = [];
-    const extraCodePool = [...toInsert];
+    const replacedIds = new Set();
+    const getImportingPool = () => [
+      ...toInsert,
+      ...toUpdate
+    ];
     let keptExistingCount = 0;
     let bulkChoice = null;
 
@@ -4758,6 +4763,7 @@ async function importaExcelFile(file) {
       }
 
       if (choice === 'replace') {
+        replacedIds.add(existing.id);
         const mergedRecord = finalizeCalculatedRecordFields({
           ...incoming,
           id: existing.id,
@@ -4768,11 +4774,12 @@ async function importaExcelFile(file) {
         });
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
+        const importingPool = getImportingPool();
         const excelCode = String(incoming.codice_cliente || '').trim().toUpperCase();
         const codeTaken = !excelCode || codiceClienteEsiste(excelCode) ||
-          extraCodePool.some(r => String(r.codice_cliente || '').trim().toUpperCase() === excelCode);
+          importingPool.some(r => String(r.codice_cliente || '').trim().toUpperCase() === excelCode);
         const newCode = codeTaken
-          ? generaCodiceProgressivo(incoming.tipologia_intervento, extraCodePool)
+          ? generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds)
           : excelCode;
         const newRec = finalizeCalculatedRecordFields({
           ...incoming,
@@ -4782,7 +4789,6 @@ async function importaExcelFile(file) {
           _excelProvided: { ...(incoming._excelProvided || {}) }
         });
         toInsert.push(newRec);
-        extraCodePool.push(newRec);
       } else {
         keptExistingCount += 1;
       }

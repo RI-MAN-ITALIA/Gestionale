@@ -1331,7 +1331,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.7</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1840,8 +1840,7 @@
         </div>
         <div class="field">
           <label for="indirizzo">Indirizzo</label>
-          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
-          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
+          <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
         </div>
       </div>
       <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
@@ -2161,7 +2160,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.7";
+const APP_RELEASE = "13.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3177,21 +3176,12 @@ async function geocodeAndRoute(forceFromAddress = true) {
       if (tempRec.cap) capEl.value = tempRec.cap;
       if (tempRec.provincia && provEl) provEl.value = tempRec.provincia;
       gpsEl.value = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
-      const revCheck = await reverseVerifyCoordinates(
-        lat,
-        lon,
-        comuneEl.value,
-        capEl.value,
-        provEl ? provEl.value : '',
-        indEl.value
-      );
-      if (matched && coords.isExact && revCheck.ok) {
+      if (matched && coords.isExact) {
         aggiornaConfermaIndirizzoGps(lastGeoFormatted, false);
         aggiornaStileGpsApprox(false);
       } else {
         aggiornaConfermaIndirizzoGps('', true);
         aggiornaStileGpsApprox(true);
-        geoWasApprox = true;
       }
       if (activePage === 'mappa' && googleMap) {
         renderMapMarkers();
@@ -4932,12 +4922,12 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     telefono: String(pick('telefono') || '').trim(),
     email: String(pick('email') || '').trim(),
     comune: String(pick('comune', 'paese') || '').trim(),
-    provincia: normalizzaSiglaProvincia(pick('provincia', 'prov', 'sigla provincia') || ''),
-    cap: String(pick('cap', 'postal_code', 'codice postale') || '').replace(/[^\d]/g, '').slice(0, 5),
+    provincia: '',
+    cap: '',
     indirizzo: String(pick('indirizzo') || '').trim(),
-    coordinate_gps: gpsRaw,
-    latitudine: lat,
-    longitudine: lon,
+    coordinate_gps: '',
+    latitudine: null,
+    longitudine: null,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
     kw_totali: Math.max(0, parseExcelNumber(pick('kw totali', 'kw_totali', 'kw'), 0)),
     kw_modulo: Math.max(0, parseExcelNumber(pick('kw/modulo', 'kw_modulo'), 0)),
@@ -5223,20 +5213,13 @@ async function importaExcelFile(file) {
       }
     }
 
-    const hasExcelCapProvGps = (rec) => {
-      const hasCap = /^\d{5}$/.test(String(rec.cap || '').trim());
-      const hasProv = /^[A-Z]{2}$/.test(normalizzaSiglaProvincia(rec.provincia || ''));
-      const hasGps = parseCoord(rec.latitudine) !== null && parseCoord(rec.longitudine) !== null;
-      return hasCap && hasProv && hasGps;
-    };
     for (const upd of toUpdate) {
       upd.prezzo_stimato = 0;
       upd.prezzo_medio = 0;
       upd.km_tragitto = 0;
       upd.tempo_tragitto_ore = 0;
       upd.pedaggi = 0;
-      const skipGeo = hasExcelCapProvGps(upd);
-      await ensureAutoGeoForRecord(upd, !skipGeo);
+      await ensureAutoGeoForRecord(upd, true);
       finalizeCalculatedRecordFields(upd);
     }
     for (const ins of toInsert) {
@@ -5245,8 +5228,7 @@ async function importaExcelFile(file) {
       ins.km_tragitto = 0;
       ins.tempo_tragitto_ore = 0;
       ins.pedaggi = 0;
-      const skipGeo = hasExcelCapProvGps(ins);
-      await ensureAutoGeoForRecord(ins, !skipGeo);
+      await ensureAutoGeoForRecord(ins, true);
       finalizeCalculatedRecordFields(ins);
     }
 
@@ -6221,164 +6203,11 @@ await checkSession();
       sugBox.style.display = 'none';
       return;
     }
-    sugBox.innerHTML = matches.slice(0, 10).map(m => {
-      const label = m.label || `${m.nome}${m.cap ? ` - ${m.cap}` : ''}${m.provincia ? ` - ${m.provincia}` : ''}`;
-      return `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(label)}</div>`;
-    }).join('');
+    sugBox.innerHTML = matches.slice(0, 10).map(m =>
+      `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(m.nome)}${m.provincia ? ` (${escapeHtml(m.provincia)})` : ''}${m.cap ? ` — CAP ${escapeHtml(m.cap)}` : ''}</div>`
+    ).join('');
     sugBox.style.display = 'block';
   };
-
-  async function fetchComuniSuggestionsGoogle(queryText) {
-    const q = String(queryText || '').trim();
-    const gmKey = getGoogleMapsApiKey();
-    if (!gmKey || q.length < 2) return [];
-    try {
-      const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': gmKey
-        },
-        body: JSON.stringify({
-          input: q,
-          languageCode: 'it',
-          regionCode: 'IT',
-          includedRegionCodes: ['IT'],
-          includedPrimaryTypes: ['locality', 'administrative_area_level_3']
-        })
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
-      const results = [];
-      for (const s of suggestions) {
-        const pred = s?.placePrediction;
-        if (!pred) continue;
-        const mainText = pred?.structuredFormat?.mainText?.text || pred?.text?.text || '';
-        const secText = pred?.structuredFormat?.secondaryText?.text || '';
-        const nome = String(mainText).split(',')[0].trim();
-        if (!nome) continue;
-        let provincia = normalizzaSiglaProvincia(secText);
-        let cap = '';
-        const capMatch = secText.match(/\b(\d{5})\b/);
-        if (capMatch) cap = capMatch[1];
-        results.push({
-          nome,
-          provincia,
-          cap,
-          label: `${nome}${cap ? ` - ${cap}` : ''}${provincia ? ` - ${provincia}` : ''}`,
-          secondary: secText
-        });
-      }
-      const enriched = await Promise.all(results.slice(0, 6).map(async (item) => {
-        if (item.cap && item.provincia) return item;
-        try {
-          const params = new URLSearchParams({
-            address: `${item.nome}, ${item.secondary || 'Italia'}`,
-            region: 'it',
-            language: 'it',
-            key: gmKey
-          });
-          const gRes = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
-          if (gRes.ok) {
-            const gData = await gRes.json();
-            const r = gData?.results?.[0];
-            const comps = r?.address_components || [];
-            const pc = comps.find(c => (c.types || []).includes('postal_code'))?.long_name || '';
-            const provComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
-            const provSig = normalizzaSiglaProvincia(provComp?.short_name || provComp?.long_name || '');
-            if (pc && !item.cap) item.cap = pc.slice(0, 5);
-            if (provSig && !item.provincia) item.provincia = provSig;
-          }
-        } catch (_) {}
-        item.label = `${item.nome}${item.cap ? ` - ${item.cap}` : ''}${item.provincia ? ` - ${item.provincia}` : ''}`;
-        return item;
-      }));
-      return enriched;
-    } catch (_) {
-      return [];
-    }
-  }
-
-  async function fetchIndirizziSuggestionsGoogle(queryText, comune, cap, provincia) {
-    const q = String(queryText || '').trim();
-    const gmKey = getGoogleMapsApiKey();
-    if (!gmKey || q.length < 2) return [];
-    const comClean = normalizeAddressForGeo(q, comune).cleanCom;
-    const capClean = String(cap || '').replace(/[^\d]/g, '').slice(0, 5);
-    try {
-      const res = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': gmKey
-        },
-        body: JSON.stringify({
-          input: `${q} ${comClean}`.trim(),
-          languageCode: 'it',
-          regionCode: 'IT',
-          includedRegionCodes: ['IT'],
-          includedPrimaryTypes: ['street_address', 'route', 'premise']
-        })
-      });
-      if (!res.ok) return [];
-      const data = await res.json();
-      const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
-      const out = [];
-      for (const s of suggestions) {
-        const pred = s?.placePrediction;
-        if (!pred) continue;
-        const mainText = String(pred?.structuredFormat?.mainText?.text || pred?.text?.text || '').trim();
-        const secText = String(pred?.structuredFormat?.secondaryText?.text || '').trim();
-        const fullText = `${mainText} ${secText}`.toLowerCase();
-        if (comClean && !fullText.includes(comClean.toLowerCase())) continue;
-        if (capClean && secText.includes('00') && !fullText.includes(capClean)) continue;
-        out.push({
-          indirizzo: mainText,
-          secondary: secText
-        });
-      }
-      return out.slice(0, 8);
-    } catch (_) {
-      return [];
-    }
-  }
-
-  async function reverseVerifyCoordinates(lat, lon, expectedComune, expectedCap, expectedProvincia, expectedIndirizzo) {
-    const gmKey = getGoogleMapsApiKey();
-    if (!gmKey || !Number.isFinite(lat) || !Number.isFinite(lon)) return { ok: false, formattedAddress: '' };
-    try {
-      const params = new URLSearchParams({
-        latlng: `${lat},${lon}`,
-        language: 'it',
-        region: 'it',
-        key: gmKey
-      });
-      const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
-      if (!res.ok) return { ok: false, formattedAddress: '' };
-      const data = await res.json();
-      const r = data?.results?.[0];
-      if (!r) return { ok: false, formattedAddress: '' };
-      const formattedAddress = r.formatted_address || '';
-      const comps = r.address_components || [];
-      const revCity = (comps.find(c => (c.types || []).includes('locality'))?.long_name ||
-                       comps.find(c => (c.types || []).includes('administrative_area_level_3'))?.long_name || '').toLowerCase();
-      const revCap = comps.find(c => (c.types || []).includes('postal_code'))?.long_name || '';
-      const revProvComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
-      const revProv = normalizzaSiglaProvincia(revProvComp?.short_name || revProvComp?.long_name || '');
-
-      const expCom = normalizeAddressForGeo(expectedIndirizzo, expectedComune).cleanCom.toLowerCase();
-      const expCap = String(expectedCap || '').replace(/[^\d]/g, '').slice(0, 5);
-      const expProv = normalizzaSiglaProvincia(expectedProvincia || '');
-
-      const cityOk = !expCom || revCity.includes(expCom) || expCom.includes(revCity) || formattedAddress.toLowerCase().includes(expCom);
-      const capOk = !expCap || !revCap || revCap.startsWith(expCap.slice(0, 3));
-      const provOk = !expProv || !revProv || revProv === expProv;
-      return { ok: cityOk && capOk && provOk, formattedAddress };
-    } catch (_) {
-      return { ok: false, formattedAddress: '' };
-    }
-  }
 
   const searchComuniManual = async (queryText) => {
     const q = String(queryText || '').trim();
@@ -6386,8 +6215,9 @@ await checkSession();
       sugBox.style.display = 'none';
       return;
     }
-    const matches = await fetchComuniSuggestionsGoogle(q);
-    renderComuneSuggestions(matches);
+    // Evita chiamate alla vecchia Places API legacy (AutocompleteService),
+    // che sui nuovi progetti Google Cloud genera errore in console.
+    sugBox.style.display = 'none';
   };
 
   comuneInput.addEventListener('keydown', (e) => {
@@ -6453,48 +6283,7 @@ await checkSession();
   document.getElementById('comune').addEventListener('input', triggerAutoGeoFromInputs);
   document.getElementById('comune').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('provincia')?.addEventListener('input', () => updateGeoButtonAlertState(false));
-  const indirizzoInput = document.getElementById('indirizzo');
-  const indSugBox = document.getElementById('indirizzoSuggestions');
-  let indSearchTimer = null;
-
-  indirizzoInput.addEventListener('input', () => {
-    const q = indirizzoInput.value.trim();
-    if (indSearchTimer) clearTimeout(indSearchTimer);
-    if (q.length < 2) {
-      if (indSugBox) indSugBox.style.display = 'none';
-    } else {
-      indSearchTimer = setTimeout(async () => {
-        const comVal = (document.getElementById('comune')?.value || '').trim();
-        const capVal = (document.getElementById('cap')?.value || '').trim();
-        const provVal = (document.getElementById('provincia')?.value || '').trim();
-        const list = await fetchIndirizziSuggestionsGoogle(q, comVal, capVal, provVal);
-        if (!indSugBox) return;
-        if (!list.length) {
-          indSugBox.style.display = 'none';
-          return;
-        }
-        indSugBox.innerHTML = list.map(item =>
-          `<div class="autocomplete-item" data-indirizzo="${escapeHtml(item.indirizzo)}">${escapeHtml(item.indirizzo)}${item.secondary ? ` <span class="small-note">(${escapeHtml(item.secondary)})</span>` : ''}</div>`
-        ).join('');
-        indSugBox.style.display = 'block';
-      }, 180);
-    }
-    triggerAutoGeoFromInputs();
-  });
-
-  indSugBox?.addEventListener('click', (e) => {
-    const item = e.target.closest('.autocomplete-item');
-    if (!item) return;
-    indirizzoInput.value = item.dataset.indirizzo || '';
-    indSugBox.style.display = 'none';
-    geocodeAndRoute(true);
-  });
-
-  document.addEventListener('click', (e) => {
-    if (!e.target.closest('#indirizzo') && !e.target.closest('#indirizzoSuggestions')) {
-      if (indSugBox) indSugBox.style.display = 'none';
-    }
-  });
+  document.getElementById('indirizzo').addEventListener('input', triggerAutoGeoFromInputs);
   document.getElementById('km_tragitto').addEventListener('input', () => updateGeoButtonAlertState(false));
   document.getElementById('indirizzo').addEventListener('change', () => geocodeAndRoute(true));
   document.getElementById('cap').addEventListener('input', () => updateGeoButtonAlertState(false));

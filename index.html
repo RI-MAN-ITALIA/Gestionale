@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.11";
+const APP_RELEASE = "13.12";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3897,14 +3897,20 @@ function finalizeCalculatedRecordFields(record) {
   const calcKwModulo = moduli > 0 ? Number((kw / moduli).toFixed(3)) : 0;
   const calcMqTotali = Number((moduli * 2.4).toFixed(2));
 
-  const ore = Math.max(0, Number(record.tempo_tragitto_ore) || 0);
-  const km = Math.max(0, Number(record.km_tragitto) || 0);
+  // Tempo tragitto e km tragitto vengono sempre ricalcolati in importazione (0 se non presenti da geocoding/percorso)
+  const coords = getItemCoords(record);
+  const distSedeKm = coords
+    ? haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, coords.lat, coords.lon)
+    : 0;
+  const calcKmAr = coords ? Number((distSedeKm * 2).toFixed(1)) : 0;
+  const calcTempoOre = coords ? Number((calcKmAr / 60).toFixed(4)) : 0;
+
   const carbLitro = Math.max(0, Number(record.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
   const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
 
-  const calcCostoTempo = Number((ore * 30).toFixed(2));
-  const calcCostoKm = Number((km * 0.25).toFixed(2));
-  const calcCostoCarb = Number(((km / 15) * carbLitro).toFixed(2));
+  const calcCostoTempo = Number((calcTempoOre * 30).toFixed(2));
+  const calcCostoKm = Number((calcKmAr * 0.25).toFixed(2));
+  const calcCostoCarb = Number(((calcKmAr / 15) * carbLitro).toFixed(2));
   const calcTotaleSpostamento = Number((calcCostoKm + calcCostoCarb + pedaggi).toFixed(2));
 
   const rawGiorni = String(record.giorni_intervento ?? '').trim().replace(',', '.');
@@ -3920,57 +3926,48 @@ function finalizeCalculatedRecordFields(record) {
   record.kw_modulo = hasExcel('kw_modulo') ? Math.max(0, Number(record.kw_modulo) || 0) : calcKwModulo;
   record.mq_totali = hasExcel('mq_totali') ? Math.max(0, Number(record.mq_totali) || 0) : calcMqTotali;
 
-  record.tempo_tragitto_ore = ore;
-  record.km_tragitto = km;
+  record.tempo_tragitto_ore = calcTempoOre;
+  record.km_tragitto = calcKmAr;
   record.prezzo_carburante_litro = carbLitro;
   record.pedaggi = pedaggi;
 
-  record.costo_tempo_tragitto = hasExcel('costo_tempo_tragitto') ? Math.max(0, Number(record.costo_tempo_tragitto) || 0) : calcCostoTempo;
-  record.costo_km_usura = hasExcel('costo_km_usura') ? Math.max(0, Number(record.costo_km_usura) || 0) : calcCostoKm;
-  record.costo_carburante = hasExcel('costo_carburante') ? Math.max(0, Number(record.costo_carburante) || 0) : calcCostoCarb;
+  record.costo_tempo_tragitto = calcCostoTempo;
+  record.costo_km_usura = calcCostoKm;
+  record.costo_carburante = calcCostoCarb;
 
-  record.totale_costi_spostamento = hasExcel('totale_costi_spostamento')
-    ? Math.max(0, Number(record.totale_costi_spostamento) || 0)
-    : calcTotaleSpostamento;
+  record.totale_costi_spostamento = calcTotaleSpostamento;
 
   record.giorni_intervento = giorniVal;
-  record.totale_costi_spostamento_giorni = hasExcel('totale_costi_spostamento_giorni')
-    ? Math.max(0, Number(record.totale_costi_spostamento_giorni) || 0)
-    : Number((record.totale_costi_spostamento * giorniVal).toFixed(2));
+  record.totale_costi_spostamento_giorni = Number((calcTotaleSpostamento * giorniVal).toFixed(2));
 
   const isAltriTip = String(tipCalc || '').trim().toUpperCase() === 'ALTRI INTERVENTI';
   if (isAltriTip) {
-    record.prezzo_stimato = hasExcel('prezzo_stimato') ? Math.round(Number(record.prezzo_stimato) || 0) : 0;
-    record.prezzo_medio = hasExcel('prezzo_medio') ? Math.round(Number(record.prezzo_medio) || 0) : 0;
+    record.prezzo_stimato = 0;
+    record.prezzo_medio = 0;
   } else {
-    record.prezzo_stimato = hasExcel('prezzo_stimato') ? Math.round(Number(record.prezzo_stimato) || 0) : stimato;
-    if (hasExcel('prezzo_medio')) {
-      record.prezzo_medio = Math.round(Number(record.prezzo_medio) || 0);
+    record.prezzo_stimato = stimato;
+    const tolleranzePerTipologia = {
+      'INDUSTRIALI': { moduli: 50, kw: 50, km: 20 },
+      'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 },
+      'PARCHI': { moduli: 100, kw: 100, km: 30 }
+    };
+    const tol = tolleranzePerTipologia[tipCalc] || { moduli: 30, kw: 50, km: 15 };
+    const simili = getActiveInterventi().filter(x => {
+      if (x.stato !== 'ESEGUITI' || x.id === record.id) return false;
+      const pVal = Number(x.prezzo_definitivo) || 0;
+      if (pVal <= 0) return false;
+      const tipX = String(x.tipologia_intervento || x.categoria_mappa || '').trim().toUpperCase();
+      if (tipCalc && tipX !== tipCalc) return false;
+      if (Math.abs(moduli - (Number(x.n_moduli) || 0)) > tol.moduli) return false;
+      if (Math.abs(kw - (Number(x.kw_totali) || 0)) > tol.kw) return false;
+      if (Math.abs(distSedeKm - getDistanzaSedeKm(x)) > tol.km) return false;
+      return true;
+    });
+    if (simili.length > 0) {
+      const somma = simili.reduce((acc, s) => acc + (Number(s.prezzo_definitivo) || 0), 0);
+      record.prezzo_medio = Math.round(somma / simili.length);
     } else {
-      const distSede = getDistanzaSedeKm(record);
-      const tolleranzePerTipologia = {
-        'INDUSTRIALI': { moduli: 50, kw: 50, km: 20 },
-        'PRIVATI-CONDOMINI': { moduli: 10, kw: 5, km: 15 },
-        'PARCHI': { moduli: 100, kw: 100, km: 30 }
-      };
-      const tol = tolleranzePerTipologia[tipCalc] || { moduli: 30, kw: 50, km: 15 };
-      const simili = getActiveInterventi().filter(x => {
-        if (x.stato !== 'ESEGUITI' || x.id === record.id) return false;
-        const pVal = Number(x.prezzo_definitivo) || 0;
-        if (pVal <= 0) return false;
-        const tipX = String(x.tipologia_intervento || x.categoria_mappa || '').trim().toUpperCase();
-        if (tipCalc && tipX !== tipCalc) return false;
-        if (Math.abs(moduli - (Number(x.n_moduli) || 0)) > tol.moduli) return false;
-        if (Math.abs(kw - (Number(x.kw_totali) || 0)) > tol.kw) return false;
-        if (Math.abs(distSede - getDistanzaSedeKm(x)) > tol.km) return false;
-        return true;
-      });
-      if (simili.length > 0) {
-        const somma = simili.reduce((acc, s) => acc + (Number(s.prezzo_definitivo) || 0), 0);
-        record.prezzo_medio = Math.round(somma / simili.length);
-      } else {
-        record.prezzo_medio = record.prezzo_stimato;
-      }
+      record.prezzo_medio = record.prezzo_stimato;
     }
   }
 

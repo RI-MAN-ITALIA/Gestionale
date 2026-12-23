@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.14</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.15</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2695,10 +2695,9 @@ function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new 
   const usedNumbers = new Set();
   const activeItems = getActiveInterventi().filter(item => !item?.id || !excludeIds.has(item.id));
   const allItems = [...activeItems, ...(Array.isArray(extraRecords) ? extraRecords : [])];
-  const codeRegex = new RegExp(`^${prefix}-(\d+)$`);
   for (const item of allItems) {
     const code = String(item?.codice_cliente || '').trim().toUpperCase();
-    const match = code.match(codeRegex);
+    const match = code.match(new RegExp(`^${prefix}-(\d+)$`));
     if (match) {
       const n = parseInt(match[1], 10);
       if (Number.isFinite(n) && n >= 1) usedNumbers.add(n);
@@ -4776,18 +4775,7 @@ async function importaExcelFile(file) {
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
         const importingPool = getImportingPool();
-        const excelCode = String(incoming.codice_cliente || '').trim().toUpperCase();
-        const activeCodeTaken = getActiveInterventi().some(item =>
-          !replacedIds.has(item.id) &&
-          String(item.codice_cliente || '').trim().toUpperCase() === excelCode
-        );
-        const importingCodeTaken = importingPool.some(r =>
-          String(r.codice_cliente || '').trim().toUpperCase() === excelCode
-        );
-        const codeTaken = !excelCode || activeCodeTaken || importingCodeTaken;
-        const newCode = codeTaken
-          ? generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds)
-          : excelCode;
+        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds);
         const newRec = finalizeCalculatedRecordFields({
           ...incoming,
           id: generateUuid(),

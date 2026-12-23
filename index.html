@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.15</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.0</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.15";
+const APP_RELEASE = "14.0";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -5770,6 +5770,7 @@ await checkSession();
   const sugBox = document.getElementById('comuneSuggestions');
   let isManualComuneTyping = false;
   let comuneSearchTimer = null;
+  let comuneSearchSeq = 0;
 
   const renderComuneSuggestions = (matches) => {
     if (!matches || !matches.length) {
@@ -5777,7 +5778,7 @@ await checkSession();
       return;
     }
     sugBox.innerHTML = matches.slice(0, 10).map(m =>
-      `<div class="autocomplete-item" data-nome="${escapeHtml(m.nome)}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(m.nome)}${m.provincia ? ` (${escapeHtml(m.provincia)})` : ''}${m.cap ? ` — CAP ${escapeHtml(m.cap)}` : ''}</div>`
+      `<div class="autocomplete-item" data-place-id="${escapeHtml(m.placeId || '')}" data-nome="${escapeHtml(m.nome || '')}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(m.label || m.nome || '')}</div>`
     ).join('');
     sugBox.style.display = 'block';
   };
@@ -5788,9 +5789,101 @@ await checkSession();
       sugBox.style.display = 'none';
       return;
     }
-    // Evita chiamate alla vecchia Places API legacy (AutocompleteService),
-    // che sui nuovi progetti Google Cloud genera errore in console.
-    sugBox.style.display = 'none';
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey) {
+      sugBox.innerHTML = '<div class="autocomplete-item" style="color:#b91c1c; cursor:default;">Chiave Google Maps mancante nelle impostazioni.</div>';
+      sugBox.style.display = 'block';
+      return;
+    }
+
+    const reqSeq = ++comuneSearchSeq;
+    try {
+      const resp = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey
+        },
+        body: JSON.stringify({
+          input: q,
+          includedPrimaryTypes: ['locality', 'administrative_area_level_3'],
+          includedRegionCodes: ['it'],
+          languageCode: 'it'
+        })
+      });
+
+      if (reqSeq !== comuneSearchSeq) return;
+
+      if (!resp.ok) {
+        console.warn('Google Places API (New) autocomplete errore:', resp.status);
+        sugBox.innerHTML = '<div class="autocomplete-item" style="color:#b91c1c; cursor:default;">Impossibile cercare i comuni: verifica che <b>Places API (New)</b> sia attiva su Google Cloud.</div>';
+        sugBox.style.display = 'block';
+        return;
+      }
+
+      const data = await resp.json();
+      const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
+      const matches = suggestions
+        .map(s => s?.placePrediction)
+        .filter(Boolean)
+        .map(p => {
+          const mainText = p.structuredFormat?.mainText?.text || p.text?.text || '';
+          const secText = p.structuredFormat?.secondaryText?.text || '';
+          const label = secText ? `${mainText} — ${secText}` : mainText;
+          return {
+            placeId: p.placeId || '',
+            nome: mainText,
+            label,
+            provincia: '',
+            cap: ''
+          };
+        });
+
+      renderComuneSuggestions(matches);
+    } catch (err) {
+      if (reqSeq !== comuneSearchSeq) return;
+      console.warn('Errore chiamata Google Places API (New):', err);
+      sugBox.style.display = 'none';
+    }
+  };
+
+  const fetchComuneDetailsFromGoogle = async (placeId, fallbackNome) => {
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey || !placeId) {
+      return { nome: fallbackNome || '', provincia: '', cap: '' };
+    }
+    const resp = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?fields=addressComponents,location&languageCode=it`, {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey
+      }
+    });
+    if (!resp.ok) {
+      return { nome: fallbackNome || '', provincia: '', cap: '' };
+    }
+    const data = await resp.json();
+    const comps = Array.isArray(data?.addressComponents) ? data.addressComponents : [];
+    let nome = '';
+    let provincia = '';
+    let cap = '';
+
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!nome && types.includes('locality')) {
+        nome = c.longText || c.shortText || '';
+      }
+      if (!provincia && types.includes('administrative_area_level_2')) {
+        provincia = normalizzaSiglaProvincia(c.shortText || c.longText || '');
+      }
+      if (!cap && types.includes('postal_code')) {
+        cap = String(c.longText || c.shortText || '').replace(/[^\d]/g, '').slice(0, 5);
+      }
+    }
+    if (!nome) {
+      const admin3 = comps.find(c => Array.isArray(c.types) && c.types.includes('administrative_area_level_3'));
+      nome = admin3?.longText || admin3?.shortText || fallbackNome || '';
+    }
+    return { nome, provincia, cap };
   };
 
   comuneInput.addEventListener('keydown', (e) => {
@@ -5810,7 +5903,7 @@ await checkSession();
     if (comuneSearchTimer) clearTimeout(comuneSearchTimer);
     comuneSearchTimer = setTimeout(() => {
       if (isManualComuneTyping) searchComuniManual(q);
-    }, 140);
+    }, 220);
   });
   comuneInput.addEventListener('blur', () => {
     setTimeout(() => {
@@ -5818,19 +5911,26 @@ await checkSession();
     }, 180);
   });
 
-  sugBox.addEventListener('click', (e) => {
+  sugBox.addEventListener('click', async (e) => {
     const item = e.target.closest('.autocomplete-item');
-    if (!item) return;
+    if (!item || !item.dataset.nome) return;
     isManualComuneTyping = false;
-    const nomeSel = item.dataset.nome || '';
-    const provSel = normalizzaSiglaProvincia(item.dataset.provincia || '');
-    const capSel = String(item.dataset.cap || '').replace(/[^\d]/g, '').slice(0, 5);
-    comuneInput.value = nomeSel;
+    const placeId = item.dataset.placeId || '';
+    const nomeFallback = item.dataset.nome || '';
+    comuneInput.value = nomeFallback;
+    sugBox.style.display = 'none';
+
     const provEl = document.getElementById('provincia');
     const capEl = document.getElementById('cap');
-    if (provSel && provEl) provEl.value = provSel;
-    if (capSel && capEl) capEl.value = capSel;
-    sugBox.style.display = 'none';
+    try {
+      const details = await fetchComuneDetailsFromGoogle(placeId, nomeFallback);
+      if (details.nome) comuneInput.value = details.nome;
+      if (details.provincia && provEl) provEl.value = details.provincia;
+      if (details.cap && capEl) capEl.value = details.cap;
+    } catch (err) {
+      console.warn('Errore recupero dettagli comune:', err);
+    }
+
     updateGeoButtonAlertState(false);
     geocodeAndRoute(true);
   });

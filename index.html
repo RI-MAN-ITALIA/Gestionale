@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.11</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.13</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.12";
+const APP_RELEASE = "13.13";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3971,6 +3971,14 @@ function finalizeCalculatedRecordFields(record) {
     }
   }
 
+  record.costo_acqua = roundToWholeNumber(record.costo_acqua || 0);
+  record.costo_luce = roundToWholeNumber(record.costo_luce || 0);
+  record.costi_accesso = roundToWholeNumber(record.costi_accesso || 0);
+  record.costi_trasferta = roundToWholeNumber(record.costi_trasferta || 0);
+  record.costi_hotel = roundToWholeNumber(record.costi_hotel || 0);
+  record.sconto_arrotondamento = roundToWholeNumber(record.sconto_arrotondamento || 0);
+  record.prezzo_definitivo = roundToWholeNumber(record.prezzo_definitivo || 0);
+
   if (!hasExcel('provincia') && record.comune) {
     record.provincia = normalizzaSiglaProvincia(record.comune) || record.provincia || '';
   }
@@ -4752,7 +4760,7 @@ async function importaExcelFile(file) {
           codice_cliente: existing.codice_cliente || incoming.codice_cliente,
           nome: existing.nome || incoming.nome,
           updated_at: new Date().toISOString(),
-          _excelProvided: incoming._excelProvided
+          _excelProvided: { ...(incoming._excelProvided || {}) }
         });
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
@@ -4766,7 +4774,8 @@ async function importaExcelFile(file) {
           ...incoming,
           id: generateUuid(),
           codice_cliente: newCode,
-          updated_at: new Date().toISOString()
+          updated_at: new Date().toISOString(),
+          _excelProvided: { ...(incoming._excelProvided || {}) }
         });
         toInsert.push(newRec);
         extraCodePool.push(newRec);

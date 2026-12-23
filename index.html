@@ -1307,7 +1307,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.7</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.9</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2134,7 +2134,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.7";
+const APP_RELEASE = "13.9";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2180,8 +2180,6 @@ let googleMapsLoadPromise = null;
 let activeMapEngine = 'google';
 let unlockedPinId = null;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
-let lastGoogleGeoError = '';
-let lastGoogleRouteError = '';
 
 function getGoogleMapsApiKey() {
   return (localStorage.getItem('gm_key') || DEFAULT_GOOGLE_MAPS_KEY || '').trim();
@@ -2859,229 +2857,27 @@ function normalizzaSiglaProvincia(val) {
 function aggiornaConfermaIndirizzoGps() {}
 function aggiornaStileGpsApprox() {}
 
-async function fetchCoordsForAddress(indirizzo, cap, comune) {
-  const { cleanInd, cleanCom } = normalizeAddressForGeo(indirizzo, comune);
-  const cleanCap = String(cap || '').replace(/[^\d]/g, '').slice(0, 5);
-  if (!cleanInd && !cleanCom && !cleanCap) return null;
 
-  const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    lastGoogleGeoError = '';
-    const queryGoogle = async (componentsStr, addressStr) => {
-      const params = new URLSearchParams({
-        region: 'it',
-        language: 'it',
-        key: gmKey
-      });
-      if (componentsStr) params.set('components', componentsStr);
-      if (addressStr) params.set('address', addressStr);
-      const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
-      if (!res.ok) {
-        lastGoogleGeoError = `HTTP ${res.status}`;
-        return null;
-      }
-      const data = await res.json();
-      if (data.status !== 'OK' || !Array.isArray(data.results) || !data.results.length) {
-        if (data.status && data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-          lastGoogleGeoError = data.error_message ? `${data.status}: ${data.error_message}` : data.status;
-        }
-        return null;
-      }
-
-      const pickBest = (results) => {
-        const rank = (locType) => (
-          locType === 'ROOFTOP' ? 4 :
-          locType === 'RANGE_INTERPOLATED' ? 3 :
-          locType === 'GEOMETRIC_CENTER' ? 2 : 1
-        );
-        return [...results].sort((a, b) => rank(b.geometry?.location_type) - rank(a.geometry?.location_type))[0];
-      };
-
-      const r = pickBest(data.results);
-      const loc = r.geometry?.location;
-      if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return null;
-      const locType = r.geometry?.location_type || '';
-      const comps = Array.isArray(r.address_components) ? r.address_components : [];
-      const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
-      const postcode = getComp('postal_code');
-      const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
-      const countyComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
-      const county = countyComp?.long_name || '';
-      const provinceCode = normalizzaSiglaProvincia(countyComp?.short_name || county);
-      const hasStreetMatch = (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'intersection'].includes(t));
-      const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && hasStreetMatch);
-      return { lat: loc.lat, lon: loc.lng, postcode, city, county, provinceCode, isExact, formattedAddress: r.formatted_address || '' };
-    };
-
-    try {
-      const compParts = ['country:IT'];
-      if (cleanCom) compParts.push(`locality:${cleanCom}`);
-      if (cleanCap) compParts.push(`postal_code:${cleanCap}`);
-      const compStr = compParts.join('|');
-
-      // 1. Ricerca strutturata con components (evita omonimie e deviazioni su altri comuni)
-      if (cleanInd) {
-        const addr1 = `${cleanInd}, ${cleanCom || cleanCap}, Italia`.replace(/^,\s*/, '');
-        const res1 = await queryGoogle(compStr, addr1);
-        if (res1 && res1.isExact) return res1;
-
-        // 2. Fallback ricerca libera con CAP/Comune se il civico o frazione non è in components
-        const addr2 = `${cleanInd}, ${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
-        const res2 = await queryGoogle('country:IT', addr2);
-        if (res2 && res2.isExact) return res2;
-        if (res1) return res1;
-        if (res2) return res2;
-      }
-
-      // 3. Fallback solo Comune/CAP (segnalato come approssimativo)
-      const addr3 = `${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.trim();
-      const res3 = await queryGoogle(compStr, addr3);
-      if (res3) return { ...res3, isExact: false };
-    } catch (_) {}
-  }
-
-  return null;
-}
-
-async function computeRouteFromCoords(lat, lon) {
-  lastGoogleRouteError = '';
-  const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    try {
-      const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': gmKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.legs.steps.distanceMeters,routes.legs.steps.navigationInstruction'
-        },
-        body: JSON.stringify({
-          origin: { location: { latLng: { latitude: SEDE_DRUENTO.lat, longitude: SEDE_DRUENTO.lon } } },
-          destination: { location: { latLng: { latitude: Number(lat), longitude: Number(lon) } } },
-          travelMode: 'DRIVE',
-          routingPreference: 'TRAFFIC_UNAWARE',
-          languageCode: 'it-IT'
-        })
-      });
-      if (!res.ok) {
-        try {
-          const errJson = await res.json();
-          const errMsg = errJson?.error?.message || errJson?.error?.status || `HTTP ${res.status}`;
-          lastGoogleRouteError = errMsg;
-        } catch (_) {
-          lastGoogleRouteError = `HTTP ${res.status}`;
-        }
-        return null;
-      }
-      if (res.ok) {
-        const json = await res.json();
-        const route = json?.routes?.[0];
-        if (route && Number.isFinite(route.distanceMeters)) {
-          const durSec = parseFloat(String(route.duration || '0s').replace('s', '')) || 0;
-          const kmAr = (route.distanceMeters / 1000) * 2;
-          const oreAr = (durSec / 3600) * 2;
-          let highwayMeters = 0;
-          for (const leg of route.legs || []) {
-            for (const step of leg.steps || []) {
-              const instr = String(step?.navigationInstruction?.instructions || '').toLowerCase();
-              if (instr.includes('autostrada') || /\ba\d{1,2}\b/.test(instr)) {
-                highwayMeters += Number(step.distanceMeters) || 0;
-              }
-            }
-          }
-          const highwayKmAr = (highwayMeters / 1000) * 2;
-          return { kmAr, oreAr, highwayKmAr };
-        }
-      }
-    } catch (_) {}
-  }
-
-  return null;
-}
 
 
 function updateGeoButtonAlertState() {}
 
-async function geocodeAndRoute(forceFromAddress = true) {
-  const comuneEl = document.getElementById('comune');
-  const capEl = document.getElementById('cap');
-  const provEl = document.getElementById('provincia');
-  const indEl = document.getElementById('indirizzo');
+async function geocodeAndRoute() {
   const gpsEl = document.getElementById('coordinate_gps');
-
-  const comune = (comuneEl?.value || '').trim();
-  const cap = (capEl?.value || '').trim();
-  const indirizzo = (indEl?.value || '').trim();
   const gpsRaw = (gpsEl?.value || '').trim();
-
-  let lat = null, lon = null;
   const parts = gpsRaw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
+  let lat = null, lon = null;
   if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
     lat = parts[0];
     lon = parts[1];
   }
-
-  if ((lat === null || lon === null) && forceFromAddress && (indirizzo || comune || cap)) {
-    const coords = await fetchCoordsForAddress(indirizzo, cap, comune);
-    if (coords) {
-      lat = coords.lat;
-      lon = coords.lon;
-    }
-  }
-
-  if (lat === null || lon === null) {
-    calcolaPrezziSuggeriti();
-    return null;
-  }
-
-  try {
-    const routeData = await computeRouteFromCoords(lat, lon);
-    if (routeData) {
-      ricalcolaCostiDaTragitto(routeData.oreAr, routeData.kmAr, routeData.highwayKmAr);
-    }
-    calcolaPrezziSuggeriti();
-    return { lat, lon, ...(routeData || {}) };
-  } catch (_) {
-    calcolaPrezziSuggeriti();
-    return { lat, lon };
-  }
+  calcolaPrezziSuggeriti();
+  return (lat !== null && lon !== null) ? { lat, lon } : null;
 }
 
 function enrichAddressFieldsForRecord() {}
 
 async function ensureAutoGeoForRecord(record) {
-  let lat = parseCoord(record.latitudine);
-  let lon = parseCoord(record.longitudine);
-  if ((lat === null || lon === null) && record.coordinate_gps) {
-    const parts = String(record.coordinate_gps).split(',').map(s => parseCoord(s));
-    if (parts.length === 2 && parts[0] !== null && parts[1] !== null) {
-      lat = parts[0];
-      lon = parts[1];
-    }
-  }
-  if (lat !== null && lon !== null) {
-    const hasKm = Number(record.km_tragitto) > 0;
-    const hasTempo = Number(record.tempo_tragitto_ore) > 0;
-    if (!hasKm || !hasTempo) {
-      try {
-        const routeData = await computeRouteFromCoords(lat, lon);
-        if (routeData) {
-          const carbLitro = Number(record.prezzo_carburante_litro) || DEFAULT_PREZZO_CARBURANTE;
-          const kmAr = hasKm ? Number(record.km_tragitto) : routeData.kmAr;
-          const oreAr = hasTempo ? Number(record.tempo_tragitto_ore) : routeData.oreAr;
-          record.km_tragitto = Number(kmAr.toFixed(1));
-          record.tempo_tragitto_ore = Number(oreAr.toFixed(4));
-          record.costo_tempo_tragitto = Number((oreAr * 30).toFixed(2));
-          record.costo_km_usura = Number((kmAr * 0.25).toFixed(2));
-          record.costo_carburante = Number(((kmAr / 15) * carbLitro).toFixed(2));
-          if (!(Number(record.pedaggi) > 0) && routeData.highwayKmAr > 0) {
-            record.pedaggi = Number((routeData.highwayKmAr * 0.08).toFixed(2));
-          }
-          record.totale_costi_spostamento = Number(((Number(record.costo_km_usura) || 0) + (Number(record.costo_carburante) || 0) + (Number(record.pedaggi) || 0)).toFixed(2));
-        }
-      } catch (_) {}
-    }
-  }
   return record;
 }
 
@@ -3539,7 +3335,7 @@ async function salvaScheda() {
         .eq('id', payload.id)
         .select();
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, kw_modulo, mq_totali, provincia, ...fallbackPayload } = writePayload;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, provincia, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -3568,7 +3364,7 @@ async function salvaScheda() {
         .insert([writePayload])
         .select();
       if (error && /(costo_acqua|costo_luce|costi_accesso|costi_trasferta|costi_hotel|giorni_intervento|totale_costi_spostamento_giorni)/i.test(error.message || '')) {
-        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, giorni_intervento, totale_costi_spostamento_giorni, kw_modulo, mq_totali, provincia, ...fallbackPayload } = writePayload;
+        const { costo_acqua, costo_luce, costi_accesso, costi_trasferta, costi_hotel, provincia, ...fallbackPayload } = writePayload;
         writePayload = fallbackPayload;
         ({ data, error } = await supabaseClient
           .from('interventi')
@@ -4227,7 +4023,7 @@ function buildExcelHeadersWithStorico(maxStoricoCount = 1) {
 }
 
 function itemToExcelRow(item, maxStoricoCount = 1) {
-  const calc = finalizeCalculatedRecordFields({ ...item });
+  const calc = { ...item };
   const storicoList = Array.isArray(calc.storico_eseguiti) ? calc.storico_eseguiti.filter(Boolean) : [];
 
   const row = {

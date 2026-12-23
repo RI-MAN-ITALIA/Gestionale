@@ -1331,7 +1331,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.7</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2160,7 +2160,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.6";
+const APP_RELEASE = "13.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2951,80 +2951,69 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
   const cleanCap = String(cap || '').replace(/[^\d]/g, '').slice(0, 5);
   if (!cleanInd && !cleanCom && !cleanCap) return null;
 
-  const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    lastGoogleGeoError = '';
-    const queryGoogle = async (componentsStr, addressStr) => {
-      const params = new URLSearchParams({
-        region: 'it',
-        language: 'it',
-        key: gmKey
-      });
-      if (componentsStr) params.set('components', componentsStr);
-      if (addressStr) params.set('address', addressStr);
-      const res = await fetch(`https://maps.googleapis.com/maps/api/geocode/json?${params.toString()}`);
-      if (!res.ok) {
-        lastGoogleGeoError = `HTTP ${res.status}`;
-        return null;
-      }
-      const data = await res.json();
-      if (data.status !== 'OK' || !Array.isArray(data.results) || !data.results.length) {
-        if (data.status && data.status !== 'OK' && data.status !== 'ZERO_RESULTS') {
-          lastGoogleGeoError = data.error_message ? `${data.status}: ${data.error_message}` : data.status;
+  lastGoogleGeoError = '';
+  const sdkReady = await loadGoogleMapsSdk();
+
+  const parseGeocodeResult = (r) => {
+    const loc = r.geometry?.location;
+    if (!loc) return null;
+    const lat = typeof loc.lat === 'function' ? loc.lat() : loc.lat;
+    const lng = typeof loc.lng === 'function' ? loc.lng() : loc.lng;
+    if (!Number.isFinite(lat) || !Number.isFinite(lng)) return null;
+    const locType = r.geometry?.location_type || '';
+    const comps = Array.isArray(r.address_components) ? r.address_components : [];
+    const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
+    const postcode = getComp('postal_code');
+    const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
+    const countyComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
+    const county = countyComp?.long_name || '';
+    const provinceCode = normalizzaSiglaProvincia(countyComp?.short_name || county);
+    const hasStreetMatch = (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'intersection'].includes(t));
+    const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && hasStreetMatch);
+    return { lat, lon: lng, postcode, city, county, provinceCode, isExact, formattedAddress: r.formatted_address || '' };
+  };
+
+  if (sdkReady && window.google?.maps?.Geocoder) {
+    const geocoder = new window.google.maps.Geocoder();
+    const queryJsGeocoder = (req) => new Promise((resolve) => {
+      geocoder.geocode(req, (results, status) => {
+        if (status === 'OK' && Array.isArray(results) && results.length) {
+          const rank = (locType) => (
+            locType === 'ROOFTOP' ? 4 :
+            locType === 'RANGE_INTERPOLATED' ? 3 :
+            locType === 'GEOMETRIC_CENTER' ? 2 : 1
+          );
+          const best = [...results].sort((a, b) => rank(b.geometry?.location_type) - rank(a.geometry?.location_type))[0];
+          resolve(parseGeocodeResult(best));
+          return;
         }
-        return null;
-      }
+        if (status && status !== 'OK' && status !== 'ZERO_RESULTS') {
+          lastGoogleGeoError = status;
+        }
+        resolve(null);
+      });
+    });
 
-      const pickBest = (results) => {
-        const rank = (locType) => (
-          locType === 'ROOFTOP' ? 4 :
-          locType === 'RANGE_INTERPOLATED' ? 3 :
-          locType === 'GEOMETRIC_CENTER' ? 2 : 1
-        );
-        return [...results].sort((a, b) => rank(b.geometry?.location_type) - rank(a.geometry?.location_type))[0];
-      };
+    const compObj = { country: 'IT' };
+    if (cleanCom) compObj.locality = cleanCom;
+    if (cleanCap) compObj.postalCode = cleanCap;
 
-      const r = pickBest(data.results);
-      const loc = r.geometry?.location;
-      if (!loc || !Number.isFinite(loc.lat) || !Number.isFinite(loc.lng)) return null;
-      const locType = r.geometry?.location_type || '';
-      const comps = Array.isArray(r.address_components) ? r.address_components : [];
-      const getComp = (type) => comps.find(c => (c.types || []).includes(type))?.long_name || '';
-      const postcode = getComp('postal_code');
-      const city = getComp('locality') || getComp('administrative_area_level_3') || cleanCom;
-      const countyComp = comps.find(c => (c.types || []).includes('administrative_area_level_2'));
-      const county = countyComp?.long_name || '';
-      const provinceCode = normalizzaSiglaProvincia(countyComp?.short_name || county);
-      const hasStreetMatch = (r.types || []).some(t => ['street_address', 'premise', 'subpremise', 'route', 'establishment', 'intersection'].includes(t));
-      const isExact = locType === 'ROOFTOP' || locType === 'RANGE_INTERPOLATED' || (!!cleanInd && hasStreetMatch);
-      return { lat: loc.lat, lon: loc.lng, postcode, city, county, provinceCode, isExact, formattedAddress: r.formatted_address || '' };
-    };
+    if (cleanInd) {
+      const addr1 = `${cleanInd}, ${cleanCom || cleanCap}, Italia`.replace(/^,\s*/, '');
+      const res1 = await queryJsGeocoder({ address: addr1, componentRestrictions: compObj, region: 'it' });
+      if (res1 && res1.isExact) return res1;
 
-    try {
-      const compParts = ['country:IT'];
-      if (cleanCom) compParts.push(`locality:${cleanCom}`);
-      if (cleanCap) compParts.push(`postal_code:${cleanCap}`);
-      const compStr = compParts.join('|');
+      const addr2 = `${cleanInd}, ${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
+      const res2 = await queryJsGeocoder({ address: addr2, componentRestrictions: { country: 'IT' }, region: 'it' });
+      if (res2 && res2.isExact) return res2;
+      if (res1) return res1;
+      if (res2) return res2;
+    }
 
-      // 1. Ricerca strutturata con components (evita omonimie e deviazioni su altri comuni)
-      if (cleanInd) {
-        const addr1 = `${cleanInd}, ${cleanCom || cleanCap}, Italia`.replace(/^,\s*/, '');
-        const res1 = await queryGoogle(compStr, addr1);
-        if (res1 && res1.isExact) return res1;
-
-        // 2. Fallback ricerca libera con CAP/Comune se il civico o frazione non è in components
-        const addr2 = `${cleanInd}, ${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.replace(/^,\s*/, '');
-        const res2 = await queryGoogle('country:IT', addr2);
-        if (res2 && res2.isExact) return res2;
-        if (res1) return res1;
-        if (res2) return res2;
-      }
-
-      // 3. Fallback solo Comune/CAP (segnalato come approssimativo)
-      const addr3 = `${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.trim();
-      const res3 = await queryGoogle(compStr, addr3);
-      if (res3) return { ...res3, isExact: false };
-    } catch (_) {}
+    const addr3 = `${cleanCap ? cleanCap + ' ' : ''}${cleanCom}, Italia`.trim();
+    const res3 = await queryJsGeocoder({ address: addr3, componentRestrictions: compObj, region: 'it' });
+    if (res3) return { ...res3, isExact: false };
+    return null;
   }
 
   return null;
@@ -3032,58 +3021,45 @@ async function fetchCoordsForAddress(indirizzo, cap, comune) {
 
 async function computeRouteFromCoords(lat, lon) {
   lastGoogleRouteError = '';
-  const gmKey = getGoogleMapsApiKey();
-  if (gmKey) {
-    try {
-      const res = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'X-Goog-Api-Key': gmKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.legs.steps.distanceMeters,routes.legs.steps.navigationInstruction'
-        },
-        body: JSON.stringify({
-          origin: { location: { latLng: { latitude: SEDE_DRUENTO.lat, longitude: SEDE_DRUENTO.lon } } },
-          destination: { location: { latLng: { latitude: Number(lat), longitude: Number(lon) } } },
-          travelMode: 'DRIVE',
-          routingPreference: 'TRAFFIC_UNAWARE',
-          languageCode: 'it-IT'
-        })
-      });
-      if (!res.ok) {
-        try {
-          const errJson = await res.json();
-          const errMsg = errJson?.error?.message || errJson?.error?.status || `HTTP ${res.status}`;
-          lastGoogleRouteError = errMsg;
-        } catch (_) {
-          lastGoogleRouteError = `HTTP ${res.status}`;
-        }
-        return null;
-      }
-      if (res.ok) {
-        const json = await res.json();
-        const route = json?.routes?.[0];
-        if (route && Number.isFinite(route.distanceMeters)) {
-          const durSec = parseFloat(String(route.duration || '0s').replace('s', '')) || 0;
-          const kmAr = (route.distanceMeters / 1000) * 2;
-          const oreAr = (durSec / 3600) * 2;
-          let highwayMeters = 0;
-          for (const leg of route.legs || []) {
-            for (const step of leg.steps || []) {
-              const instr = String(step?.navigationInstruction?.instructions || '').toLowerCase();
-              if (instr.includes('autostrada') || /\ba\d{1,2}\b/.test(instr)) {
-                highwayMeters += Number(step.distanceMeters) || 0;
-              }
-            }
-          }
-          const highwayKmAr = (highwayMeters / 1000) * 2;
-          return { kmAr, oreAr, highwayKmAr };
-        }
-      }
-    } catch (_) {}
+  const sdkReady = await loadGoogleMapsSdk();
+  if (!sdkReady || !window.google?.maps?.DirectionsService) {
+    lastGoogleRouteError = 'Google Maps DirectionsService non disponibile';
+    return null;
   }
 
-  return null;
+  return new Promise((resolve) => {
+    const service = new window.google.maps.DirectionsService();
+    service.route(
+      {
+        origin: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
+        destination: { lat: Number(lat), lng: Number(lon) },
+        travelMode: window.google.maps.TravelMode.DRIVING,
+        region: 'it'
+      },
+      (result, status) => {
+        if (status !== 'OK' || !result?.routes?.[0]?.legs?.[0]) {
+          lastGoogleRouteError = status || 'ZERO_RESULTS';
+          resolve(null);
+          return;
+        }
+        const leg = result.routes[0].legs[0];
+        const distMeters = Number(leg.distance?.value) || 0;
+        const durSec = Number(leg.duration?.value) || 0;
+        const kmAr = (distMeters / 1000) * 2;
+        const oreAr = (durSec / 3600) * 2;
+
+        let highwayMeters = 0;
+        for (const step of leg.steps || []) {
+          const instr = String(step?.instructions || '').toLowerCase();
+          if (instr.includes('autostrada') || /\ba\d{1,2}\b/.test(instr)) {
+            highwayMeters += Number(step.distance?.value) || 0;
+          }
+        }
+        const highwayKmAr = (highwayMeters / 1000) * 2;
+        resolve({ kmAr, oreAr, highwayKmAr });
+      }
+    );
+  });
 }
 
 

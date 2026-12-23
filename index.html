@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.15</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.16</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1497,7 +1497,7 @@
     <div class="dup-choice-stack">
       <button type="button" class="primary" id="btnDupReplace">1. Sostituisci esistente (mantiene codice e nome)</button>
       <button type="button" id="btnDupKeepExisting">2. Mantieni esistente nel database</button>
-      <button type="button" class="success" id="btnDupKeepBoth">3. Duplica come nuova scheda (codice Excel se libero)</button>
+      <button type="button" class="success" id="btnDupKeepBoth">3. Duplica come nuova scheda (primo codice libero)</button>
     </div>
     <label style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-top: 12px; font-size: 0.85rem; font-weight: 600; color: #334155; cursor: pointer;">
       <input type="checkbox" id="chkDupApplyAll" style="width: auto; margin: 0; cursor: pointer;" />
@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.15";
+const APP_RELEASE = "13.16";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2695,9 +2695,10 @@ function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new 
   const usedNumbers = new Set();
   const activeItems = getActiveInterventi().filter(item => !item?.id || !excludeIds.has(item.id));
   const allItems = [...activeItems, ...(Array.isArray(extraRecords) ? extraRecords : [])];
+  const codeRegex = new RegExp(`^${prefix}[-_\s]?0*(\d+)$`);
   for (const item of allItems) {
     const code = String(item?.codice_cliente || '').trim().toUpperCase();
-    const match = code.match(new RegExp(`^${prefix}-(\d+)$`));
+    const match = code.match(codeRegex);
     if (match) {
       const n = parseInt(match[1], 10);
       if (Number.isFinite(n) && n >= 1) usedNumbers.add(n);
@@ -2709,7 +2710,6 @@ function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new 
   }
   return `${prefix}-${String(nextNum).padStart(3, '0')}`;
 }
-
 function ricalcolaTecnica() {
   const moduli = Math.max(0, parseInt(document.getElementById('n_moduli').value, 10) || 0);
   const kw = Math.max(0, parseFloat(document.getElementById('kw_totali').value) || 0);
@@ -4774,7 +4774,7 @@ async function importaExcelFile(file) {
         });
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
-        const importingPool = getImportingPool();
+        const importingPool = [...getActiveInterventi(), ...getImportingPool()];
         const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds);
         const newRec = finalizeCalculatedRecordFields({
           ...incoming,

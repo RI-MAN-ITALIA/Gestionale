@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.13</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.14</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.13";
+const APP_RELEASE = "13.14";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2692,17 +2692,21 @@ async function fetchInterventi() {
 
 function generaCodiceProgressivo(tipologia, extraRecords = []) {
   const prefix = PREFIX_MAP[tipologia] || 'XTR';
-  let maxNum = 0;
+  const usedNumbers = new Set();
   const allItems = [...getActiveInterventi(), ...extraRecords];
   for (const item of allItems) {
     const code = (item?.codice_cliente || '').trim().toUpperCase();
-    const match = code.match(new RegExp(`^${prefix}-(\\d+)$`));
+    const match = code.match(new RegExp(`^${prefix}-(\d+)$`));
     if (match) {
       const n = parseInt(match[1], 10);
-      if (n > maxNum) maxNum = n;
+      if (Number.isFinite(n) && n >= 1) usedNumbers.add(n);
     }
   }
-  return `${prefix}-${String(maxNum + 1).padStart(3, '0')}`;
+  let nextNum = 1;
+  while (usedNumbers.has(nextNum)) {
+    nextNum += 1;
+  }
+  return `${prefix}-${String(nextNum).padStart(3, '0')}`;
 }
 
 function ricalcolaTecnica() {

@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 13.16</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 13.18</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2141,7 +2141,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "13.16";
+const APP_RELEASE = "13.17";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2690,19 +2690,26 @@ async function fetchInterventi() {
   renderAll();
 }
 
-function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new Set()) {
+function generaCodiceProgressivo(tipologia, extraRecords = [], excludeIds = new Set(), extraCodes = []) {
   const prefix = PREFIX_MAP[tipologia] || 'XTR';
   const usedNumbers = new Set();
   const activeItems = getActiveInterventi().filter(item => !item?.id || !excludeIds.has(item.id));
   const allItems = [...activeItems, ...(Array.isArray(extraRecords) ? extraRecords : [])];
-  const codeRegex = new RegExp(`^${prefix}[-_\s]?0*(\d+)$`);
-  for (const item of allItems) {
-    const code = String(item?.codice_cliente || '').trim().toUpperCase();
+  const codeRegex = new RegExp(`^${prefix}\s*[-_\s]?\s*0*(\d+)(?:\b|[^\d].*)?$`, 'i');
+  const registerCode = (rawCode) => {
+    const code = String(rawCode || '').trim().toUpperCase();
+    if (!code) return;
     const match = code.match(codeRegex);
     if (match) {
       const n = parseInt(match[1], 10);
       if (Number.isFinite(n) && n >= 1) usedNumbers.add(n);
     }
+  };
+  for (const item of allItems) {
+    registerCode(item?.codice_cliente);
+  }
+  if (Array.isArray(extraCodes)) {
+    for (const c of extraCodes) registerCode(c);
   }
   let nextNum = 1;
   while (usedNumbers.has(nextNum)) {
@@ -4743,6 +4750,8 @@ async function importaExcelFile(file) {
     const toInsert = nonDuplicates.map(rec => finalizeCalculatedRecordFields({ ...rec }));
     const toUpdate = [];
     const replacedIds = new Set();
+    const assignedDuplicateCodes = [];
+    const duplicateWarnings = [];
     const getImportingPool = () => [
       ...toInsert,
       ...toUpdate
@@ -4775,7 +4784,15 @@ async function importaExcelFile(file) {
         toUpdate.push(mergedRecord);
       } else if (choice === 'keep_both') {
         const importingPool = [...getActiveInterventi(), ...getImportingPool()];
-        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds);
+        const newCode = generaCodiceProgressivo(incoming.tipologia_intervento, importingPool, replacedIds, assignedDuplicateCodes);
+        const collision = importingPool.some(item => {
+          if (item?.id && replacedIds.has(item.id)) return false;
+          return String(item?.codice_cliente || '').trim().toUpperCase() === newCode.toUpperCase();
+        }) || assignedDuplicateCodes.some(c => String(c || '').trim().toUpperCase() === newCode.toUpperCase());
+        if (collision) {
+          duplicateWarnings.push(`Attenzione: possibile collisione sul codice ${newCode} per "${incoming.nome || 'Scheda'}".`);
+        }
+        assignedDuplicateCodes.push(newCode);
         const newRec = finalizeCalculatedRecordFields({
           ...incoming,
           id: generateUuid(),

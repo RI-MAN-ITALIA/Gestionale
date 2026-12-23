@@ -1823,7 +1823,8 @@
         </div>
         <div class="field">
           <label for="indirizzo">Indirizzo</label>
-          <input type="text" id="indirizzo" placeholder="Via / Corso / Numero civico" />
+          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
+          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
         </div>
       </div>
       <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
@@ -2141,7 +2142,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.0";
+const APP_RELEASE = "14.1";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3197,6 +3198,8 @@ function fillForm(item) {
   selectedId = item ? item.id : null;
   const sugEl = document.getElementById('comuneSuggestions');
   if (sugEl) sugEl.style.display = 'none';
+  const indSugEl = document.getElementById('indirizzoSuggestions');
+  if (indSugEl) indSugEl.style.display = 'none';
   document.getElementById('titoloScheda').textContent = 'SCHEDA CLIENTE / INTERVENTO';
 
   const tip = item?.tipologia_intervento || item?.categoria_mappa || 'INDUSTRIALI';
@@ -5935,9 +5938,208 @@ await checkSession();
     geocodeAndRoute(true);
   });
 
+  const indirizzoInput = document.getElementById('indirizzo');
+  const indSugBox = document.getElementById('indirizzoSuggestions');
+  let isManualIndirizzoTyping = false;
+  let indirizzoSearchTimer = null;
+  let indirizzoSearchSeq = 0;
+
+  const renderIndirizzoSuggestions = (matches) => {
+    if (!indSugBox) return;
+    if (!matches || !matches.length) {
+      indSugBox.style.display = 'none';
+      return;
+    }
+    indSugBox.innerHTML = matches.slice(0, 10).map(m =>
+      `<div class="autocomplete-item" data-place-id="${escapeHtml(m.placeId || '')}" data-indirizzo="${escapeHtml(m.indirizzo || '')}" data-comune="${escapeHtml(m.comune || '')}" data-provincia="${escapeHtml(m.provincia || '')}" data-cap="${escapeHtml(m.cap || '')}">${escapeHtml(m.label || m.indirizzo || '')}</div>`
+    ).join('');
+    indSugBox.style.display = 'block';
+  };
+
+  const searchIndirizziManual = async (queryText) => {
+    if (!indSugBox) return;
+    const q = String(queryText || '').trim();
+    const comuneVal = String(comuneInput?.value || '').trim();
+    const provVal = String(document.getElementById('provincia')?.value || '').trim();
+    if (q.length < 2) {
+      indSugBox.style.display = 'none';
+      return;
+    }
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey) {
+      indSugBox.innerHTML = '<div class="autocomplete-item" style="color:#b91c1c; cursor:default;">Chiave Google Maps mancante nelle impostazioni.</div>';
+      indSugBox.style.display = 'block';
+      return;
+    }
+
+    const reqSeq = ++indirizzoSearchSeq;
+    const scopedInput = comuneVal
+      ? `${q}, ${comuneVal}${provVal ? ' (' + provVal + ')' : ''}, Italia`
+      : `${q}, Italia`;
+
+    try {
+      const body = {
+        input: scopedInput,
+        includedPrimaryTypes: ['street_address', 'route', 'premise', 'subpremise'],
+        includedRegionCodes: ['it'],
+        languageCode: 'it'
+      };
+
+      const resp = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey
+        },
+        body: JSON.stringify(body)
+      });
+
+      if (reqSeq !== indirizzoSearchSeq) return;
+
+      if (!resp.ok) {
+        indSugBox.innerHTML = '<div class="autocomplete-item" style="color:#b91c1c; cursor:default;">Impossibile cercare gli indirizzi: verifica che <b>Places API (New)</b> sia attiva su Google Cloud.</div>';
+        indSugBox.style.display = 'block';
+        return;
+      }
+
+      const data = await resp.json();
+      const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
+      const comuneLower = comuneVal.toLowerCase();
+
+      const matches = suggestions
+        .map(s => s?.placePrediction)
+        .filter(Boolean)
+        .map(p => {
+          const mainText = p.structuredFormat?.mainText?.text || p.text?.text || '';
+          const secText = p.structuredFormat?.secondaryText?.text || '';
+          const label = secText ? `${mainText} — ${secText}` : mainText;
+          return {
+            placeId: p.placeId || '',
+            indirizzo: mainText,
+            secondaryText: secText,
+            label
+          };
+        })
+        .filter(m => {
+          if (!comuneLower) return true;
+          const hay = `${m.indirizzo} ${m.secondaryText}`.toLowerCase();
+          return hay.includes(comuneLower);
+        });
+
+      renderIndirizzoSuggestions(matches.length ? matches : suggestions.slice(0, 8).map(s => {
+        const p = s?.placePrediction || {};
+        const mainText = p.structuredFormat?.mainText?.text || p.text?.text || '';
+        const secText = p.structuredFormat?.secondaryText?.text || '';
+        return {
+          placeId: p.placeId || '',
+          indirizzo: mainText,
+          label: secText ? `${mainText} — ${secText}` : mainText
+        };
+      }));
+    } catch (err) {
+      if (reqSeq !== indirizzoSearchSeq) return;
+      console.warn('Errore chiamata Google Places API (New) per indirizzo:', err);
+      indSugBox.style.display = 'none';
+    }
+  };
+
+  const fetchIndirizzoDetailsFromGoogle = async (placeId, fallbackIndirizzo) => {
+    const apiKey = getGoogleMapsApiKey();
+    if (!apiKey || !placeId) {
+      return { indirizzo: fallbackIndirizzo || '', comune: '', provincia: '', cap: '', lat: null, lon: null };
+    }
+    const resp = await fetch(`https://places.googleapis.com/v1/places/${encodeURIComponent(placeId)}?fields=addressComponents,location,formattedAddress&languageCode=it`, {
+      method: 'GET',
+      headers: {
+        'X-Goog-Api-Key': apiKey
+      }
+    });
+    if (!resp.ok) {
+      return { indirizzo: fallbackIndirizzo || '', comune: '', provincia: '', cap: '', lat: null, lon: null };
+    }
+    const data = await resp.json();
+    const comps = Array.isArray(data?.addressComponents) ? data.addressComponents : [];
+    let route = '';
+    let streetNumber = '';
+    let comune = '';
+    let provincia = '';
+    let cap = '';
+
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!route && types.includes('route')) route = c.longText || c.shortText || '';
+      if (!streetNumber && types.includes('street_number')) streetNumber = c.longText || c.shortText || '';
+      if (!comune && types.includes('locality')) comune = c.longText || c.shortText || '';
+      if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.shortText || c.longText || '');
+      if (!cap && types.includes('postal_code')) cap = String(c.longText || c.shortText || '').replace(/[^\d]/g, '').slice(0, 5);
+    }
+
+    const indirizzo = (route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : (fallbackIndirizzo || '')).trim();
+    const lat = typeof data?.location?.latitude === 'number' ? data.location.latitude : null;
+    const lon = typeof data?.location?.longitude === 'number' ? data.location.longitude : null;
+    return { indirizzo, comune, provincia, cap, lat, lon };
+  };
+
+  if (indirizzoInput && indSugBox) {
+    indirizzoInput.addEventListener('keydown', (e) => {
+      if (e.key.length === 1 || e.key === 'Backspace' || e.key === 'Delete') {
+        isManualIndirizzoTyping = true;
+      }
+    });
+    indirizzoInput.addEventListener('paste', () => {
+      isManualIndirizzoTyping = true;
+    });
+    indirizzoInput.addEventListener('input', () => {
+      if (!isManualIndirizzoTyping) {
+        indSugBox.style.display = 'none';
+        return;
+      }
+      const q = indirizzoInput.value.trim();
+      if (indirizzoSearchTimer) clearTimeout(indirizzoSearchTimer);
+      indirizzoSearchTimer = setTimeout(() => {
+        if (isManualIndirizzoTyping) searchIndirizziManual(q);
+      }, 220);
+    });
+    indirizzoInput.addEventListener('blur', () => {
+      setTimeout(() => {
+        isManualIndirizzoTyping = false;
+      }, 180);
+    });
+
+    indSugBox.addEventListener('click', async (e) => {
+      const item = e.target.closest('.autocomplete-item');
+      if (!item) return;
+      isManualIndirizzoTyping = false;
+      const placeId = item.dataset.placeId || '';
+      const fallbackInd = item.dataset.indirizzo || '';
+      indirizzoInput.value = fallbackInd;
+      indSugBox.style.display = 'none';
+
+      const provEl = document.getElementById('provincia');
+      const capEl = document.getElementById('cap');
+      const gpsEl = document.getElementById('coordinate_gps');
+      try {
+        const details = await fetchIndirizzoDetailsFromGoogle(placeId, fallbackInd);
+        if (details.indirizzo) indirizzoInput.value = details.indirizzo;
+        if (details.comune && !String(comuneInput.value || '').trim()) comuneInput.value = details.comune;
+        if (details.provincia && provEl && !String(provEl.value || '').trim()) provEl.value = details.provincia;
+        if (details.cap && capEl && !String(capEl.value || '').trim()) capEl.value = details.cap;
+        if (details.lat !== null && details.lon !== null && gpsEl) {
+          gpsEl.value = `${details.lat.toFixed(6)}, ${details.lon.toFixed(6)}`;
+        }
+      } catch (err) {
+        console.warn('Errore recupero dettagli indirizzo:', err);
+      }
+      geocodeAndRoute(true);
+    });
+  }
+
   document.addEventListener('click', (e) => {
     if (!e.target.closest('#comune') && !e.target.closest('#comuneSuggestions')) {
       sugBox.style.display = 'none';
+    }
+    if (!e.target.closest('#indirizzo') && !e.target.closest('#indirizzoSuggestions')) {
+      if (indSugBox) indSugBox.style.display = 'none';
     }
   });
 

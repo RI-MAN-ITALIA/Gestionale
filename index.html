@@ -829,6 +829,52 @@
       min-width: 0;
       margin-bottom: 0;
     }
+    .pedaggi-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 2px;
+    }
+    .pedaggi-status-badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 0.67rem;
+      font-weight: 700;
+      line-height: 1.25;
+      white-space: nowrap;
+      border: 1px solid transparent;
+    }
+    .pedaggi-status-badge.is-google {
+      background: #ffedd5;
+      color: #c2410c;
+      border-color: #fdba74;
+    }
+    .pedaggi-status-badge.is-verify {
+      background: #fee2e2;
+      color: #b91c1c;
+      border-color: #fca5a5;
+    }
+    .pedaggi-status-badge.is-manual {
+      background: #dbeafe;
+      color: #1d4ed8;
+      border-color: #93c5fd;
+    }
+    .pedaggi-veicolo-select {
+      height: 24px !important;
+      padding: 0 6px !important;
+      font-size: 0.72rem !important;
+      font-weight: 600;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: #334155;
+      margin-top: 4px;
+    }
+
     .costi-spostamento-grid .field label {
       white-space: normal;
       word-break: normal;
@@ -1314,7 +1360,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1941,11 +1987,18 @@
           </div>
         </div>
         <div class="field">
-          <label for="pedaggi">Pedaggi A/R</label>
+          <div class="pedaggi-label-row">
+            <label for="pedaggi" style="margin-bottom:0;">Pedaggi A/R</label>
+            <span id="pedaggiStatoBadge" class="pedaggi-status-badge is-verify">Da verificare</span>
+          </div>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
             <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
           </div>
+          <select id="tipo_veicolo_pedaggi" class="pedaggi-veicolo-select" title="Tipo di veicolo per il calcolo pedaggi">
+            <option value="AUTO" selected>Veicolo: Auto (2 assi)</option>
+            <option value="FURGONE">Veicolo: Furgone / Mezzo lavoro</option>
+          </select>
         </div>
         <div class="field">
           <label for="totale_costi_spostamento">Totale Costi Spostamento</label>
@@ -2142,7 +2195,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.3";
+const APP_RELEASE = "14.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2875,8 +2928,54 @@ function aggiornaStileGpsApprox() {}
 
 function updateGeoButtonAlertState() {}
 
+let pedaggiStatoCorrente = 'verify'; // 'google' | 'verify' | 'manual'
+
+function setPedaggiStatusBadge(mode, titleText = '') {
+  const normalized = (mode === 'google' || mode === 'manual') ? mode : 'verify';
+  pedaggiStatoCorrente = normalized;
+  const badge = document.getElementById('pedaggiStatoBadge');
+  if (!badge) return;
+  badge.classList.remove('is-google', 'is-verify', 'is-manual');
+  if (normalized === 'google') {
+    badge.classList.add('is-google');
+    badge.textContent = 'Stimato da Google';
+  } else if (normalized === 'manual') {
+    badge.classList.add('is-manual');
+    badge.textContent = 'Modificato a mano';
+  } else {
+    badge.classList.add('is-verify');
+    badge.textContent = 'Da verificare';
+  }
+  badge.title = titleText || '';
+}
+
+function getTipoVeicoloPedaggi() {
+  const val = String(document.getElementById('tipo_veicolo_pedaggi')?.value || 'AUTO').toUpperCase();
+  return val === 'FURGONE' ? 'FURGONE' : 'AUTO';
+}
+
+function routeTouchesTollHighway(route) {
+  const steps = Array.isArray(route?.legs?.[0]?.steps) ? route.legs[0].steps : [];
+  const hasTollStep = steps.some(st => {
+    const nav = st?.navigationInstruction?.instructions || '';
+    const cond = st?.travelAdvisory?.tollRoad || st?.hasToll;
+    return !!cond || /casello|pedaggio|toll/i.test(nav);
+  });
+  if (hasTollStep) return true;
+  const labels = Array.isArray(route?.description) ? route.description.join(' ') : String(route?.description || '');
+  return /pedaggio|toll/i.test(labels);
+}
+
 async function computeRoadRouteFromSede(lat, lon) {
   const apiKey = getGoogleMapsApiKey();
+  const tipoVeicolo = getTipoVeicoloPedaggi();
+  const vehicleInfo = tipoVeicolo === 'FURGONE'
+    ? { emissionType: 'DIESEL' }
+    : { emissionType: 'GASOLINE' };
+  const tollPass = tipoVeicolo === 'FURGONE'
+    ? ['IT_TELEPASS']
+    : ['IT_TELEPASS'];
+
   if (apiKey && Number.isFinite(lat) && Number.isFinite(lon)) {
     try {
       const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
@@ -2884,7 +2983,7 @@ async function computeRoadRouteFromSede(lat, lon) {
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.travelAdvisory.tollInfo'
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.description,routes.legs.steps.navigationInstruction,routes.travelAdvisory.tollInfo'
         },
         body: JSON.stringify({
           origin: {
@@ -2896,6 +2995,10 @@ async function computeRoadRouteFromSede(lat, lon) {
           travelMode: 'DRIVE',
           routingPreference: 'TRAFFIC_UNAWARE',
           extraComputations: ['TOLLS'],
+          routeModifiers: {
+            vehicleInfo,
+            tollPasses: tollPass
+          },
           languageCode: 'it-IT',
           units: 'METRIC'
         })
@@ -2910,17 +3013,26 @@ async function computeRoadRouteFromSede(lat, lon) {
           const kmAr = Number(((distMeters / 1000) * 2).toFixed(1));
           const tempoOre = Number(((durSec / 3600) * 2).toFixed(4));
           const tollInfo = route.travelAdvisory?.tollInfo;
+          const multiplier = tipoVeicolo === 'FURGONE' ? 1.35 : 1.0;
+
           let pedaggiAr = null;
+          let pedaggiSource = 'missing';
+
           if (tollInfo && Array.isArray(tollInfo.estimatedPrice) && tollInfo.estimatedPrice.length > 0) {
             const p = tollInfo.estimatedPrice[0];
             const units = Number(p.units) || 0;
             const nanos = Number(p.nanos) || 0;
-            const tollOneWay = units + (nanos / 1e9);
-            if (tollOneWay >= 0) {
-              pedaggiAr = Number((tollOneWay * 2).toFixed(2));
-            }
+            const tollOneWay = Math.max(0, units + (nanos / 1e9)) * multiplier;
+            // Se il dato Google è già A/R lo manteniamo, altrimenti raddoppiamo la sola andata
+            const isRoundTripHint = /a\/r|andata e ritorno|round.?trip/i.test(String(p.currencyCode || '') + ' ' + JSON.stringify(tollInfo));
+            pedaggiAr = Number((isRoundTripHint ? tollOneWay : tollOneWay * 2).toFixed(2));
+            pedaggiSource = 'google';
+          } else if (!routeTouchesTollHighway(route) && kmAr <= 80) {
+            pedaggiAr = 0;
+            pedaggiSource = 'no_toll_highway';
           }
-          return { kmAr, tempoOre, pedaggiAr, source: 'routes_api' };
+
+          return { kmAr, tempoOre, pedaggiAr, pedaggiSource, source: 'routes_api' };
         }
       }
     } catch (err) {
@@ -2930,7 +3042,9 @@ async function computeRoadRouteFromSede(lat, lon) {
   const distKm = haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, lat, lon);
   const kmAr = Number((distKm * 2 * 1.25).toFixed(1));
   const tempoOre = Number((kmAr / 65).toFixed(4));
-  return { kmAr, tempoOre, pedaggiAr: null, source: 'fallback' };
+  const pedaggiAr = kmAr <= 20 ? 0 : null;
+  const pedaggiSource = pedaggiAr === 0 ? 'no_toll_highway' : 'missing';
+  return { kmAr, tempoOre, pedaggiAr, pedaggiSource, source: 'fallback' };
 }
 
 async function geocodeAndRoute(preserveManualPedaggi = false) {
@@ -2945,12 +3059,23 @@ async function geocodeAndRoute(preserveManualPedaggi = false) {
   if (lat !== null && lon !== null) {
     const route = await computeRoadRouteFromSede(lat, lon);
     const pedEl = document.getElementById('pedaggi');
-    const currentPed = parseFloat(pedEl?.value) || 0;
-    const shouldSetPedaggi = !preserveManualPedaggi || currentPed === 0;
-    const nextPedaggi = (shouldSetPedaggi && route.pedaggiAr !== null) ? route.pedaggiAr : null;
-    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, nextPedaggi);
-    if (nextPedaggi !== null && pedEl) {
-      pedEl.value = nextPedaggi.toFixed(2);
+    const keepManual = preserveManualPedaggi && pedaggiStatoCorrente === 'manual';
+
+    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, null);
+
+    if (!keepManual && pedEl) {
+      if (route.pedaggiAr !== null) {
+        pedEl.value = Number(route.pedaggiAr).toFixed(2);
+        setPedaggiStatusBadge(
+          route.pedaggiSource === 'google' ? 'google' : 'verify',
+          route.pedaggiSource === 'google'
+            ? 'Pedaggio stimato da Google Routes API'
+            : 'Tratto breve o senza casello rilevato: 0,00 € (verificare)'
+        );
+      } else {
+        pedEl.value = '0.00';
+        setPedaggiStatusBadge('verify', 'Google non ha fornito il dato pedaggi: verificare manualmente');
+      }
       aggiornaTotaleCostiSpostamento();
     }
     lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
@@ -3309,6 +3434,7 @@ function fillForm(item) {
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
+  setPedaggiStatusBadge((Number(item?.pedaggi) || 0) > 0 ? 'manual' : 'verify', 'Valore caricato da scheda');
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
     const gRaw = item?.giorni_intervento;
@@ -6272,12 +6398,19 @@ await checkSession();
 
   ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
     const el = document.getElementById(id);
-    el.addEventListener('input', aggiornaTotaleCostiSpostamento);
+    el.addEventListener('input', () => {
+      if (id === 'pedaggi') setPedaggiStatusBadge('manual', 'Modificato manualmente');
+      aggiornaTotaleCostiSpostamento();
+    });
     el.addEventListener('change', (e) => {
       const val = Math.max(0, parseFloat(e.target.value) || 0);
       e.target.value = val.toFixed(2);
+      if (id === 'pedaggi') setPedaggiStatusBadge('manual', 'Modificato manualmente');
       aggiornaTotaleCostiSpostamento();
     });
+  });
+  document.getElementById('tipo_veicolo_pedaggi')?.addEventListener('change', () => {
+    geocodeAndRoute(false);
   });
 
   document.getElementById('btnApplicaStimato').addEventListener('click', () => {

@@ -1054,6 +1054,24 @@
     }
     
     textarea { min-height: 76px; resize: vertical; }
+    .gps-action-row {
+      display: flex;
+      justify-content: flex-start;
+      align-items: flex-end;
+      gap: 8px;
+      flex-wrap: nowrap;
+      width: 100%;
+    }
+    .gps-action-btn {
+      flex: 1 1 0;
+      min-width: 0;
+      height: 36px;
+      padding: 0 10px;
+      white-space: nowrap;
+      font-size: 0.82rem;
+      font-weight: 600;
+      gap: 6px;
+    }
 
     .checkbox-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: center; margin-bottom: 12px; }
     @media (max-width: 780px) {
@@ -1366,10 +1384,6 @@
     <div class="field">
       <label for="gmKey">Google Maps API Key (opzionale)</label>
       <input type="text" id="gmKey" placeholder="AIzaSy... (usa chiave Google integrata se vuoto)" />
-    </div>
-    <div class="field">
-      <label for="hereKey">HERE Routing API Key (opzionale, per pedaggi)</label>
-      <input type="text" id="hereKey" placeholder="Incolla qui la tua API Key HERE Platform" />
     </div>
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
@@ -1831,15 +1845,22 @@
           <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
         </div>
       </div>
-      <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
+      <!-- Riga GPS: Coordinate GPS, Google Maps, Pedaggi (ViaMichelin) e GPS Sync -->
       <div style="margin-bottom: 12px;">
-        <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 8px; flex-wrap: nowrap;">
-          <div class="field" style="flex: 0 1 230px; min-width: 175px; max-width: 240px; margin-bottom: 0;">
+        <div class="gps-action-row">
+          <div class="field" style="flex: 0 1 215px; min-width: 165px; max-width: 230px; margin-bottom: 0;">
             <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
             <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
           </div>
-          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 38px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-          <button type="button" id="btnRicalcolaGeo" style="height: 38px; white-space: nowrap; flex: 0 0 auto;">Calcola GPS &amp; Percorso</button>
+          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+          <button type="button" id="btnPedaggiViaMichelin" class="gps-action-btn" title="Apri percorso A/R su ViaMichelin per verificare i pedaggi">
+            <span>Pedaggi</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+          </button>
+          <button type="button" id="btnGpsSync" class="gps-action-btn" title="Sincronizza indirizzo e coordinate GPS">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg>
+            <span>GPS Sync</span>
+          </button>
         </div>
       </div>
 
@@ -1945,10 +1966,7 @@
           </div>
         </div>
         <div class="field">
-          <div style="display:flex; align-items:center; justify-content:space-between; gap:6px;">
-            <label for="pedaggi" style="margin:0;">Pedaggi A/R</label>
-            <button type="button" id="btnApriViaMichelin" title="Apri percorso su ViaMichelin" style="height:20px; padding:0 6px; font-size:0.68rem; border-radius:4px;">ViaMichelin ↗</button>
-          </div>
+          <label for="pedaggi">Pedaggi A/R</label>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
             <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
@@ -2200,53 +2218,6 @@ function getGoogleMapsApiKey() {
   return (localStorage.getItem('gm_key') || DEFAULT_GOOGLE_MAPS_KEY || '').trim();
 }
 
-function getHereApiKey() {
-  return (localStorage.getItem('here_key') || '').trim();
-}
-
-function sumHereTollsFromRoute(route) {
-  if (!route || !Array.isArray(route.sections)) return null;
-  let total = 0;
-  let found = false;
-  for (const sec of route.sections) {
-    const tolls = Array.isArray(sec?.tolls) ? sec.tolls : [];
-    for (const t of tolls) {
-      const fares = Array.isArray(t?.fares) ? t.fares : [];
-      for (const f of fares) {
-        const val = Number(f?.value);
-        if (Number.isFinite(val) && val >= 0) {
-          total += val;
-          found = true;
-        }
-      }
-    }
-  }
-  return found ? Number(total.toFixed(2)) : null;
-}
-
-async function computeHereTollOneWay(lat, lon) {
-  const apiKey = getHereApiKey();
-  if (!apiKey || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  try {
-    const url = new URL('https://router.hereapi.com/v8/routes');
-    url.searchParams.set('transportMode', 'car');
-    url.searchParams.set('origin', `${SEDE_DRUENTO.lat},${SEDE_DRUENTO.lon}`);
-    url.searchParams.set('destination', `${lat},${lon}`);
-    url.searchParams.set('return', 'tolls');
-    url.searchParams.set('currency', 'EUR');
-    url.searchParams.set('apiKey', apiKey);
-    const resp = await fetch(url.toString());
-    if (!resp.ok) return null;
-    const data = await resp.json();
-    const routes = Array.isArray(data?.routes) ? data.routes : [];
-    if (!routes.length) return null;
-    return sumHereTollsFromRoute(routes[0]);
-  } catch (err) {
-    console.warn('HERE Routing API non disponibile:', err);
-    return null;
-  }
-}
-
 function loadGoogleMapsSdk() {
   const apiKey = getGoogleMapsApiKey();
   if (!apiKey) return Promise.resolve(false);
@@ -2445,8 +2416,6 @@ function initSupabaseFromStorage() {
   document.getElementById('sbKey').value = key;
   const gmEl = document.getElementById('gmKey');
   if (gmEl) gmEl.value = gmKey;
-  const hereEl = document.getElementById('hereKey');
-  if (hereEl) hereEl.value = getHereApiKey();
   if (url && key && window.supabase) {
     supabaseClient = window.supabase.createClient(url, key);
   } else {
@@ -2463,8 +2432,6 @@ function openConfigModal() {
   document.getElementById('sbKey').value = key;
   const gmEl = document.getElementById('gmKey');
   if (gmEl) gmEl.value = gmKey;
-  const hereEl = document.getElementById('hereKey');
-  if (hereEl) hereEl.value = getHereApiKey();
   document.getElementById('configModal').classList.add('is-open');
 }
 
@@ -2942,7 +2909,7 @@ async function computeRoadRouteFromSede(lat, lon) {
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.travelAdvisory.tollInfo'
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'
         },
         body: JSON.stringify({
           origin: {
@@ -2953,7 +2920,6 @@ async function computeRoadRouteFromSede(lat, lon) {
           },
           travelMode: 'DRIVE',
           routingPreference: 'TRAFFIC_UNAWARE',
-          extraComputations: ['TOLLS'],
           languageCode: 'it-IT',
           units: 'METRIC'
         })
@@ -2967,18 +2933,7 @@ async function computeRoadRouteFromSede(lat, lon) {
           const durSec = parseFloat(durStr.replace('s', '')) || 0;
           const kmAr = Number(((distMeters / 1000) * 2).toFixed(1));
           const tempoOre = Number(((durSec / 3600) * 2).toFixed(4));
-          const tollInfo = route.travelAdvisory?.tollInfo;
-          let pedaggiAr = null;
-          if (tollInfo && Array.isArray(tollInfo.estimatedPrice) && tollInfo.estimatedPrice.length > 0) {
-            const p = tollInfo.estimatedPrice[0];
-            const units = Number(p.units) || 0;
-            const nanos = Number(p.nanos) || 0;
-            const tollOneWay = units + (nanos / 1e9);
-            if (tollOneWay >= 0) {
-              pedaggiAr = Number((tollOneWay * 2).toFixed(2));
-            }
-          }
-          return { kmAr, tempoOre, pedaggiAr, source: 'routes_api' };
+          return { kmAr, tempoOre, source: 'routes_api' };
         }
       }
     } catch (err) {
@@ -2988,10 +2943,10 @@ async function computeRoadRouteFromSede(lat, lon) {
   const distKm = haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, lat, lon);
   const kmAr = Number((distKm * 2 * 1.25).toFixed(1));
   const tempoOre = Number((kmAr / 65).toFixed(4));
-  return { kmAr, tempoOre, pedaggiAr: null, source: 'fallback' };
+  return { kmAr, tempoOre, source: 'fallback' };
 }
 
-async function geocodeAndRoute(preserveManualPedaggi = false) {
+async function geocodeAndRoute() {
   const gpsEl = document.getElementById('coordinate_gps');
   const gpsRaw = (gpsEl?.value || '').trim();
   const parts = gpsRaw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
@@ -3002,22 +2957,166 @@ async function geocodeAndRoute(preserveManualPedaggi = false) {
   }
   if (lat !== null && lon !== null) {
     const route = await computeRoadRouteFromSede(lat, lon);
-    const pedEl = document.getElementById('pedaggi');
-    const currentPed = parseFloat(pedEl?.value) || 0;
-    const hereTollOneWay = await computeHereTollOneWay(lat, lon);
-    const herePedaggiAr = hereTollOneWay !== null ? Number((hereTollOneWay * 2).toFixed(2)) : null;
-    const resolvedPedaggiAr = herePedaggiAr !== null ? herePedaggiAr : route.pedaggiAr;
-    const shouldSetPedaggi = !preserveManualPedaggi || currentPed === 0;
-    const nextPedaggi = (shouldSetPedaggi && resolvedPedaggiAr !== null) ? resolvedPedaggiAr : null;
-    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, nextPedaggi);
-    if (nextPedaggi !== null && pedEl) {
-      pedEl.value = nextPedaggi.toFixed(2);
-      aggiornaTotaleCostiSpostamento();
-    }
+    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, null);
     lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
   }
   calcolaPrezziSuggeriti();
   return (lat !== null && lon !== null) ? { lat, lon } : null;
+}
+
+function cleanItalianText(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/,\s*italia$/i, '').replace(/\s+/g, ' ').trim();
+  // Espansioni abbreviazioni comuni stradali italiane
+  const abbrMap = [
+    [/v\.?\s+/gi, 'Via '],
+    [/c\.?so\s+/gi, 'Corso '],
+    [/p\.?za\s+/gi, 'Piazza '],
+    [/p\.?le\s+/gi, 'Piazzale '],
+    [/l\.?go\s+/gi, 'Largo '],
+    [/str\.?\s+/gi, 'Strada '],
+    [/v\.?le\s+/gi, 'Viale '],
+    [/fraz\.?\s+/gi, 'Frazione '],
+    [/loc\.?\s+/gi, 'Località ']
+  ];
+  for (const [rx, rep] of abbrMap) {
+    s = s.replace(rx, rep);
+  }
+  const lowerWords = new Set(['di', 'del', 'della', 'delle', 'dei', 'degli', 'da', 'dal', 'dalla', 'in', 'nel', 'nella', 'su', 'sul', 'sulla', 'a', 'al', 'alla', 'e', 'ed']);
+  return s.split(' ').map((word, idx) => {
+    if (!word) return '';
+    if (/^\d+[a-zA-Z0-9/-]*$/.test(word)) return word.toUpperCase();
+    const lw = word.toLowerCase();
+    if (idx > 0 && lowerWords.has(lw)) return lw;
+    if (lw.includes("'")) {
+      const p = lw.split("'");
+      return `${p[0].charAt(0).toUpperCase() + p[0].slice(1)}'${p.slice(1).join("'")}`;
+    }
+    return lw.charAt(0).toUpperCase() + lw.slice(1);
+  }).join(' ').trim();
+}
+
+function buildViaMichelinUrl() {
+  const ind = cleanItalianText(document.getElementById('indirizzo')?.value || '');
+  const cap = String(document.getElementById('cap')?.value || '').trim();
+  const com = cleanItalianText(document.getElementById('comune')?.value || '');
+  const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || com);
+
+  const clientDest = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia']
+    .filter(Boolean)
+    .join(', ');
+
+  const origin = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
+  const stops = clientDest ? `${origin}|${clientDest}|${origin}` : `${origin}|${origin}`;
+  return `https://www.viamichelin.it/web/Itinerari?stops=${encodeURIComponent(stops)}`;
+}
+
+async function syncAddressAndGps() {
+  const apiKey = getGoogleMapsApiKey();
+  const indEl = document.getElementById('indirizzo');
+  const comEl = document.getElementById('comune');
+  const capEl = document.getElementById('cap');
+  const provEl = document.getElementById('provincia');
+  const gpsEl = document.getElementById('coordinate_gps');
+
+  const rawInd = String(indEl?.value || '').trim();
+  const rawCom = String(comEl?.value || '').trim();
+  const rawGps = String(gpsEl?.value || '').trim();
+
+  const gpsParts = rawGps.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
+  const hasValidGps = gpsParts.length === 2 && !Number.isNaN(gpsParts[0]) && !Number.isNaN(gpsParts[1]);
+  const hasAddress = !!(rawInd || rawCom);
+
+  if (!hasAddress && !hasValidGps) {
+    await showInfoNoticeModal('Inserisci un indirizzo/comune oppure delle coordinate GPS per sincronizzare.');
+    return;
+  }
+
+  if (!apiKey) {
+    await showInfoNoticeModal('Chiave Google Maps mancante nelle impostazioni.');
+    return;
+  }
+
+  // Caso 1: c'è indirizzo/comune ma mancano le coordinate GPS -> pulisci, normalizza e geocodifica
+  if (hasAddress && !hasValidGps) {
+    const cleanedInd = cleanItalianText(rawInd);
+    const cleanedCom = cleanItalianText(rawCom);
+    const curCap = String(capEl?.value || '').trim();
+    const curProv = normalizzaSiglaProvincia(provEl?.value || cleanedCom);
+    const queryAddr = [cleanedInd, [curCap, cleanedCom].filter(Boolean).join(' '), curProv ? `(${curProv})` : '', 'Italia']
+      .filter(Boolean)
+      .join(', ');
+
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(queryAddr)}&region=it&language=it&key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    const result = Array.isArray(data?.results) ? data.results[0] : null;
+    if (!result) {
+      await showInfoNoticeModal('Impossibile trovare le coordinate GPS per l'indirizzo indicato.');
+      return;
+    }
+
+    const comps = Array.isArray(result.address_components) ? result.address_components : [];
+    let route = '', streetNum = '', comune = '', provincia = '', cap = '';
+    for (const c of comps) {
+      const t = c.types || [];
+      if (!route && t.includes('route')) route = c.long_name || '';
+      if (!streetNum && t.includes('street_number')) streetNum = c.long_name || '';
+      if (!comune && t.includes('locality')) comune = c.long_name || '';
+      if (!comune && t.includes('administrative_area_level_3')) comune = c.long_name || '';
+      if (!provincia && t.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
+      if (!cap && t.includes('postal_code')) cap = String(c.long_name || '').replace(/[^\d]/g, '').slice(0, 5);
+    }
+
+    const finalInd = cleanItalianText(route ? `${route}${streetNum ? ' ' + streetNum : ''}` : cleanedInd);
+    const finalCom = cleanItalianText(comune || cleanedCom);
+    if (indEl && finalInd) indEl.value = finalInd;
+    if (comEl && finalCom) comEl.value = finalCom;
+    if (capEl && cap) capEl.value = cap;
+    if (provEl && (provincia || curProv)) provEl.value = provincia || curProv;
+
+    const loc = result.geometry?.location;
+    if (loc && typeof loc.lat === 'number' && typeof loc.lng === 'number') {
+      gpsEl.value = `${loc.lat.toFixed(6)}, ${loc.lng.toFixed(6)}`;
+      await geocodeAndRoute();
+    }
+    return;
+  }
+
+  // Caso 2: ci sono coordinate GPS ma manca l'indirizzo -> reverse geocoding e pulizia
+  if (hasValidGps && !hasAddress) {
+    const lat = gpsParts[0];
+    const lon = gpsParts[1];
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lon}&region=it&language=it&key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url);
+    const data = await resp.json();
+    const result = Array.isArray(data?.results) ? data.results[0] : null;
+    if (!result) {
+      await showInfoNoticeModal('Impossibile ricavare l'indirizzo dalle coordinate GPS indicate.');
+      return;
+    }
+
+    const comps = Array.isArray(result.address_components) ? result.address_components : [];
+    let route = '', streetNum = '', comune = '', provincia = '', cap = '';
+    for (const c of comps) {
+      const t = c.types || [];
+      if (!route && t.includes('route')) route = c.long_name || '';
+      if (!streetNum && t.includes('street_number')) streetNum = c.long_name || '';
+      if (!comune && t.includes('locality')) comune = c.long_name || '';
+      if (!comune && t.includes('administrative_area_level_3')) comune = c.long_name || '';
+      if (!provincia && t.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
+      if (!cap && t.includes('postal_code')) cap = String(c.long_name || '').replace(/[^\d]/g, '').slice(0, 5);
+    }
+
+    const finalInd = cleanItalianText(route ? `${route}${streetNum ? ' ' + streetNum : ''}` : '');
+    const finalCom = cleanItalianText(comune || '');
+    if (indEl && finalInd) indEl.value = finalInd;
+    if (comEl && finalCom) comEl.value = finalCom;
+    if (capEl && cap) capEl.value = cap;
+    if (provEl && provincia) provEl.value = provincia;
+    await geocodeAndRoute();
+  }
 }
 
 function enrichAddressFieldsForRecord() {}
@@ -5562,15 +5661,12 @@ await checkSession();
     const newKey = document.getElementById('sbKey').value.trim();
     const oldGmKey = getGoogleMapsApiKey();
     const newGmKey = (document.getElementById('gmKey')?.value || '').trim();
-    const newHereKey = (document.getElementById('hereKey')?.value || '').trim();
     if (newUrl) localStorage.setItem('sb_url', newUrl);
     else localStorage.removeItem('sb_url');
     if (newKey) localStorage.setItem('sb_key', newKey);
     else localStorage.removeItem('sb_key');
     if (newGmKey) localStorage.setItem('gm_key', newGmKey);
     else localStorage.removeItem('gm_key');
-    if (newHereKey) localStorage.setItem('here_key', newHereKey);
-    else localStorage.removeItem('here_key');
 
     if (newGmKey !== oldGmKey) {
       googleMapsLoadPromise = null;
@@ -6070,7 +6166,7 @@ await checkSession();
     }
 
     updateGeoButtonAlertState(false);
-    geocodeAndRoute(true);
+    geocodeAndRoute();
   });
 
   const indirizzoInput = document.getElementById('indirizzo');
@@ -6270,7 +6366,7 @@ await checkSession();
       } catch (err) {
         console.warn('Errore recupero dettagli indirizzo:', err);
       }
-      await geocodeAndRoute(true);
+      await geocodeAndRoute();
     });
   }
 
@@ -6298,26 +6394,18 @@ await checkSession();
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
 
-  document.getElementById('btnApriViaMichelin')?.addEventListener('click', async () => {
-    const ind = String(document.getElementById('indirizzo')?.value || '').trim();
-    const com = String(document.getElementById('comune')?.value || '').trim();
-    if (!ind && !com) {
-      await showInfoNoticeModal('Inserisci almeno l'indirizzo o il comune nella scheda prima di aprire ViaMichelin.');
-      return;
-    }
-    const dest = encodeURIComponent([ind, com, 'Italia'].filter(Boolean).join(', '));
-    const origin = encodeURIComponent(SEDE_DRUENTO.address + ', Italia');
-    window.open(`https://www.viamichelin.it/web/Itinerari?departure=${origin}&arrival=${dest}`, '_blank', 'noopener,noreferrer');
+  document.getElementById('btnPedaggiViaMichelin').addEventListener('click', () => {
+    const url = buildViaMichelinUrl();
+    window.open(url, '_blank', 'noopener,noreferrer');
   });
-
-  document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(false));
+  document.getElementById('btnGpsSync').addEventListener('click', syncAddressAndGps);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();
     const parts = raw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
     if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
       if (gpsManualTimer) clearTimeout(gpsManualTimer);
-      gpsManualTimer = setTimeout(() => geocodeAndRoute(true), 450);
+      gpsManualTimer = setTimeout(() => geocodeAndRoute(), 450);
     }
   });
 

@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.0</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2142,7 +2142,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.1";
+const APP_RELEASE = "14.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4870,16 +4870,27 @@ function normalizzaTelefonoHref(telRaw) {
   return cleaned;
 }
 
-function buildMapsUrl(item) {
-  const indirizzo = String(item?.indirizzo || '').trim();
-  const cap = String(item?.cap || '').trim();
-  const comune = String(item?.comune || '').trim();
-  const hasLatLon = item?.latitudine !== null && item?.latitudine !== undefined && item?.latitudine !== '' &&
-                    item?.longitudine !== null && item?.longitudine !== undefined && item?.longitudine !== '';
-  const query = hasLatLon
-    ? `${item.latitudine},${item.longitudine}`
-    : `${indirizzo} ${cap} ${comune}`.trim();
+function buildMapsUrlFromAddressParts(indirizzo, cap, provincia, comune) {
+  const ind = String(indirizzo || '').trim();
+  const c = String(comune || '').trim();
+  const cp = String(cap || '').trim();
+  const pr = normalizzaSiglaProvincia(provincia || '');
+  const parts = [];
+  if (ind) parts.push(ind);
+  const cityLine = [cp, c].filter(Boolean).join(' ') + (pr ? ` (${pr})` : '');
+  if (cityLine.trim()) parts.push(cityLine.trim());
+  const query = parts.join(', ').trim();
+  if (!query) return '';
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+}
+
+function buildMapsUrl(item) {
+  return buildMapsUrlFromAddressParts(
+    item?.indirizzo,
+    item?.cap,
+    item?.provincia,
+    item?.comune
+  );
 }
 
 function buildWhatsAppUrl(item) {
@@ -6141,6 +6152,19 @@ await checkSession();
     if (!e.target.closest('#indirizzo') && !e.target.closest('#indirizzoSuggestions')) {
       if (indSugBox) indSugBox.style.display = 'none';
     }
+  });
+
+  document.getElementById('btnApriGoogleMaps').addEventListener('click', async () => {
+    const indirizzo = (document.getElementById('indirizzo')?.value || '').trim();
+    const cap = (document.getElementById('cap')?.value || '').trim();
+    const provincia = (document.getElementById('provincia')?.value || '').trim();
+    const comune = (document.getElementById('comune')?.value || '').trim();
+    const url = buildMapsUrlFromAddressParts(indirizzo, cap, provincia, comune);
+    if (!url) {
+      await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune nella scheda per aprire Google Maps.');
+      return;
+    }
+    window.open(url, '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(false));

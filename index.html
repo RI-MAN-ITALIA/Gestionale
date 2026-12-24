@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.3</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2142,7 +2142,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.2";
+const APP_RELEASE = "14.3";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2875,7 +2875,65 @@ function aggiornaStileGpsApprox() {}
 
 function updateGeoButtonAlertState() {}
 
-async function geocodeAndRoute() {
+async function computeRoadRouteFromSede(lat, lon) {
+  const apiKey = getGoogleMapsApiKey();
+  if (apiKey && Number.isFinite(lat) && Number.isFinite(lon)) {
+    try {
+      const resp = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Goog-Api-Key': apiKey,
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.travelAdvisory.tollInfo'
+        },
+        body: JSON.stringify({
+          origin: {
+            location: { latLng: { latitude: SEDE_DRUENTO.lat, longitude: SEDE_DRUENTO.lon } }
+          },
+          destination: {
+            location: { latLng: { latitude: lat, longitude: lon } }
+          },
+          travelMode: 'DRIVE',
+          routingPreference: 'TRAFFIC_UNAWARE',
+          extraComputations: ['TOLLS'],
+          languageCode: 'it-IT',
+          units: 'METRIC'
+        })
+      });
+      if (resp.ok) {
+        const data = await resp.json();
+        const route = Array.isArray(data?.routes) ? data.routes[0] : null;
+        if (route) {
+          const distMeters = Number(route.distanceMeters) || 0;
+          const durStr = String(route.duration || '0s');
+          const durSec = parseFloat(durStr.replace('s', '')) || 0;
+          const kmAr = Number(((distMeters / 1000) * 2).toFixed(1));
+          const tempoOre = Number(((durSec / 3600) * 2).toFixed(4));
+          const tollInfo = route.travelAdvisory?.tollInfo;
+          let pedaggiAr = null;
+          if (tollInfo && Array.isArray(tollInfo.estimatedPrice) && tollInfo.estimatedPrice.length > 0) {
+            const p = tollInfo.estimatedPrice[0];
+            const units = Number(p.units) || 0;
+            const nanos = Number(p.nanos) || 0;
+            const tollOneWay = units + (nanos / 1e9);
+            if (tollOneWay >= 0) {
+              pedaggiAr = Number((tollOneWay * 2).toFixed(2));
+            }
+          }
+          return { kmAr, tempoOre, pedaggiAr, source: 'routes_api' };
+        }
+      }
+    } catch (err) {
+      console.warn('Routes API non disponibile, uso stima stradale:', err);
+    }
+  }
+  const distKm = haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, lat, lon);
+  const kmAr = Number((distKm * 2 * 1.25).toFixed(1));
+  const tempoOre = Number((kmAr / 65).toFixed(4));
+  return { kmAr, tempoOre, pedaggiAr: null, source: 'fallback' };
+}
+
+async function geocodeAndRoute(preserveManualPedaggi = false) {
   const gpsEl = document.getElementById('coordinate_gps');
   const gpsRaw = (gpsEl?.value || '').trim();
   const parts = gpsRaw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
@@ -2883,6 +2941,19 @@ async function geocodeAndRoute() {
   if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
     lat = parts[0];
     lon = parts[1];
+  }
+  if (lat !== null && lon !== null) {
+    const route = await computeRoadRouteFromSede(lat, lon);
+    const pedEl = document.getElementById('pedaggi');
+    const currentPed = parseFloat(pedEl?.value) || 0;
+    const shouldSetPedaggi = !preserveManualPedaggi || currentPed === 0;
+    const nextPedaggi = (shouldSetPedaggi && route.pedaggiAr !== null) ? route.pedaggiAr : null;
+    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, nextPedaggi);
+    if (nextPedaggi !== null && pedEl) {
+      pedEl.value = nextPedaggi.toFixed(2);
+      aggiornaTotaleCostiSpostamento();
+    }
+    lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
   }
   calcolaPrezziSuggeriti();
   return (lat !== null && lon !== null) ? { lat, lon } : null;
@@ -6135,7 +6206,7 @@ await checkSession();
       } catch (err) {
         console.warn('Errore recupero dettagli indirizzo:', err);
       }
-      geocodeAndRoute(true);
+      await geocodeAndRoute(true);
     });
   }
 
@@ -6164,6 +6235,15 @@ await checkSession();
   });
 
   document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(false));
+  let gpsManualTimer = null;
+  document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
+    const raw = String(e.target.value || '').trim();
+    const parts = raw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
+    if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+      if (gpsManualTimer) clearTimeout(gpsManualTimer);
+      gpsManualTimer = setTimeout(() => geocodeAndRoute(true), 450);
+    }
+  });
 
   document.getElementById('n_moduli').addEventListener('input', ricalcolaTecnica);
   document.getElementById('kw_totali').addEventListener('input', ricalcolaTecnica);

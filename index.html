@@ -4870,27 +4870,16 @@ function normalizzaTelefonoHref(telRaw) {
   return cleaned;
 }
 
-function buildMapsUrlFromAddressParts(indirizzo, cap, provincia, comune) {
-  const ind = String(indirizzo || '').trim();
-  const c = String(comune || '').trim();
-  const cp = String(cap || '').trim();
-  const pr = normalizzaSiglaProvincia(provincia || '');
-  const parts = [];
-  if (ind) parts.push(ind);
-  const cityLine = [cp, c].filter(Boolean).join(' ') + (pr ? ` (${pr})` : '');
-  if (cityLine.trim()) parts.push(cityLine.trim());
-  const query = parts.join(', ').trim();
-  if (!query) return '';
-  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
-}
-
 function buildMapsUrl(item) {
-  return buildMapsUrlFromAddressParts(
-    item?.indirizzo,
-    item?.cap,
-    item?.provincia,
-    item?.comune
-  );
+  const indirizzo = String(item?.indirizzo || '').trim();
+  const cap = String(item?.cap || '').trim();
+  const comune = String(item?.comune || '').trim();
+  const hasLatLon = item?.latitudine !== null && item?.latitudine !== undefined && item?.latitudine !== '' &&
+                    item?.longitudine !== null && item?.longitudine !== undefined && item?.longitudine !== '';
+  const query = hasLatLon
+    ? `${item.latitudine},${item.longitudine}`
+    : `${indirizzo} ${cap} ${comune}`.trim();
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
 }
 
 function buildWhatsAppUrl(item) {
@@ -6076,14 +6065,19 @@ await checkSession();
     let provincia = '';
     let cap = '';
 
+    let admin3 = '';
+    let postalTown = '';
     for (const c of comps) {
       const types = Array.isArray(c.types) ? c.types : [];
       if (!route && types.includes('route')) route = c.longText || c.shortText || '';
       if (!streetNumber && types.includes('street_number')) streetNumber = c.longText || c.shortText || '';
       if (!comune && types.includes('locality')) comune = c.longText || c.shortText || '';
+      if (!admin3 && types.includes('administrative_area_level_3')) admin3 = c.longText || c.shortText || '';
+      if (!postalTown && types.includes('postal_town')) postalTown = c.longText || c.shortText || '';
       if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.shortText || c.longText || '');
       if (!cap && types.includes('postal_code')) cap = String(c.longText || c.shortText || '').replace(/[^\d]/g, '').slice(0, 5);
     }
+    if (!comune) comune = admin3 || postalTown || '';
 
     const indirizzo = (route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : (fallbackIndirizzo || '')).trim();
     const lat = typeof data?.location?.latitude === 'number' ? data.location.latitude : null;
@@ -6132,9 +6126,9 @@ await checkSession();
       try {
         const details = await fetchIndirizzoDetailsFromGoogle(placeId, fallbackInd);
         if (details.indirizzo) indirizzoInput.value = details.indirizzo;
-        if (details.comune && !String(comuneInput.value || '').trim()) comuneInput.value = details.comune;
-        if (details.provincia && provEl && !String(provEl.value || '').trim()) provEl.value = details.provincia;
-        if (details.cap && capEl && !String(capEl.value || '').trim()) capEl.value = details.cap;
+        if (details.comune) comuneInput.value = details.comune;
+        if (details.provincia && provEl) provEl.value = details.provincia;
+        if (details.cap && capEl) capEl.value = details.cap;
         if (details.lat !== null && details.lon !== null && gpsEl) {
           gpsEl.value = `${details.lat.toFixed(6)}, ${details.lon.toFixed(6)}`;
         }
@@ -6155,16 +6149,18 @@ await checkSession();
   });
 
   document.getElementById('btnApriGoogleMaps').addEventListener('click', async () => {
-    const indirizzo = (document.getElementById('indirizzo')?.value || '').trim();
-    const cap = (document.getElementById('cap')?.value || '').trim();
-    const provincia = (document.getElementById('provincia')?.value || '').trim();
-    const comune = (document.getElementById('comune')?.value || '').trim();
-    const url = buildMapsUrlFromAddressParts(indirizzo, cap, provincia, comune);
-    if (!url) {
-      await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune nella scheda per aprire Google Maps.');
+    const ind = String(document.getElementById('indirizzo')?.value || '').trim();
+    const cap = String(document.getElementById('cap')?.value || '').trim();
+    const com = String(document.getElementById('comune')?.value || '').trim();
+    const prov = String(document.getElementById('provincia')?.value || '').trim();
+    const parts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
+    if (!ind && !com) {
+      await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune nella scheda prima di aprire Google Maps.');
       return;
     }
-    window.open(url, '_blank', 'noopener,noreferrer');
+    const query = parts.join(', ');
+    const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
 
   document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(false));

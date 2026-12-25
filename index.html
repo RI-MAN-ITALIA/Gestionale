@@ -822,6 +822,30 @@
       margin-bottom: 12px;
       align-items: end;
     }
+    .pedaggi-ar-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .pedaggi-ar-btn {
+      height: 36px;
+      min-width: 48px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 0.78rem;
+      font-weight: 800;
+      flex: 0 0 auto;
+      white-space: nowrap;
+    }
+    .pedaggi-ar-btn.is-active {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #ffffff;
+    }
     .costi-spostamento-grid .field {
       display: flex;
       flex-direction: column;
@@ -1943,9 +1967,12 @@
         </div>
         <div class="field">
           <label for="pedaggi">Pedaggi A/R</label>
-          <div class="costo-euro-wrap">
-            <span class="costo-euro-prefix">€</span>
-            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          <div class="pedaggi-ar-wrap">
+            <div class="costo-euro-wrap" style="flex: 1 1 auto;">
+              <span class="costo-euro-prefix">€</span>
+              <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+            </div>
+            <button type="button" id="btnPedaggiAR" class="pedaggi-ar-btn" title="Raddoppia il pedaggio di sola andata (A/R)" aria-pressed="false">A/R</button>
           </div>
         </div>
         <div class="field">
@@ -2143,7 +2170,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.5";
+const APP_RELEASE = "14.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3016,20 +3043,37 @@ async function geocodeAndRoute() {
   return coords;
 }
 
+function slugifyViaMichelinPart(parts) {
+  return parts
+    .join(' ')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+|-+$/g, '');
+}
+
 function openViaMichelinRoute() {
-  const ind = cleanItalianStreetName(document.getElementById('indirizzo')?.value || '');
   const cap = String(document.getElementById('cap')?.value || '').trim();
   const com = cleanItalianComuneName(document.getElementById('comune')?.value || '');
   const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
-  const stopParts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
-  const stopText = stopParts.join(', ');
-  if (!stopText) {
-    showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune del cliente prima di aprire ViaMichelin.');
+  if (!com) {
+    showInfoNoticeModal('Inserisci almeno il comune del cliente prima di aprire ViaMichelin.');
     return;
   }
-  const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  const originSlug = 'druento-10040-torino-piemonte-italia-to';
+  const destSlug = slugifyViaMichelinPart([com, cap, prov || 'to', 'italia']);
+  const url = `https://www.viamichelin.it/itinerari/risultati/${originSlug}-${destSlug}`;
   window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+let pedaggiArActive = false;
+function setPedaggiArState(active) {
+  pedaggiArActive = !!active;
+  const btn = document.getElementById('btnPedaggiAR');
+  if (!btn) return;
+  btn.classList.toggle('is-active', pedaggiArActive);
+  btn.setAttribute('aria-pressed', pedaggiArActive ? 'true' : 'false');
 }
 
 async function syncGpsAndAddress() {
@@ -3429,6 +3473,7 @@ document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
+  setPedaggiArState(false);
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
     const gRaw = item?.giorni_intervento;
@@ -6341,6 +6386,24 @@ geocodeAndRoute();
   });
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
+  document.getElementById('btnPedaggiAR')?.addEventListener('click', () => {
+    const pedEl = document.getElementById('pedaggi');
+    if (!pedEl) return;
+    const current = Math.max(0, parseFloat(pedEl.value) || 0);
+    if (!pedaggiArActive) {
+      pedEl.dataset.soloAndataPedaggi = current.toFixed(2);
+      pedEl.value = (current * 2).toFixed(2);
+      setPedaggiArState(true);
+    } else {
+      const base = parseFloat(pedEl.dataset.soloAndataPedaggi);
+      pedEl.value = Number.isFinite(base) ? base.toFixed(2) : (current / 2).toFixed(2);
+      setPedaggiArState(false);
+    }
+    aggiornaTotaleCostiSpostamento();
+  });
+  document.getElementById('pedaggi')?.addEventListener('input', () => {
+    if (pedaggiArActive) setPedaggiArState(false);
+  });
   document.getElementById('btnGpsSync').addEventListener('click', syncGpsAndAddress);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {

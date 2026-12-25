@@ -1327,7 +1327,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2161,7 +2161,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.1";
+const APP_RELEASE = "15.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -6338,6 +6338,66 @@ await checkSession();
   });
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
+
+  let isSyncingGps = false;
+  document.getElementById('btnGpsSync')?.addEventListener('click', async () => {
+    if (isSyncingGps) return;
+    const comuneEl = document.getElementById('comune');
+    const capEl = document.getElementById('cap');
+    const provEl = document.getElementById('provincia');
+    const indEl = document.getElementById('indirizzo');
+    const gpsEl = document.getElementById('coordinate_gps');
+    const btnSync = document.getElementById('btnGpsSync');
+
+    const rawComune = String(comuneEl?.value || '').trim();
+    const rawCap = String(capEl?.value || '').trim();
+    const rawProv = String(provEl?.value || '').trim();
+    const rawInd = String(indEl?.value || '').trim();
+
+    if (!rawComune && !rawCap && !rawProv && !rawInd) {
+      await showInfoNoticeModal('Inserisci almeno un dato in <b>Comune</b>, <b>CAP</b>, <b>Provincia</b> o <b>Indirizzo</b> prima di usare <b>GPS Sync</b>.');
+      return;
+    }
+
+    const cleanedComune = cleanItalianComuneName(rawComune);
+    const cleanedInd = cleanItalianStreetName(rawInd);
+    const cleanedProv = normalizzaSiglaProvincia(rawProv || rawComune);
+    const cleanedCap = rawCap.replace(/[^\d]/g, '').slice(0, 5);
+
+    if (comuneEl && cleanedComune) comuneEl.value = cleanedComune;
+    if (indEl && cleanedInd) indEl.value = cleanedInd;
+    if (provEl && cleanedProv) provEl.value = cleanedProv;
+    if (capEl && cleanedCap) capEl.value = cleanedCap;
+
+    const queryParts = [
+      cleanedInd,
+      [cleanedCap, cleanedComune].filter(Boolean).join(' '),
+      cleanedProv ? `(${cleanedProv})` : '',
+      'Italia'
+    ].filter(Boolean);
+
+    isSyncingGps = true;
+    if (btnSync) btnSync.disabled = true;
+    try {
+      const geo = await geocodeAddressToCoords(queryParts.join(', '));
+      if (!geo) {
+        await showInfoNoticeModal('Ho ripulito i campi testuali, ma Google non ha trovato una corrispondenza certa per l\'indirizzo indicato.');
+        return;
+      }
+
+      if (geo.indirizzo && indEl) indEl.value = geo.indirizzo;
+      if (geo.comune && comuneEl) comuneEl.value = geo.comune;
+      if (geo.provincia && provEl) provEl.value = geo.provincia;
+      if (geo.cap && capEl) capEl.value = geo.cap;
+      if (gpsEl && Number.isFinite(geo.lat) && Number.isFinite(geo.lon)) {
+        gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
+      }
+      await geocodeAndRoute();
+    } finally {
+      isSyncingGps = false;
+      if (btnSync) btnSync.disabled = false;
+    }
+  });
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

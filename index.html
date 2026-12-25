@@ -3069,20 +3069,32 @@ async function geocodeAndRoute() {
   return coords;
 }
 
-function openViaMichelinRoute() {
+async function openViaMichelinRoute() {
   const ind = cleanItalianStreetName(document.getElementById('indirizzo')?.value || '');
   const cap = String(document.getElementById('cap')?.value || '').trim();
   const com = cleanItalianComuneName(document.getElementById('comune')?.value || '');
   const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
-  const stopParts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
-  const stopText = stopParts.join(', ');
-  if (!stopText) {
-    showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune del cliente prima di aprire ViaMichelin.');
-    return;
+  const stopText = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia']
+    .filter(Boolean)
+    .join(', ');
+
+  let copied = false;
+  if (stopText && navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(stopText);
+      copied = true;
+    } catch (_) {
+      copied = false;
+    }
   }
+
   const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&arrival=${encodeURIComponent(stopText)}`;
+  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
+
+  if (stopText && !copied) {
+    await showInfoNoticeModal(`Non sono riuscito a copiare l'indirizzo negli appunti: <b>${escapeHtml(stopText)}</b>`);
+  }
 }
 
 async function syncGpsAndAddress() {

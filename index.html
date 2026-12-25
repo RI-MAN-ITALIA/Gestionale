@@ -2183,10 +2183,8 @@ let filtroMappa = 'TUTTI';
 const mappaStatiSelezionati = new Set(['CONFERMATI ANNO IN CORSO']);
 const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
-let map = null, markersLayer = null;
 let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWindow = null;
 let googleMapsLoadPromise = null;
-let activeMapEngine = 'google';
 let unlockedPinId = null;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
 
@@ -2326,9 +2324,7 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, borderColor, borderWidth
 async function initMap() {
   const mapEl = document.getElementById('map');
   if (!mapEl) return;
-
-  activeMapEngine = 'google';
-  const gmKey = getGoogleMapsApiKey();
+const gmKey = getGoogleMapsApiKey();
   const ok = gmKey ? await loadGoogleMapsSdk() : false;
 
   if (!ok) {
@@ -2832,11 +2828,6 @@ function aggiornaDaModificaManualeCosti(formattaTempo = false) {
   aggiornaTotaleCostiSpostamento();
 }
 
-function lookupComuneInfo() {
-  return null;
-}
-
-
 const PROVINCIA_NOME_TO_SIGLA = {
   'agrigento':'AG','alessandria':'AL','ancona':'AN','aosta':'AO','arezzo':'AR','ascoli piceno':'AP',
   'asti':'AT','avellino':'AV','bari':'BA','barletta-andria-trani':'BT','belluno':'BL','benevento':'BN',
@@ -2867,14 +2858,6 @@ function normalizzaSiglaProvincia(val) {
   const key = alpha.toLowerCase();
   return PROVINCIA_NOME_TO_SIGLA[key] || '';
 }
-
-function aggiornaConfermaIndirizzoGps() {}
-function aggiornaStileGpsApprox() {}
-
-
-
-
-function updateGeoButtonAlertState() {}
 
 async function computeRoadRouteFromSede(lat, lon) {
   const apiKey = getGoogleMapsApiKey();
@@ -2935,7 +2918,7 @@ function cleanItalianStreetName(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
   s = s.replace(/\bV\.le\b/gi, 'Viale')
-       .replace(/\bV\.\s*(?=[A-ZÀ-ÖØ-Þ])/gi, 'Via ')
+       .replace(/\bV\.\s*(?=A-ZÀ-ÖØ-Þ)/gi, 'Via ')
        .replace(/\bC\.so\b/gi, 'Corso')
        .replace(/\bP\.za\b/gi, 'Piazza')
        .replace(/\bP\.le\b/gi, 'Piazzale')
@@ -3045,8 +3028,7 @@ function openViaMichelinRoute() {
     return;
   }
   const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  // ViaMichelin supporta itinerari multi-tappa tramite parametri query e/o percorso; usiamo una URL compatibile con A/R passando dal cliente
-  const url = `https://www.viamichelin.it/itinerari?departure=${encodeURIComponent(originText)}&steps=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -3058,84 +3040,52 @@ async function syncGpsAndAddress() {
   const provEl = document.getElementById('provincia');
   const gpsEl = document.getElementById('coordinate_gps');
 
-  const rawInd = String(indEl?.value || '').trim();
-  const rawCom = String(comEl?.value || '').trim();
-  const rawCap = String(capEl?.value || '').trim();
-  const rawProv = String(provEl?.value || '').trim();
-  const rawGps = String(gpsEl?.value || '').trim();
-
-  const coords = parseGpsString(rawGps);
-  const hasAddress = !!(rawInd || rawCom);
+  const coords = parseGpsString(gpsEl?.value || '');
+  const hasAddress = !!(String(indEl?.value || '').trim() || String(comEl?.value || '').trim());
 
   if (!coords && !hasAddress) {
-    await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune, oppure le coordinate GPS.');
+    await showInfoNoticeModal('Inserisci l\'indirizzo/comune oppure le coordinate GPS per sincronizzare.');
     return;
   }
 
-  // Pulizia immediata dei campi testuali
-  const cleanedInd = rawInd ? cleanItalianStreetName(rawInd) : '';
-  const cleanedCom = rawCom ? cleanItalianComuneName(rawCom) : '';
-  const cleanedProv = rawProv ? (normalizzaSiglaProvincia(rawProv) || rawProv.toUpperCase().slice(0, 2)) : '';
-  if (indEl && cleanedInd) indEl.value = cleanedInd;
-  if (comEl && cleanedCom) comEl.value = cleanedCom;
-  if (provEl && cleanedProv) provEl.value = cleanedProv;
-
   if (btn) btn.disabled = true;
   try {
-    let updatedCoords = coords;
-    let geoOk = false;
-
-    if (hasAddress) {
-      const queryParts = [
-        cleanedInd,
-        [rawCap, cleanedCom].filter(Boolean).join(' '),
-        cleanedProv ? `(${cleanedProv})` : '',
-        'Italia'
-      ].filter(Boolean);
-      const geo = await geocodeAddressToCoords(queryParts.join(', '));
+    if (hasAddress && !coords) {
+      const cleanedInd = cleanItalianStreetName(indEl?.value || '');
+      const cleanedCom = cleanItalianComuneName(comEl?.value || '');
+      const capVal = String(capEl?.value || '').trim();
+      const provVal = normalizzaSiglaProvincia(provEl?.value || '');
+      const query = [cleanedInd, [capVal, cleanedCom].filter(Boolean).join(' '), provVal ? `(${provVal})` : '', 'Italia'].filter(Boolean).join(', ');
+      const geo = await geocodeAddressToCoords(query);
       if (geo) {
-        geoOk = true;
         if (indEl && geo.indirizzo) indEl.value = geo.indirizzo;
         if (comEl && geo.comune) comEl.value = geo.comune;
         if (capEl && geo.cap) capEl.value = geo.cap;
         if (provEl && geo.provincia) provEl.value = geo.provincia;
-        if (gpsEl && Number.isFinite(geo.lat) && Number.isFinite(geo.lon)) {
-          gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
-          updatedCoords = { lat: geo.lat, lon: geo.lon };
-        }
+        if (gpsEl) gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
+      } else {
+        if (indEl && cleanedInd) indEl.value = cleanedInd;
+        if (comEl && cleanedCom) comEl.value = cleanedCom;
+        if (provEl && provVal) provEl.value = provVal;
       }
-    }
-
-    if (!geoOk && coords) {
+    } else if (coords && !hasAddress) {
       const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
       if (rev) {
-        geoOk = true;
-        if (indEl && rev.indirizzo && !indEl.value.trim()) indEl.value = rev.indirizzo;
-        if (comEl && rev.comune && !comEl.value.trim()) comEl.value = rev.comune;
-        if (capEl && rev.cap && !capEl.value.trim()) capEl.value = rev.cap;
-        if (provEl && rev.provincia && !provEl.value.trim()) provEl.value = rev.provincia;
+        if (indEl && rev.indirizzo) indEl.value = rev.indirizzo;
+        if (comEl && rev.comune) comEl.value = rev.comune;
+        if (capEl && rev.cap) capEl.value = rev.cap;
+        if (provEl && rev.provincia) provEl.value = rev.provincia;
       }
+    } else if (hasAddress && coords) {
+      if (indEl) indEl.value = cleanItalianStreetName(indEl.value);
+      if (comEl) comEl.value = cleanItalianComuneName(comEl.value);
+      if (provEl && provEl.value) provEl.value = normalizzaSiglaProvincia(provEl.value);
     }
 
-    if (updatedCoords) {
-      const route = await computeRoadRouteFromSede(updatedCoords.lat, updatedCoords.lon);
-      ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, null);
-      lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
-      calcolaPrezziSuggeriti();
-    } else if (!geoOk) {
-      await showInfoNoticeModal(
-        'Indirizzo ripulito, ma non è stato possibile recuperare le coordinate GPS automaticamente.<br><span class="small-note">Verifica la chiave Google Maps nelle impostazioni o inserisci le coordinate a mano.</span>'
-      );
-    }
+    await geocodeAndRoute();
   } finally {
     if (btn) btn.disabled = false;
   }
-}
-
-function enrichAddressFieldsForRecord() {}
-
-async function ensureAutoGeoForRecord(record) {
-  return record;
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -3460,10 +3410,7 @@ function fillForm(item) {
   if (document.getElementById('provincia')) document.getElementById('provincia').value = normalizzaSiglaProvincia(item?.provincia || item?.comune || '');
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
-  aggiornaConfermaIndirizzoGps(item?.indirizzo_google_confermato || '');
-  aggiornaStileGpsApprox(false);
-
-  document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
+document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   document.getElementById('kw_totali').value = item?.kw_totali ?? 0;
   document.getElementById('disponibilita_acqua').checked = !!item?.disponibilita_acqua;
   document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
@@ -3544,7 +3491,6 @@ function fillForm(item) {
   } else {
     lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
   }
-  updateGeoButtonAlertState(null);
 }
 
 let isSavingScheda = false;
@@ -4668,7 +4614,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     'CONFERMATO ANNO IN CORSO': 'CONFERMATI ANNO IN CORSO',
     'CONFERMATI ANNO SUCCESSIVO': 'CONFERMATI ANNO SUCCESSIVO',
     'PREVENTIVO IN ATTESA': 'PREVENTIVI IN ATTESA',
-    'PREVENTIVI IN ATTESA': 'PREVENTIVI IN ATTESA',
+    
     'RIFIUTATO': 'RIFIUTATI',
     'RIFIUTATI': 'RIFIUTATI',
     'DA CONTATTARE': 'DA CONTATTARE'
@@ -5042,13 +4988,11 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
-      await ensureAutoGeoForRecord(upd, true);
-      finalizeCalculatedRecordFields(upd);
+finalizeCalculatedRecordFields(upd);
       delete upd._excelProvided;
     }
     for (const ins of toInsert) {
-      await ensureAutoGeoForRecord(ins, true);
-      finalizeCalculatedRecordFields(ins);
+finalizeCalculatedRecordFields(ins);
       delete ins._excelProvided;
     }
 
@@ -5318,12 +5262,8 @@ function clearGoogleMarkers() {
 }
 
 function renderMapMarkers() {
-  if (activeMapEngine === 'google' && googleMap) {
-    clearGoogleMarkers();
-  } else {
-    if (!markersLayer) return;
-    markersLayer.clearLayers();
-  }
+  if (!googleMap) return;
+  clearGoogleMarkers();
   updateMappaDropdownLabels();
 
   const useMultiStateColors = mappaStatiSelezionati.size > 1;
@@ -5417,8 +5357,7 @@ function renderMapMarkers() {
     if (isUnlocked) {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
-    if (activeMapEngine === 'google' && googleMap) {
-      let cLeft = '#38bdf8', cRight = '#38bdf8', bCol = '#ffffff', bWidth = 2;
+    let cLeft = '#38bdf8', cRight = '#38bdf8', bCol = '#ffffff', bWidth = 2;
       if (useMultiStateColors) {
         const statoCol = STATO_COLORS[item.stato] || '#2563eb';
         cLeft = statoCol; cRight = statoCol; bCol = '#ffffff'; bWidth = 2;
@@ -5468,8 +5407,7 @@ function renderMapMarkers() {
         if (selectedId === item.id) {
           const gpsEl = document.getElementById('coordinate_gps');
           if (gpsEl) gpsEl.value = newGps;
-          aggiornaStileGpsApprox(false);
-        }
+}
         if (supabaseClient && currentUser && item.id) {
           const { error } = await supabaseClient
             .from('interventi')
@@ -5492,10 +5430,7 @@ function renderMapMarkers() {
         showMapDetailCard(item);
       });
       googleMarkers.push(gMarker);
-      continue;
-    }
-
-  }
+}
 }
 
 function isConfermato(item) {
@@ -6177,9 +6112,7 @@ await checkSession();
     } catch (err) {
       console.warn('Errore recupero dettagli comune:', err);
     }
-
-    updateGeoButtonAlertState(false);
-    geocodeAndRoute();
+geocodeAndRoute();
   });
 
   const indirizzoInput = document.getElementById('indirizzo');

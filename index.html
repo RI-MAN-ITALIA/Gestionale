@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.4</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1942,10 +1942,13 @@
           </div>
         </div>
         <div class="field">
-          <label for="pedaggi">Pedaggi A/R</label>
-          <div class="costo-euro-wrap">
-            <span class="costo-euro-prefix">€</span>
-            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+          <label for="pedaggi">Pedaggi</label>
+          <div class="pedaggi-row-wrap">
+            <div class="costo-euro-wrap">
+              <span class="costo-euro-prefix">€</span>
+              <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
+            </div>
+            <button type="button" id="btnPedaggiAR" class="btn-ar-toggle" title="Raddoppia o ripristina il valore di Pedaggi" aria-pressed="false">A/R</button>
           </div>
         </div>
         <div class="field">
@@ -2143,7 +2146,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.4";
+const APP_RELEASE = "14.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2745,6 +2748,39 @@ function getGiorniIntervento() {
   return num;
 }
 
+let pedaggiArLocked = false;
+let pedaggiBaseValue = null;
+
+function setPedaggiArState(locked, baseVal = null) {
+  pedaggiArLocked = !!locked;
+  if (pedaggiArLocked) {
+    pedaggiBaseValue = (baseVal !== null && Number.isFinite(Number(baseVal))) ? Number(baseVal) : 0;
+  } else {
+    pedaggiBaseValue = null;
+  }
+  const btn = document.getElementById('btnPedaggiAR');
+  if (btn) {
+    btn.classList.toggle('is-active', pedaggiArLocked);
+    btn.setAttribute('aria-pressed', pedaggiArLocked ? 'true' : 'false');
+  }
+}
+
+function togglePedaggiAR() {
+  const pedEl = document.getElementById('pedaggi');
+  if (!pedEl) return;
+  const current = Math.max(0, parseFloat(pedEl.value) || 0);
+  if (!pedaggiArLocked) {
+    const base = current;
+    setPedaggiArState(true, base);
+    pedEl.value = (base * 2).toFixed(2);
+  } else {
+    const restoreVal = (pedaggiBaseValue !== null && Number.isFinite(pedaggiBaseValue)) ? pedaggiBaseValue : (current / 2);
+    setPedaggiArState(false, null);
+    pedEl.value = Math.max(0, restoreVal).toFixed(2);
+  }
+  aggiornaTotaleCostiSpostamento();
+}
+
 function aggiornaTotaleCostiSpostamento() {
   const costoKm = parseFloat(document.getElementById('costo_km_usura')?.value) || 0;
   const costoCarburante = parseFloat(document.getElementById('costo_carburante')?.value) || 0;
@@ -3045,7 +3081,7 @@ function openViaMichelinRoute() {
     return;
   }
   const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&arrival=${encodeURIComponent(stopText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -3454,6 +3490,7 @@ function fillForm(item) {
   document.getElementById('prezzo_carburante_litro').value = (Number(prezzoCarburanteVal) || 0).toFixed(2);
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
+  setPedaggiArState(false, null);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
@@ -6417,10 +6454,15 @@ await checkSession();
     calcolaPrezziSuggeriti();
   });
 
+  document.getElementById('btnPedaggiAR')?.addEventListener('click', togglePedaggiAR);
   ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
     const el = document.getElementById(id);
-    el.addEventListener('input', aggiornaTotaleCostiSpostamento);
+    el.addEventListener('input', () => {
+      if (id === 'pedaggi' && pedaggiArLocked) setPedaggiArState(false, null);
+      aggiornaTotaleCostiSpostamento();
+    });
     el.addEventListener('change', (e) => {
+      if (id === 'pedaggi' && pedaggiArLocked) setPedaggiArState(false, null);
       const val = Math.max(0, parseFloat(e.target.value) || 0);
       e.target.value = val.toFixed(2);
       aggiornaTotaleCostiSpostamento();

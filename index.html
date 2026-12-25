@@ -1002,9 +1002,47 @@
       font-weight: 700 !important;
       padding-left: 24px !important;
     }
+    .pedaggi-row-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+      min-width: 0;
+    }
+    .pedaggi-row-wrap .costo-euro-wrap {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .btn-ar-toggle {
+      height: 36px;
+      padding: 0 9px;
+      flex: 0 0 auto;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .btn-ar-toggle.is-active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1e3a8a;
+    }
+    .gps-copy-btn {
+      height: 36px;
+      padding: 0 7px;
+      flex: 0 0 auto;
+      font-size: 0.66rem;
+      font-weight: 700;
+      line-height: 1.05;
+      text-align: center;
+      white-space: normal;
+      display: inline-flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
     .giorni-intervento-row {
       display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 0.85fr) minmax(0, 1.45fr);
       gap: 12px;
       margin-bottom: 12px;
       align-items: end;
@@ -1314,7 +1352,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1829,14 +1867,15 @@
       </div>
       <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
       <div style="margin-bottom: 12px;">
-        <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 8px; flex-wrap: nowrap;">
-          <div class="field" style="flex: 0 1 230px; min-width: 175px; max-width: 240px; margin-bottom: 0;">
+        <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 6px; flex-wrap: nowrap;">
+          <div class="field" style="flex: 1 1 165px; min-width: 130px; margin-bottom: 0;">
             <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
             <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
           </div>
           <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)" style="height: 36px; flex: 1 1 0; min-width: 0; white-space: nowrap; gap: 5px;">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
-          <button type="button" id="btnGpsSync" title="Sincronizza indirizzo e coordinate GPS e ricalcola costi spostamento" style="height: 36px; flex: 1 1 0; min-width: 0; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
+          <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
+          <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
+          <button type="button" id="btnGpsSync" title="Sincronizza indirizzo e coordinate GPS e ricalcola costi spostamento" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
         </div>
       </div>
 
@@ -1926,7 +1965,7 @@
         </div>
       </div>
 
-      <div class="costi-spostamento-grid">
+      <div class="costi-spostamento-grid" style="grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.05fr) minmax(0, 2.1fr);">
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante</label>
           <div class="carburante-input-wrap">
@@ -1942,25 +1981,25 @@
           </div>
         </div>
         <div class="field">
-          <label for="pedaggi">Pedaggi</label>
+          <label for="pedaggi">Pedaggi A/R</label>
           <div class="pedaggi-row-wrap">
             <div class="costo-euro-wrap">
               <span class="costo-euro-prefix">€</span>
               <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
             </div>
-            <button type="button" id="btnPedaggiAR" class="btn-ar-toggle" title="Raddoppia o ripristina il valore di Pedaggi" aria-pressed="false">A/R</button>
+            <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
           </div>
         </div>
-        <div class="field">
+      </div>
+
+      <div class="giorni-intervento-row">
+        <div class="field" style="margin-bottom:0;">
           <label for="totale_costi_spostamento">Totale Costi Spostamento</label>
           <div class="costo-euro-wrap totale-costi-wrap">
             <span class="costo-euro-prefix">€</span>
             <input type="text" id="totale_costi_spostamento" class="totale-costi-input" readonly value="0.00" />
           </div>
         </div>
-      </div>
-
-      <div class="giorni-intervento-row">
         <div class="field" style="margin-bottom:0;">
           <label for="giorni_intervento">Giorni intervento</label>
           <input type="number" id="giorni_intervento" min="0" step="1" placeholder="1" />
@@ -2146,7 +2185,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.5";
+const APP_RELEASE = "14.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2748,38 +2787,7 @@ function getGiorniIntervento() {
   return num;
 }
 
-let pedaggiArLocked = false;
-let pedaggiBaseValue = null;
 
-function setPedaggiArState(locked, baseVal = null) {
-  pedaggiArLocked = !!locked;
-  if (pedaggiArLocked) {
-    pedaggiBaseValue = (baseVal !== null && Number.isFinite(Number(baseVal))) ? Number(baseVal) : 0;
-  } else {
-    pedaggiBaseValue = null;
-  }
-  const btn = document.getElementById('btnPedaggiAR');
-  if (btn) {
-    btn.classList.toggle('is-active', pedaggiArLocked);
-    btn.setAttribute('aria-pressed', pedaggiArLocked ? 'true' : 'false');
-  }
-}
-
-function togglePedaggiAR() {
-  const pedEl = document.getElementById('pedaggi');
-  if (!pedEl) return;
-  const current = Math.max(0, parseFloat(pedEl.value) || 0);
-  if (!pedaggiArLocked) {
-    const base = current;
-    setPedaggiArState(true, base);
-    pedEl.value = (base * 2).toFixed(2);
-  } else {
-    const restoreVal = (pedaggiBaseValue !== null && Number.isFinite(pedaggiBaseValue)) ? pedaggiBaseValue : (current / 2);
-    setPedaggiArState(false, null);
-    pedEl.value = Math.max(0, restoreVal).toFixed(2);
-  }
-  aggiornaTotaleCostiSpostamento();
-}
 
 function aggiornaTotaleCostiSpostamento() {
   const costoKm = parseFloat(document.getElementById('costo_km_usura')?.value) || 0;
@@ -3500,7 +3508,6 @@ function fillForm(item) {
   document.getElementById('prezzo_carburante_litro').value = (Number(prezzoCarburanteVal) || 0).toFixed(2);
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
-  setPedaggiArState(false, null);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
@@ -6427,6 +6434,38 @@ await checkSession();
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
 
+  document.getElementById('btnCopiaCoordinate')?.addEventListener('click', async () => {
+    const coords = String(document.getElementById('coordinate_gps')?.value || '').trim();
+    if (!coords) {
+      await showInfoNoticeModal('Nessuna coordinata GPS presente nella scheda.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(coords);
+      await showInfoNoticeModal(`Coordinate copiate negli appunti:<br><b>${escapeHtml(coords)}</b>`);
+    } catch (_) {
+      await showInfoNoticeModal(`Copia manualmente queste coordinate:<br><b>${escapeHtml(coords)}</b>`);
+    }
+  });
+
+  document.getElementById('btnCopiaIndirizzo')?.addEventListener('click', async () => {
+    const ind = String(document.getElementById('indirizzo')?.value || '').trim();
+    const cap = String(document.getElementById('cap')?.value || '').trim();
+    const com = String(document.getElementById('comune')?.value || '').trim();
+    const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
+    const fullAddr = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : ''].filter(Boolean).join(', ');
+    if (!fullAddr) {
+      await showInfoNoticeModal('Nessun indirizzo presente nella scheda.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(fullAddr);
+      await showInfoNoticeModal(`Indirizzo copiato negli appunti:<br><b>${escapeHtml(fullAddr)}</b>`);
+    } catch (_) {
+      await showInfoNoticeModal(`Copia manualmente questo indirizzo:<br><b>${escapeHtml(fullAddr)}</b>`);
+    }
+  });
+
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
   document.getElementById('btnGpsSync').addEventListener('click', syncGpsAndAddress);
   let gpsManualTimer = null;
@@ -6464,15 +6503,12 @@ await checkSession();
     calcolaPrezziSuggeriti();
   });
 
-  document.getElementById('btnPedaggiAR')?.addEventListener('click', togglePedaggiAR);
   ['costo_tempo_tragitto', 'costo_km_usura', 'costo_carburante', 'pedaggi'].forEach(id => {
     const el = document.getElementById(id);
     el.addEventListener('input', () => {
-      if (id === 'pedaggi' && pedaggiArLocked) setPedaggiArState(false, null);
       aggiornaTotaleCostiSpostamento();
     });
     el.addEventListener('change', (e) => {
-      if (id === 'pedaggi' && pedaggiArLocked) setPedaggiArState(false, null);
       const val = Math.max(0, parseFloat(e.target.value) || 0);
       e.target.value = val.toFixed(2);
       aggiornaTotaleCostiSpostamento();

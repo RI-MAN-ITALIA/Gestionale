@@ -3069,7 +3069,7 @@ async function geocodeAndRoute() {
   return coords;
 }
 
-async function openViaMichelinRoute() {
+function openViaMichelinRoute() {
   const ind = cleanItalianStreetName(document.getElementById('indirizzo')?.value || '');
   const cap = String(document.getElementById('cap')?.value || '').trim();
   const com = cleanItalianComuneName(document.getElementById('comune')?.value || '');
@@ -3078,23 +3078,21 @@ async function openViaMichelinRoute() {
     .filter(Boolean)
     .join(', ');
 
-  let copied = false;
+  const url = 'https://www.viamichelin.it/itinerari?bounds=6.6266397~37.9157694~18.5203619~47.0924248&car=15633~Combo+Cargo~false~false~DIESEL~OPEL&currency=eur&distanceSystem=METRIC&energyPrice=2.2&filters=%7B%22ACCOMMODATION_RATE%22%3A7%7D&itinerary=%7B%22l%22%3A%22Via+Aldo+Moro+9%2C+10040+Druento%22%2C%22c%22%3A%7B%22lng%22%3A7.57888%2C%22lat%22%3A45.127163%7D%2C%22isDeparture%22%3Atrue%7D~%7B%22l%22%3A%22Via+Aldo+Moro+9%2C+10040+Druento%22%2C%22c%22%3A%7B%22lng%22%3A7.57888%2C%22lat%22%3A45.127163%7D%2C%22isArrival%22%3Atrue%7D&poiCategories=0&selectedRoute=0&traffic=CLOSINGS&travelMode=CAR&tripConstraint=NONE&zoiSettings=false~20';
+
   if (stopText && navigator.clipboard?.writeText) {
-    try {
-      await navigator.clipboard.writeText(stopText);
-      copied = true;
-    } catch (_) {
-      copied = false;
-    }
+    navigator.clipboard.writeText(stopText)
+      .then(() => {
+        showInfoNoticeModal(`Indirizzo copiato negli appunti:<br><b>${escapeHtml(stopText)}</b>`);
+      })
+      .catch(() => {
+        showInfoNoticeModal(`Non sono riuscito a copiare automaticamente l'indirizzo:<br><b>${escapeHtml(stopText)}</b>`);
+      });
+  } else if (stopText) {
+    showInfoNoticeModal(`Copia manualmente questo indirizzo:<br><b>${escapeHtml(stopText)}</b>`);
   }
 
-  const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
-
-  if (stopText && !copied) {
-    await showInfoNoticeModal(`Non sono riuscito a copiare l'indirizzo negli appunti: <b>${escapeHtml(stopText)}</b>`);
-  }
 }
 
 async function syncGpsAndAddress() {

@@ -524,12 +524,6 @@
       white-space: nowrap;
       line-height: 1.2;
     }
-    .cliente-name-cell {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      flex-wrap: nowrap;
-    }
     .map-flag-dots {
       display: inline-flex;
       align-items: center;
@@ -801,12 +795,6 @@
       color: #ffffff;
       border-color: #15803d;
     }
-    .leaflet-popup-content {
-      margin: 10px 12px;
-      line-height: 1.35;
-      font-size: 0.8rem;
-      max-width: 300px;
-    }
 
     #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
@@ -1012,30 +1000,6 @@
       color: var(--danger) !important;
       font-weight: 700 !important;
       padding-left: 24px !important;
-    }
-    .pedaggi-row-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      min-width: 0;
-    }
-    .pedaggi-row-wrap .costo-euro-wrap {
-      flex: 1 1 auto;
-      min-width: 0;
-    }
-    .btn-ar-toggle {
-      height: 36px;
-      padding: 0 9px;
-      flex: 0 0 auto;
-      font-size: 0.78rem;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .btn-ar-toggle.is-active {
-      background: #dbeafe;
-      border-color: #2563eb;
-      color: #1e3a8a;
     }
     .gps-copy-btn {
       height: 36px;
@@ -1363,7 +1327,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.0</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1954,24 +1918,24 @@
       <div class="costi-spostamento-grid">
         <div class="field">
           <label for="tempo_tragitto_ore">Tempo tragitto A/R (ore:min)</label>
-          <input type="text" id="tempo_tragitto_ore" inputmode="numeric" placeholder="0:00" value="0:00"  readonly/>
+          <input type="text" id="tempo_tragitto_ore" inputmode="numeric" placeholder="0:00" value="0:00" readonly />
         </div>
         <div class="field">
           <label for="costo_tempo_tragitto">Costo tempo (€30/h)</label>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
-            <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0.00"  readonly/>
+            <input type="number" id="costo_tempo_tragitto" class="costo-voce-input" min="0" step="0.01" value="0.00" readonly />
           </div>
         </div>
         <div class="field">
           <label for="km_tragitto">Km tragitto A/R</label>
-          <input type="number" id="km_tragitto" min="0" step="0.1" value="0.0"  readonly/>
+          <input type="number" id="km_tragitto" min="0" step="0.1" value="0.0" readonly />
         </div>
         <div class="field">
           <label for="costo_km_usura">Costo km (€0,25/km)</label>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
-            <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0.00"  readonly/>
+            <input type="number" id="costo_km_usura" class="costo-voce-input" min="0" step="0.01" value="0.00" readonly />
           </div>
         </div>
       </div>
@@ -1988,7 +1952,7 @@
           <label for="costo_carburante">Costo Carburante (15km/l*€2,2/l)</label>
           <div class="costo-euro-wrap">
             <span class="costo-euro-prefix">€</span>
-            <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0.00"  readonly/>
+            <input type="number" id="costo_carburante" class="costo-voce-input" min="0" step="0.01" value="0.00" readonly />
           </div>
         </div>
         <div class="field">
@@ -2035,11 +1999,11 @@
 
         <div class="euro-input-wrap">
           <span class="euro-prefix">€</span>
-          <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0"  readonly/>
+          <input type="number" id="prezzo_stimato" class="euro-input" min="0" step="0.01" value="0" readonly />
         </div>
         <div class="euro-input-wrap">
           <span class="euro-prefix">€</span>
-          <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0"  readonly/>
+          <input type="number" id="prezzo_medio" class="euro-input" min="0" step="0.01" value="0" readonly />
         </div>
 
         <div class="preventivo-btn-cell">
@@ -2197,7 +2161,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.7";
+const APP_RELEASE = "15.0";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2888,9 +2852,6 @@ function aggiornaDaModificaManualeCosti(formattaTempo = false) {
   aggiornaTotaleCostiSpostamento();
 }
 
-function lookupComuneInfo() {
-  return null;
-}
 
 
 const PROVINCIA_NOME_TO_SIGLA = {
@@ -3171,7 +3132,6 @@ async function syncGpsAndAddress() {
   }
 }
 
-function enrichAddressFieldsForRecord() {}
 
 async function ensureAutoGeoForRecord(record) {
   return record;
@@ -3901,16 +3861,6 @@ async function eliminaScheda() {
   await fetchInterventi();
 }
 
-function stepInputNumber(id, delta, decimals = 0) {
-  const el = document.getElementById(id);
-  if (!el) return;
-  const current = parseFloat(el.value) || 0;
-  const min = el.min !== '' ? parseFloat(el.min) : -Infinity;
-  const next = Math.max(min, current + delta);
-  el.value = decimals > 0 ? next.toFixed(decimals) : String(Math.round(next));
-  el.dispatchEvent(new Event('input', { bubbles: true }));
-  el.dispatchEvent(new Event('change', { bubbles: true }));
-}
 
 function formatComuneDueRighe(comune) {
   const raw = String(comune || '').trim();
@@ -4149,32 +4099,6 @@ function aggiornaIndicatoriOrdinamento() {
    FUNZIONI EXCEL: ESPORTA FILTRATO, GENERA MODELLO, IMPORTA + MODALE DUPLICATI
    ========================================================================= */
 
-function computeStoricoTotals(storicoList) {
-  const list = Array.isArray(storicoList) ? storicoList.filter(Boolean) : [];
-  let totalPrezzi = 0;
-  let totalAllOre = 0;
-  let totalLavOre = 0;
-  let totalOre = 0;
-  for (const entry of list) {
-    const p = Number(entry.prezzo) || 0;
-    const allOre = Number(entry.tempo_allestimento_ore) || 0;
-    const lavOre = Number(entry.tempo_lavaggio_ore) || 0;
-    const totOre = (entry.tempo_totale_ore !== undefined && entry.tempo_totale_ore !== null)
-      ? (Number(entry.tempo_totale_ore) || 0)
-      : (allOre + lavOre);
-    totalPrezzi += p;
-    totalAllOre += allOre;
-    totalLavOre += lavOre;
-    totalOre += totOre;
-  }
-  return {
-    count: list.length,
-    totalPrezzi: Number(totalPrezzi.toFixed(2)),
-    totalAllOre: Number(totalAllOre.toFixed(4)),
-    totalLavOre: Number(totalLavOre.toFixed(4)),
-    totalOre: Number(totalOre.toFixed(4))
-  };
-}
 
 function finalizeCalculatedRecordFields(record) {
   const provided = (record && record._excelProvided && typeof record._excelProvided === 'object')
@@ -4972,9 +4896,6 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
   });
 }
 
-function sleepMs(ms) {
-  return new Promise(resolve => setTimeout(resolve, ms));
-}
 
 async function importaExcelFile(file) {
   if (!supabaseClient || !currentUser) {
@@ -5360,8 +5281,7 @@ function renderMapMarkers() {
   if (activeMapEngine === 'google' && googleMap) {
     clearGoogleMarkers();
   } else {
-    if (!markersLayer) return;
-    markersLayer.clearLayers();
+    return;
   }
   updateMappaDropdownLabels();
 
@@ -5531,15 +5451,10 @@ function renderMapMarkers() {
         showMapDetailCard(item);
       });
       googleMarkers.push(gMarker);
-      continue;
     }
-
   }
 }
 
-function isConfermato(item) {
-  return item && item.stato === 'CONFERMATI ANNO IN CORSO';
-}
 
 function renderAdminBadges(item) {
   const riga1 = [

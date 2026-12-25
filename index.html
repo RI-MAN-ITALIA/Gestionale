@@ -822,30 +822,6 @@
       margin-bottom: 12px;
       align-items: end;
     }
-    .pedaggi-ar-wrap {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-    }
-    .pedaggi-ar-btn {
-      height: 36px;
-      min-width: 48px;
-      padding: 0 10px;
-      border-radius: 6px;
-      border: 1px solid var(--border);
-      background: #f1f5f9;
-      color: #334155;
-      font-size: 0.78rem;
-      font-weight: 800;
-      flex: 0 0 auto;
-      white-space: nowrap;
-    }
-    .pedaggi-ar-btn.is-active {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #ffffff;
-    }
     .costi-spostamento-grid .field {
       display: flex;
       flex-direction: column;
@@ -1338,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1967,12 +1943,9 @@
         </div>
         <div class="field">
           <label for="pedaggi">Pedaggi A/R</label>
-          <div class="pedaggi-ar-wrap">
-            <div class="costo-euro-wrap" style="flex: 1 1 auto;">
-              <span class="costo-euro-prefix">€</span>
-              <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
-            </div>
-            <button type="button" id="btnPedaggiAR" class="pedaggi-ar-btn" title="Raddoppia il pedaggio di sola andata (A/R)" aria-pressed="false">A/R</button>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
           </div>
         </div>
         <div class="field">
@@ -2170,7 +2143,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.6";
+const APP_RELEASE = "14.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2210,8 +2183,10 @@ let filtroMappa = 'TUTTI';
 const mappaStatiSelezionati = new Set(['CONFERMATI ANNO IN CORSO']);
 const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
+let map = null, markersLayer = null;
 let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWindow = null;
 let googleMapsLoadPromise = null;
+let activeMapEngine = 'google';
 let unlockedPinId = null;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
 
@@ -2351,7 +2326,9 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, borderColor, borderWidth
 async function initMap() {
   const mapEl = document.getElementById('map');
   if (!mapEl) return;
-const gmKey = getGoogleMapsApiKey();
+
+  activeMapEngine = 'google';
+  const gmKey = getGoogleMapsApiKey();
   const ok = gmKey ? await loadGoogleMapsSdk() : false;
 
   if (!ok) {
@@ -2855,6 +2832,11 @@ function aggiornaDaModificaManualeCosti(formattaTempo = false) {
   aggiornaTotaleCostiSpostamento();
 }
 
+function lookupComuneInfo() {
+  return null;
+}
+
+
 const PROVINCIA_NOME_TO_SIGLA = {
   'agrigento':'AG','alessandria':'AL','ancona':'AN','aosta':'AO','arezzo':'AR','ascoli piceno':'AP',
   'asti':'AT','avellino':'AV','bari':'BA','barletta-andria-trani':'BT','belluno':'BL','benevento':'BN',
@@ -2885,6 +2867,14 @@ function normalizzaSiglaProvincia(val) {
   const key = alpha.toLowerCase();
   return PROVINCIA_NOME_TO_SIGLA[key] || '';
 }
+
+function aggiornaConfermaIndirizzoGps() {}
+function aggiornaStileGpsApprox() {}
+
+
+
+
+function updateGeoButtonAlertState() {}
 
 async function computeRoadRouteFromSede(lat, lon) {
   const apiKey = getGoogleMapsApiKey();
@@ -3043,37 +3033,20 @@ async function geocodeAndRoute() {
   return coords;
 }
 
-function slugifyViaMichelinPart(parts) {
-  return parts
-    .join(' ')
-    .toLowerCase()
-    .normalize('NFD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-}
-
 function openViaMichelinRoute() {
+  const ind = cleanItalianStreetName(document.getElementById('indirizzo')?.value || '');
   const cap = String(document.getElementById('cap')?.value || '').trim();
   const com = cleanItalianComuneName(document.getElementById('comune')?.value || '');
   const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
-  if (!com) {
-    showInfoNoticeModal('Inserisci almeno il comune del cliente prima di aprire ViaMichelin.');
+  const stopParts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
+  const stopText = stopParts.join(', ');
+  if (!stopText) {
+    showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune del cliente prima di aprire ViaMichelin.');
     return;
   }
-  const originSlug = 'druento-10040-torino-piemonte-italia-to';
-  const destSlug = slugifyViaMichelinPart([com, cap, prov || 'to', 'italia']);
-  const url = `https://www.viamichelin.it/itinerari/risultati/${originSlug}-${destSlug}`;
+  const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
+  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-let pedaggiArActive = false;
-function setPedaggiArState(active) {
-  pedaggiArActive = !!active;
-  const btn = document.getElementById('btnPedaggiAR');
-  if (!btn) return;
-  btn.classList.toggle('is-active', pedaggiArActive);
-  btn.setAttribute('aria-pressed', pedaggiArActive ? 'true' : 'false');
 }
 
 async function syncGpsAndAddress() {
@@ -3130,6 +3103,12 @@ async function syncGpsAndAddress() {
   } finally {
     if (btn) btn.disabled = false;
   }
+}
+
+function enrichAddressFieldsForRecord() {}
+
+async function ensureAutoGeoForRecord(record) {
+  return record;
 }
 
 function haversineKm(lat1, lon1, lat2, lon2) {
@@ -3454,7 +3433,10 @@ function fillForm(item) {
   if (document.getElementById('provincia')) document.getElementById('provincia').value = normalizzaSiglaProvincia(item?.provincia || item?.comune || '');
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
-document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
+  aggiornaConfermaIndirizzoGps(item?.indirizzo_google_confermato || '');
+  aggiornaStileGpsApprox(false);
+
+  document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   document.getElementById('kw_totali').value = item?.kw_totali ?? 0;
   document.getElementById('disponibilita_acqua').checked = !!item?.disponibilita_acqua;
   document.getElementById('disponibilita_corrente').checked = !!item?.disponibilita_corrente;
@@ -3473,7 +3455,6 @@ document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   aggiornaEtichettaCarburante(Number(prezzoCarburanteVal) || DEFAULT_PREZZO_CARBURANTE);
   document.getElementById('costo_carburante').value = (Number(item?.costo_carburante) || 0).toFixed(2);
   document.getElementById('pedaggi').value = (Number(item?.pedaggi) || 0).toFixed(2);
-  setPedaggiArState(false);
   const giorniEl = document.getElementById('giorni_intervento');
   if (giorniEl) {
     const gRaw = item?.giorni_intervento;
@@ -3536,6 +3517,7 @@ document.getElementById('n_moduli').value = item?.n_moduli ?? 0;
   } else {
     lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
   }
+  updateGeoButtonAlertState(null);
 }
 
 let isSavingScheda = false;
@@ -4659,7 +4641,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     'CONFERMATO ANNO IN CORSO': 'CONFERMATI ANNO IN CORSO',
     'CONFERMATI ANNO SUCCESSIVO': 'CONFERMATI ANNO SUCCESSIVO',
     'PREVENTIVO IN ATTESA': 'PREVENTIVI IN ATTESA',
-    
+    'PREVENTIVI IN ATTESA': 'PREVENTIVI IN ATTESA',
     'RIFIUTATO': 'RIFIUTATI',
     'RIFIUTATI': 'RIFIUTATI',
     'DA CONTATTARE': 'DA CONTATTARE'
@@ -5033,11 +5015,13 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
-finalizeCalculatedRecordFields(upd);
+      await ensureAutoGeoForRecord(upd, true);
+      finalizeCalculatedRecordFields(upd);
       delete upd._excelProvided;
     }
     for (const ins of toInsert) {
-finalizeCalculatedRecordFields(ins);
+      await ensureAutoGeoForRecord(ins, true);
+      finalizeCalculatedRecordFields(ins);
       delete ins._excelProvided;
     }
 
@@ -5307,8 +5291,12 @@ function clearGoogleMarkers() {
 }
 
 function renderMapMarkers() {
-  if (!googleMap) return;
-  clearGoogleMarkers();
+  if (activeMapEngine === 'google' && googleMap) {
+    clearGoogleMarkers();
+  } else {
+    if (!markersLayer) return;
+    markersLayer.clearLayers();
+  }
   updateMappaDropdownLabels();
 
   const useMultiStateColors = mappaStatiSelezionati.size > 1;
@@ -5402,7 +5390,8 @@ function renderMapMarkers() {
     if (isUnlocked) {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
-    let cLeft = '#38bdf8', cRight = '#38bdf8', bCol = '#ffffff', bWidth = 2;
+    if (activeMapEngine === 'google' && googleMap) {
+      let cLeft = '#38bdf8', cRight = '#38bdf8', bCol = '#ffffff', bWidth = 2;
       if (useMultiStateColors) {
         const statoCol = STATO_COLORS[item.stato] || '#2563eb';
         cLeft = statoCol; cRight = statoCol; bCol = '#ffffff'; bWidth = 2;
@@ -5452,7 +5441,8 @@ function renderMapMarkers() {
         if (selectedId === item.id) {
           const gpsEl = document.getElementById('coordinate_gps');
           if (gpsEl) gpsEl.value = newGps;
-}
+          aggiornaStileGpsApprox(false);
+        }
         if (supabaseClient && currentUser && item.id) {
           const { error } = await supabaseClient
             .from('interventi')
@@ -5475,7 +5465,10 @@ function renderMapMarkers() {
         showMapDetailCard(item);
       });
       googleMarkers.push(gMarker);
-}
+      continue;
+    }
+
+  }
 }
 
 function isConfermato(item) {
@@ -6157,7 +6150,9 @@ await checkSession();
     } catch (err) {
       console.warn('Errore recupero dettagli comune:', err);
     }
-geocodeAndRoute();
+
+    updateGeoButtonAlertState(false);
+    geocodeAndRoute();
   });
 
   const indirizzoInput = document.getElementById('indirizzo');
@@ -6386,24 +6381,6 @@ geocodeAndRoute();
   });
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
-  document.getElementById('btnPedaggiAR')?.addEventListener('click', () => {
-    const pedEl = document.getElementById('pedaggi');
-    if (!pedEl) return;
-    const current = Math.max(0, parseFloat(pedEl.value) || 0);
-    if (!pedaggiArActive) {
-      pedEl.dataset.soloAndataPedaggi = current.toFixed(2);
-      pedEl.value = (current * 2).toFixed(2);
-      setPedaggiArState(true);
-    } else {
-      const base = parseFloat(pedEl.dataset.soloAndataPedaggi);
-      pedEl.value = Number.isFinite(base) ? base.toFixed(2) : (current / 2).toFixed(2);
-      setPedaggiArState(false);
-    }
-    aggiornaTotaleCostiSpostamento();
-  });
-  document.getElementById('pedaggi')?.addEventListener('input', () => {
-    if (pedaggiArActive) setPedaggiArState(false);
-  });
   document.getElementById('btnGpsSync').addEventListener('click', syncGpsAndAddress);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {

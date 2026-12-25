@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.4</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2935,7 +2935,7 @@ function cleanItalianStreetName(raw) {
   let s = String(raw || '').trim();
   if (!s) return '';
   s = s.replace(/\bV\.le\b/gi, 'Viale')
-       .replace(/\bV\.\s*(?=A-ZÀ-ÖØ-Þ)/gi, 'Via ')
+       .replace(/\bV\.\s*(?=[A-ZÀ-ÖØ-Þ])/gi, 'Via ')
        .replace(/\bC\.so\b/gi, 'Corso')
        .replace(/\bP\.za\b/gi, 'Piazza')
        .replace(/\bP\.le\b/gi, 'Piazzale')
@@ -3045,7 +3045,8 @@ function openViaMichelinRoute() {
     return;
   }
   const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  // ViaMichelin supporta itinerari multi-tappa tramite parametri query e/o percorso; usiamo una URL compatibile con A/R passando dal cliente
+  const url = `https://www.viamichelin.it/itinerari?departure=${encodeURIComponent(originText)}&steps=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -3057,56 +3058,74 @@ async function syncGpsAndAddress() {
   const provEl = document.getElementById('provincia');
   const gpsEl = document.getElementById('coordinate_gps');
 
-  const coords = parseGpsString(gpsEl?.value || '');
-  const hasAddress = !!(String(indEl?.value || '').trim() || String(comEl?.value || '').trim());
+  const rawInd = String(indEl?.value || '').trim();
+  const rawCom = String(comEl?.value || '').trim();
+  const rawCap = String(capEl?.value || '').trim();
+  const rawProv = String(provEl?.value || '').trim();
+  const rawGps = String(gpsEl?.value || '').trim();
+
+  const coords = parseGpsString(rawGps);
+  const hasAddress = !!(rawInd || rawCom);
 
   if (!coords && !hasAddress) {
-    await showInfoNoticeModal('Inserisci l\'indirizzo/comune oppure le coordinate GPS per sincronizzare.');
+    await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune, oppure le coordinate GPS.');
     return;
   }
 
+  // Pulizia immediata dei campi testuali
+  const cleanedInd = rawInd ? cleanItalianStreetName(rawInd) : '';
+  const cleanedCom = rawCom ? cleanItalianComuneName(rawCom) : '';
+  const cleanedProv = rawProv ? (normalizzaSiglaProvincia(rawProv) || rawProv.toUpperCase().slice(0, 2)) : '';
+  if (indEl && cleanedInd) indEl.value = cleanedInd;
+  if (comEl && cleanedCom) comEl.value = cleanedCom;
+  if (provEl && cleanedProv) provEl.value = cleanedProv;
+
   if (btn) btn.disabled = true;
   try {
-    let resolvedCoords = coords;
-    if (hasAddress && !coords) {
-      const cleanedInd = cleanItalianStreetName(indEl?.value || '');
-      const cleanedCom = cleanItalianComuneName(comEl?.value || '');
-      const capVal = String(capEl?.value || '').trim();
-      const provVal = normalizzaSiglaProvincia(provEl?.value || '');
-      const query = [cleanedInd, [capVal, cleanedCom].filter(Boolean).join(' '), provVal ? `(${provVal})` : '', 'Italia'].filter(Boolean).join(', ');
-      const geo = await geocodeAddressToCoords(query);
+    let updatedCoords = coords;
+    let geoOk = false;
+
+    if (hasAddress) {
+      const queryParts = [
+        cleanedInd,
+        [rawCap, cleanedCom].filter(Boolean).join(' '),
+        cleanedProv ? `(${cleanedProv})` : '',
+        'Italia'
+      ].filter(Boolean);
+      const geo = await geocodeAddressToCoords(queryParts.join(', '));
       if (geo) {
+        geoOk = true;
         if (indEl && geo.indirizzo) indEl.value = geo.indirizzo;
         if (comEl && geo.comune) comEl.value = geo.comune;
         if (capEl && geo.cap) capEl.value = geo.cap;
         if (provEl && geo.provincia) provEl.value = geo.provincia;
-        if (gpsEl) gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
-        resolvedCoords = { lat: geo.lat, lon: geo.lon };
-      } else {
-        if (indEl && cleanedInd) indEl.value = cleanedInd;
-        if (comEl && cleanedCom) comEl.value = cleanedCom;
-        if (provEl && provVal) provEl.value = provVal;
+        if (gpsEl && Number.isFinite(geo.lat) && Number.isFinite(geo.lon)) {
+          gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
+          updatedCoords = { lat: geo.lat, lon: geo.lon };
+        }
       }
-    } else if (coords && !hasAddress) {
-      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
-      if (rev) {
-        if (indEl && rev.indirizzo) indEl.value = rev.indirizzo;
-        if (comEl && rev.comune) comEl.value = rev.comune;
-        if (capEl && rev.cap) capEl.value = rev.cap;
-        if (provEl && rev.provincia) provEl.value = rev.provincia;
-      }
-    } else if (hasAddress && coords) {
-      if (indEl) indEl.value = cleanItalianStreetName(indEl.value);
-      if (comEl) comEl.value = cleanItalianComuneName(comEl.value);
-      if (provEl && provEl.value) provEl.value = normalizzaSiglaProvincia(provEl.value);
     }
 
-    if (resolvedCoords) {
-      await geocodeAndRoute();
-      await showInfoNoticeModal('Sincronizzazione GPS e calcolo costi spostamento completati.');
-    } else {
+    if (!geoOk && coords) {
+      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
+      if (rev) {
+        geoOk = true;
+        if (indEl && rev.indirizzo && !indEl.value.trim()) indEl.value = rev.indirizzo;
+        if (comEl && rev.comune && !comEl.value.trim()) comEl.value = rev.comune;
+        if (capEl && rev.cap && !capEl.value.trim()) capEl.value = rev.cap;
+        if (provEl && rev.provincia && !provEl.value.trim()) provEl.value = rev.provincia;
+      }
+    }
+
+    if (updatedCoords) {
+      const route = await computeRoadRouteFromSede(updatedCoords.lat, updatedCoords.lon);
+      ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, null);
+      lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
       calcolaPrezziSuggeriti();
-      await showInfoNoticeModal('Indirizzo ripulito, ma non è stato possibile ricavare le coordinate GPS. Controlla la chiave Google Maps o inserisci le coordinate manualmente.');
+    } else if (!geoOk) {
+      await showInfoNoticeModal(
+        'Indirizzo ripulito, ma non è stato possibile recuperare le coordinate GPS automaticamente.<br><span class="small-note">Verifica la chiave Google Maps nelle impostazioni o inserisci le coordinate a mano.</span>'
+      );
     }
   } finally {
     if (btn) btn.disabled = false;

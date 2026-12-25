@@ -814,13 +814,24 @@
     .form-grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
     .form-grid-2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
 
-    /* Griglia uniforme a 4 colonne uguali per tutte le 8 celle Costi Spostamento */
+    /* Griglia uniforme a 4 colonne uguali per le 2 righe Costi Spostamento */
     .costi-spostamento-grid {
       display: grid;
       grid-template-columns: repeat(4, minmax(0, 1fr));
       gap: 12px;
       margin-bottom: 12px;
       align-items: end;
+    }
+    .costi-spostamento-row-2 {
+      grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    }
+    #btnPedaggiViaMichelin {
+      height: 36px;
+      padding: 0 8px;
+      width: 100%;
+      font-size: 0.78rem;
+      white-space: nowrap;
+      gap: 4px;
     }
     .costi-spostamento-grid .field {
       display: flex;
@@ -1965,7 +1976,7 @@
         </div>
       </div>
 
-      <div class="costi-spostamento-grid" style="grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.05fr) minmax(0, 2.1fr);">
+      <div class="costi-spostamento-grid costi-spostamento-row-2">
         <div class="field">
           <label for="prezzo_carburante_litro">Prezzo Carburante</label>
           <div class="carburante-input-wrap">
@@ -1982,13 +1993,14 @@
         </div>
         <div class="field">
           <label for="pedaggi">Pedaggi A/R</label>
-          <div class="pedaggi-row-wrap">
-            <div class="costo-euro-wrap">
-              <span class="costo-euro-prefix">€</span>
-              <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
-            </div>
-            <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
+          <div class="costo-euro-wrap">
+            <span class="costo-euro-prefix">€</span>
+            <input type="number" id="pedaggi" class="costo-voce-input" min="0" step="0.01" value="0.00" />
           </div>
+        </div>
+        <div class="field">
+          <label aria-hidden="true" style="visibility:hidden;">Pedaggi</label>
+          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
         </div>
       </div>
 
@@ -2185,7 +2197,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.6";
+const APP_RELEASE = "14.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,

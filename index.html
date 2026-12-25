@@ -1314,7 +1314,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 14.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 14.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1834,8 +1834,9 @@
             <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
             <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
           </div>
-          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 38px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-          <button type="button" id="btnRicalcolaGeo" style="height: 38px; white-space: nowrap; flex: 0 0 auto;">Calcola GPS &amp; Percorso</button>
+          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)" style="height: 36px; flex: 1 1 0; min-width: 0; white-space: nowrap; gap: 5px;">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
+          <button type="button" id="btnGpsSync" title="Sincronizza indirizzo e coordinate GPS e ricalcola costi spostamento" style="height: 36px; flex: 1 1 0; min-width: 0; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
         </div>
       </div>
 
@@ -2142,7 +2143,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.3";
+const APP_RELEASE = "14.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2884,7 +2885,7 @@ async function computeRoadRouteFromSede(lat, lon) {
         headers: {
           'Content-Type': 'application/json',
           'X-Goog-Api-Key': apiKey,
-          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration,routes.travelAdvisory.tollInfo'
+          'X-Goog-FieldMask': 'routes.distanceMeters,routes.duration'
         },
         body: JSON.stringify({
           origin: {
@@ -2895,7 +2896,6 @@ async function computeRoadRouteFromSede(lat, lon) {
           },
           travelMode: 'DRIVE',
           routingPreference: 'TRAFFIC_UNAWARE',
-          extraComputations: ['TOLLS'],
           languageCode: 'it-IT',
           units: 'METRIC'
         })
@@ -2909,18 +2909,7 @@ async function computeRoadRouteFromSede(lat, lon) {
           const durSec = parseFloat(durStr.replace('s', '')) || 0;
           const kmAr = Number(((distMeters / 1000) * 2).toFixed(1));
           const tempoOre = Number(((durSec / 3600) * 2).toFixed(4));
-          const tollInfo = route.travelAdvisory?.tollInfo;
-          let pedaggiAr = null;
-          if (tollInfo && Array.isArray(tollInfo.estimatedPrice) && tollInfo.estimatedPrice.length > 0) {
-            const p = tollInfo.estimatedPrice[0];
-            const units = Number(p.units) || 0;
-            const nanos = Number(p.nanos) || 0;
-            const tollOneWay = units + (nanos / 1e9);
-            if (tollOneWay >= 0) {
-              pedaggiAr = Number((tollOneWay * 2).toFixed(2));
-            }
-          }
-          return { kmAr, tempoOre, pedaggiAr, source: 'routes_api' };
+          return { kmAr, tempoOre, source: 'routes_api' };
         }
       }
     } catch (err) {
@@ -2930,33 +2919,190 @@ async function computeRoadRouteFromSede(lat, lon) {
   const distKm = haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, lat, lon);
   const kmAr = Number((distKm * 2 * 1.25).toFixed(1));
   const tempoOre = Number((kmAr / 65).toFixed(4));
-  return { kmAr, tempoOre, pedaggiAr: null, source: 'fallback' };
+  return { kmAr, tempoOre, source: 'fallback' };
 }
 
-async function geocodeAndRoute(preserveManualPedaggi = false) {
-  const gpsEl = document.getElementById('coordinate_gps');
-  const gpsRaw = (gpsEl?.value || '').trim();
-  const parts = gpsRaw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
-  let lat = null, lon = null;
-  if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
-    lat = parts[0];
-    lon = parts[1];
-  }
-  if (lat !== null && lon !== null) {
-    const route = await computeRoadRouteFromSede(lat, lon);
-    const pedEl = document.getElementById('pedaggi');
-    const currentPed = parseFloat(pedEl?.value) || 0;
-    const shouldSetPedaggi = !preserveManualPedaggi || currentPed === 0;
-    const nextPedaggi = (shouldSetPedaggi && route.pedaggiAr !== null) ? route.pedaggiAr : null;
-    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, nextPedaggi);
-    if (nextPedaggi !== null && pedEl) {
-      pedEl.value = nextPedaggi.toFixed(2);
-      aggiornaTotaleCostiSpostamento();
+function parseGpsString(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return null;
+  const parts = s.split(',').map(p => parseFloat(p.replace(',', '.').trim()));
+  if (parts.length !== 2 || !Number.isFinite(parts[0]) || !Number.isFinite(parts[1])) return null;
+  if (Math.abs(parts[0]) > 90 || Math.abs(parts[1]) > 180) return null;
+  return { lat: parts[0], lon: parts[1] };
+}
+
+function cleanItalianStreetName(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/\bV\.le\b/gi, 'Viale')
+       .replace(/\bV\.\s*(?=A-ZÀ-ÖØ-Þ)/gi, 'Via ')
+       .replace(/\bC\.so\b/gi, 'Corso')
+       .replace(/\bP\.za\b/gi, 'Piazza')
+       .replace(/\bP\.le\b/gi, 'Piazzale')
+       .replace(/\bStr\.\b/gi, 'Strada')
+       .replace(/\bLoc\.\b/gi, 'Località')
+       .replace(/\bFraz\.\b/gi, 'Frazione');
+  s = s.replace(/\b(interno|int\.?|scala|sc\.?|piano|p\.?|appartamento|app\.?)\s*[a-z0-9]+/gi, '');
+  s = s.replace(/\s+,/g, ',').replace(/,\s*,+/g, ',').replace(/\s{2,}/g, ' ').trim();
+  s = s.replace(/(^|[\s'’\/-])([a-zà-öø-ÿ])/g, (_, sep, ch) => sep + ch.toUpperCase());
+  return s;
+}
+
+function cleanItalianComuneName(raw) {
+  let s = String(raw || '').trim();
+  if (!s) return '';
+  s = s.replace(/\s*\([A-Za-z]{2}\)\s*$/, '').trim();
+  s = s.replace(/(^|[\s'’\/-])([a-zà-öø-ÿ])/g, (_, sep, ch) => sep + ch.toUpperCase());
+  return s;
+}
+
+async function geocodeAddressToCoords(addressQuery) {
+  const apiKey = getGoogleMapsApiKey();
+  if (!apiKey || !addressQuery) return null;
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(addressQuery)}&region=it&language=it&key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const res = Array.isArray(data?.results) ? data.results[0] : null;
+    if (!res?.geometry?.location) return null;
+    const comps = Array.isArray(res.address_components) ? res.address_components : [];
+    let route = '', streetNumber = '', comune = '', provincia = '', cap = '';
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!route && types.includes('route')) route = c.long_name || c.short_name || '';
+      if (!streetNumber && types.includes('street_number')) streetNumber = c.long_name || c.short_name || '';
+      if (!comune && types.includes('locality')) comune = c.long_name || c.short_name || '';
+      if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
+      if (!cap && types.includes('postal_code')) cap = String(c.long_name || c.short_name || '').replace(/[^\d]/g, '').slice(0, 5);
     }
+    const indirizzo = cleanItalianStreetName(route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : addressQuery);
+    comune = cleanItalianComuneName(comune);
+    return {
+      lat: Number(res.geometry.location.lat),
+      lon: Number(res.geometry.location.lng),
+      indirizzo,
+      comune,
+      provincia,
+      cap
+    };
+  } catch (err) {
+    console.warn('Geocoding indirizzo fallito:', err);
+    return null;
+  }
+}
+
+async function reverseGeocodeCoordsToAddress(lat, lon) {
+  const apiKey = getGoogleMapsApiKey();
+  if (!apiKey || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(lat + ',' + lon)}&result_type=street_address|route|premise|locality&language=it&key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const res = Array.isArray(data?.results) ? data.results[0] : null;
+    if (!res) return null;
+    const comps = Array.isArray(res.address_components) ? res.address_components : [];
+    let route = '', streetNumber = '', comune = '', provincia = '', cap = '';
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!route && types.includes('route')) route = c.long_name || c.short_name || '';
+      if (!streetNumber && types.includes('street_number')) streetNumber = c.long_name || c.short_name || '';
+      if (!comune && types.includes('locality')) comune = c.long_name || c.short_name || '';
+      if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
+      if (!cap && types.includes('postal_code')) cap = String(c.long_name || c.short_name || '').replace(/[^\d]/g, '').slice(0, 5);
+    }
+    const indirizzo = cleanItalianStreetName(route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : (res.formatted_address || ''));
+    comune = cleanItalianComuneName(comune);
+    return { indirizzo, comune, provincia, cap };
+  } catch (err) {
+    console.warn('Reverse geocoding fallito:', err);
+    return null;
+  }
+}
+
+async function geocodeAndRoute() {
+  const gpsEl = document.getElementById('coordinate_gps');
+  const coords = parseGpsString(gpsEl?.value || '');
+  if (coords) {
+    const route = await computeRoadRouteFromSede(coords.lat, coords.lon);
+    ricalcolaCostiDaTragitto(route.tempoOre, route.kmAr, null);
     lastGeoStatus = { checked: true, ok: true, approx: route.source !== 'routes_api', reason: route.source };
   }
   calcolaPrezziSuggeriti();
-  return (lat !== null && lon !== null) ? { lat, lon } : null;
+  return coords;
+}
+
+function openViaMichelinRoute() {
+  const ind = cleanItalianStreetName(document.getElementById('indirizzo')?.value || '');
+  const cap = String(document.getElementById('cap')?.value || '').trim();
+  const com = cleanItalianComuneName(document.getElementById('comune')?.value || '');
+  const prov = normalizzaSiglaProvincia(document.getElementById('provincia')?.value || '');
+  const stopParts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
+  const stopText = stopParts.join(', ');
+  if (!stopText) {
+    showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune del cliente prima di aprire ViaMichelin.');
+    return;
+  }
+  const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
+  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+async function syncGpsAndAddress() {
+  const btn = document.getElementById('btnGpsSync');
+  const indEl = document.getElementById('indirizzo');
+  const comEl = document.getElementById('comune');
+  const capEl = document.getElementById('cap');
+  const provEl = document.getElementById('provincia');
+  const gpsEl = document.getElementById('coordinate_gps');
+
+  const coords = parseGpsString(gpsEl?.value || '');
+  const hasAddress = !!(String(indEl?.value || '').trim() || String(comEl?.value || '').trim());
+
+  if (!coords && !hasAddress) {
+    await showInfoNoticeModal('Inserisci l\'indirizzo/comune oppure le coordinate GPS per sincronizzare.');
+    return;
+  }
+
+  if (btn) btn.disabled = true;
+  try {
+    if (hasAddress && !coords) {
+      const cleanedInd = cleanItalianStreetName(indEl?.value || '');
+      const cleanedCom = cleanItalianComuneName(comEl?.value || '');
+      const capVal = String(capEl?.value || '').trim();
+      const provVal = normalizzaSiglaProvincia(provEl?.value || '');
+      const query = [cleanedInd, [capVal, cleanedCom].filter(Boolean).join(' '), provVal ? `(${provVal})` : '', 'Italia'].filter(Boolean).join(', ');
+      const geo = await geocodeAddressToCoords(query);
+      if (geo) {
+        if (indEl && geo.indirizzo) indEl.value = geo.indirizzo;
+        if (comEl && geo.comune) comEl.value = geo.comune;
+        if (capEl && geo.cap) capEl.value = geo.cap;
+        if (provEl && geo.provincia) provEl.value = geo.provincia;
+        if (gpsEl) gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
+      } else {
+        if (indEl && cleanedInd) indEl.value = cleanedInd;
+        if (comEl && cleanedCom) comEl.value = cleanedCom;
+        if (provEl && provVal) provEl.value = provVal;
+      }
+    } else if (coords && !hasAddress) {
+      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
+      if (rev) {
+        if (indEl && rev.indirizzo) indEl.value = rev.indirizzo;
+        if (comEl && rev.comune) comEl.value = rev.comune;
+        if (capEl && rev.cap) capEl.value = rev.cap;
+        if (provEl && rev.provincia) provEl.value = rev.provincia;
+      }
+    } else if (hasAddress && coords) {
+      if (indEl) indEl.value = cleanItalianStreetName(indEl.value);
+      if (comEl) comEl.value = cleanItalianComuneName(comEl.value);
+      if (provEl && provEl.value) provEl.value = normalizzaSiglaProvincia(provEl.value);
+    }
+
+    await geocodeAndRoute();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function enrichAddressFieldsForRecord() {}
@@ -6006,7 +6152,7 @@ await checkSession();
     }
 
     updateGeoButtonAlertState(false);
-    geocodeAndRoute(true);
+    geocodeAndRoute();
   });
 
   const indirizzoInput = document.getElementById('indirizzo');
@@ -6206,7 +6352,7 @@ await checkSession();
       } catch (err) {
         console.warn('Errore recupero dettagli indirizzo:', err);
       }
-      await geocodeAndRoute(true);
+      await geocodeAndRoute();
     });
   }
 
@@ -6234,14 +6380,15 @@ await checkSession();
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
 
-  document.getElementById('btnRicalcolaGeo').addEventListener('click', () => geocodeAndRoute(false));
+  document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
+  document.getElementById('btnGpsSync').addEventListener('click', syncGpsAndAddress);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();
     const parts = raw.split(',').map(s => parseFloat(s.replace(',', '.').trim()));
     if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
       if (gpsManualTimer) clearTimeout(gpsManualTimer);
-      gpsManualTimer = setTimeout(() => geocodeAndRoute(true), 450);
+      gpsManualTimer = setTimeout(() => geocodeAndRoute(), 450);
     }
   });
 

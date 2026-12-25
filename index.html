@@ -1327,7 +1327,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2161,7 +2161,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.1";
+const APP_RELEASE = "15.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3035,6 +3035,230 @@ async function reverseGeocodeCoordsToAddress(lat, lon) {
   } catch (err) {
     console.warn('Reverse geocoding fallito:', err);
     return null;
+  }
+}
+
+
+function sanitizeProvinciaInput(raw) {
+  const s = String(raw || '').trim();
+  if (!s) return '';
+  const cleanedPrefix = s.replace(/^(?:es\.?|prov\.?|provincia\s+di)\s*/i, '').trim();
+  return normalizzaSiglaProvincia(cleanedPrefix) || normalizzaSiglaProvincia(s) || '';
+}
+
+function sanitizeCapInput(raw) {
+  const digits = String(raw || '').replace(/[^\d]/g, '');
+  if (digits.length >= 5) return digits.slice(0, 5);
+  return '';
+}
+
+function sanitizeAddressFieldsForSync() {
+  const comuneEl = document.getElementById('comune');
+  const capEl = document.getElementById('cap');
+  const provEl = document.getElementById('provincia');
+  const indEl = document.getElementById('indirizzo');
+
+  let comune = cleanItalianComuneName(comuneEl?.value || '');
+  // Se nel comune è rimasta una sigla tipo "(TO)" o " - TO", estrai provincia se manca
+  const provFromComuneMatch = (comuneEl?.value || '').match(/\(([A-Za-z]{2})\)\s*$/);
+  let provincia = sanitizeProvinciaInput(provEl?.value || '');
+  if (!provincia && provFromComuneMatch) {
+    provincia = normalizzaSiglaProvincia(provFromComuneMatch[1]);
+  }
+  if (!provincia && comune) {
+    provincia = normalizzaSiglaProvincia(comune);
+  }
+
+  let cap = sanitizeCapInput(capEl?.value || '');
+  let indirizzo = cleanItalianStreetName(indEl?.value || '');
+
+  // Se nell'indirizzo c'è una virgola con CAP/Comune incollati, ripulisci la parte via/civico
+  if (indirizzo && comune && indirizzo.toLowerCase().includes(comune.toLowerCase())) {
+    indirizzo = indirizzo.split(',')[0].trim();
+  }
+
+  if (comuneEl) comuneEl.value = comune;
+  if (capEl && cap) capEl.value = cap;
+  if (provEl && provincia) provEl.value = provincia;
+  if (indEl) indEl.value = indirizzo;
+
+  return { comune, cap, provincia, indirizzo };
+}
+
+async function resolvePlaceViaAutocompleteAndDetails(queryText, preferredTypes = ['street_address', 'route', 'premise'], scopeComune = '') {
+  const apiKey = getGoogleMapsApiKey();
+  const q = String(queryText || '').trim();
+  if (!apiKey || !q) return null;
+
+  try {
+    const body = {
+      input: scopeComune ? `${q}, ${scopeComune}, Italia` : `${q}, Italia`,
+      includedRegionCodes: ['it'],
+      languageCode: 'it'
+    };
+    if (Array.isArray(preferredTypes) && preferredTypes.length) {
+      body.includedPrimaryTypes = preferredTypes;
+    }
+
+    const resp = await fetch('https://places.googleapis.com/v1/places:autocomplete', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Goog-Api-Key': apiKey
+      },
+      body: JSON.stringify(body)
+    });
+    if (!resp.ok) return null;
+
+    const data = await resp.json();
+    const suggestions = Array.isArray(data?.suggestions) ? data.suggestions : [];
+    const firstPred = suggestions.map(s => s?.placePrediction).find(p => p && p.placeId);
+    if (!firstPred) return null;
+
+    const detResp = await fetch(
+      `https://places.googleapis.com/v1/places/${encodeURIComponent(firstPred.placeId)}?fields=addressComponents,location,formattedAddress&languageCode=it`,
+      {
+        method: 'GET',
+        headers: { 'X-Goog-Api-Key': apiKey }
+      }
+    );
+    if (!detResp.ok) return null;
+
+    const det = await detResp.json();
+    const comps = Array.isArray(det?.addressComponents) ? det.addressComponents : [];
+    let route = '', streetNumber = '', comune = '', provincia = '', cap = '', admin3 = '', postalTown = '';
+
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!route && types.includes('route')) route = c.longText || c.shortText || '';
+      if (!streetNumber && types.includes('street_number')) streetNumber = c.longText || c.shortText || '';
+      if (!comune && types.includes('locality')) comune = c.longText || c.shortText || '';
+      if (!admin3 && types.includes('administrative_area_level_3')) admin3 = c.longText || c.shortText || '';
+      if (!postalTown && types.includes('postal_town')) postalTown = c.longText || c.shortText || '';
+      if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.shortText || c.longText || '');
+      if (!cap && types.includes('postal_code')) cap = String(c.longText || c.shortText || '').replace(/[^\d]/g, '').slice(0, 5);
+    }
+    if (!comune) comune = admin3 || postalTown || '';
+
+    const indirizzo = cleanItalianStreetName(
+      route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : (firstPred.structuredFormat?.mainText?.text || q)
+    );
+    comune = cleanItalianComuneName(comune);
+    const lat = typeof det?.location?.latitude === 'number' ? det.location.latitude : null;
+    const lon = typeof det?.location?.longitude === 'number' ? det.location.longitude : null;
+
+    return { indirizzo, comune, provincia, cap, lat, lon };
+  } catch (err) {
+    console.warn('GPS Sync Places lookup error:', err);
+    return null;
+  }
+}
+
+async function runGpsSync() {
+  const btn = document.getElementById('btnGpsSync');
+  const prevHtml = btn ? btn.innerHTML : '';
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Sync...';
+  }
+
+  try {
+    const cleaned = sanitizeAddressFieldsForSync();
+    const { comune, cap, provincia, indirizzo } = cleaned;
+
+    if (!comune && !indirizzo) {
+      await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> prima di usare GPS Sync.');
+      return;
+    }
+
+    const candidates = [];
+    if (indirizzo && comune) {
+      candidates.push([indirizzo, cap, comune, provincia, 'Italia'].filter(Boolean).join(', '));
+      candidates.push([indirizzo, comune, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+    if (indirizzo && !comune) {
+      candidates.push([indirizzo, cap, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+    if (comune) {
+      candidates.push([comune, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+
+    let resolved = null;
+    if (indirizzo) {
+      resolved = await resolvePlaceViaAutocompleteAndDetails(
+        indirizzo,
+        ['street_address', 'route', 'premise'],
+        [comune, provincia].filter(Boolean).join(' ')
+      );
+    }
+
+    if (!resolved || (!resolved.cap && !resolved.provincia && resolved.lat === null)) {
+      for (const q of candidates) {
+        const geo = await geocodeAddressToCoords(q);
+        if (geo && (geo.cap || geo.provincia || (Number.isFinite(geo.lat) && Number.isFinite(geo.lon)))) {
+          resolved = {
+            indirizzo: geo.indirizzo || indirizzo,
+            comune: geo.comune || comune,
+            provincia: geo.provincia || provincia,
+            cap: geo.cap || cap,
+            lat: geo.lat,
+            lon: geo.lon
+          };
+          if (geo.cap && geo.provincia && geo.comune) break;
+        }
+      }
+    }
+
+    if (!resolved && comune) {
+      const comPlace = await resolvePlaceViaAutocompleteAndDetails(
+        comune,
+        ['locality', 'administrative_area_level_3'],
+        provincia
+      );
+      if (comPlace) {
+        resolved = {
+          indirizzo: indirizzo,
+          comune: comPlace.comune || comune,
+          provincia: comPlace.provincia || provincia,
+          cap: comPlace.cap || cap,
+          lat: comPlace.lat,
+          lon: comPlace.lon
+        };
+      }
+    }
+
+    const comuneEl = document.getElementById('comune');
+    const capEl = document.getElementById('cap');
+    const provEl = document.getElementById('provincia');
+    const indEl = document.getElementById('indirizzo');
+    const gpsEl = document.getElementById('coordinate_gps');
+
+    if (resolved) {
+      if (resolved.comune && comuneEl) comuneEl.value = cleanItalianComuneName(resolved.comune);
+      if (resolved.cap && capEl) capEl.value = sanitizeCapInput(resolved.cap) || capEl.value;
+      if (resolved.provincia && provEl) provEl.value = sanitizeProvinciaInput(resolved.provincia) || provEl.value;
+      if (resolved.indirizzo && indEl && indirizzo) indEl.value = cleanItalianStreetName(resolved.indirizzo);
+      if (resolved.lat !== null && resolved.lon !== null && gpsEl) {
+        gpsEl.value = `${Number(resolved.lat).toFixed(6)}, ${Number(resolved.lon).toFixed(6)}`;
+      }
+      await geocodeAndRoute();
+      const finalCom = comuneEl?.value || '';
+      const finalCap = capEl?.value || '—';
+      const finalProv = provEl?.value || '—';
+      const finalInd = indEl?.value || '—';
+      await showInfoNoticeModal(
+        `GPS Sync completato:<br><b>${escapeHtml(finalInd)}</b><br>${escapeHtml(finalCap)} ${escapeHtml(finalCom)} (${escapeHtml(finalProv)})`
+      );
+    } else {
+      await showInfoNoticeModal(
+        'Campi ripuliti, ma non ho trovato una corrispondenza certa con Google. Controlla l\'ortografia di Comune o Indirizzo.'
+      );
+    }
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = prevHtml || 'GPS Sync';
+    }
   }
 }
 
@@ -6338,6 +6562,7 @@ await checkSession();
   });
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
+  document.getElementById('btnGpsSync')?.addEventListener('click', runGpsSync);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

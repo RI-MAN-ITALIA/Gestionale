@@ -1327,7 +1327,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.0</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.1</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1850,7 +1850,7 @@
           <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
           <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
           <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
-          <button type="button" id="btnGpsSync" title="Sincronizza indirizzo e coordinate GPS e ricalcola costi spostamento" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
+          <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
         </div>
       </div>
 
@@ -2161,7 +2161,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.0";
+const APP_RELEASE = "15.1";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3074,62 +3074,6 @@ function openViaMichelinRoute() {
   }
 
   window.open(url, '_blank', 'noopener,noreferrer');
-}
-
-async function syncGpsAndAddress() {
-  const btn = document.getElementById('btnGpsSync');
-  const indEl = document.getElementById('indirizzo');
-  const comEl = document.getElementById('comune');
-  const capEl = document.getElementById('cap');
-  const provEl = document.getElementById('provincia');
-  const gpsEl = document.getElementById('coordinate_gps');
-
-  const coords = parseGpsString(gpsEl?.value || '');
-  const hasAddress = !!(String(indEl?.value || '').trim() || String(comEl?.value || '').trim());
-
-  if (!coords && !hasAddress) {
-    await showInfoNoticeModal('Inserisci l\'indirizzo/comune oppure le coordinate GPS per sincronizzare.');
-    return;
-  }
-
-  if (btn) btn.disabled = true;
-  try {
-    if (hasAddress && !coords) {
-      const cleanedInd = cleanItalianStreetName(indEl?.value || '');
-      const cleanedCom = cleanItalianComuneName(comEl?.value || '');
-      const capVal = String(capEl?.value || '').trim();
-      const provVal = normalizzaSiglaProvincia(provEl?.value || '');
-      const query = [cleanedInd, [capVal, cleanedCom].filter(Boolean).join(' '), provVal ? `(${provVal})` : '', 'Italia'].filter(Boolean).join(', ');
-      const geo = await geocodeAddressToCoords(query);
-      if (geo) {
-        if (indEl && geo.indirizzo) indEl.value = geo.indirizzo;
-        if (comEl && geo.comune) comEl.value = geo.comune;
-        if (capEl && geo.cap) capEl.value = geo.cap;
-        if (provEl && geo.provincia) provEl.value = geo.provincia;
-        if (gpsEl) gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
-      } else {
-        if (indEl && cleanedInd) indEl.value = cleanedInd;
-        if (comEl && cleanedCom) comEl.value = cleanedCom;
-        if (provEl && provVal) provEl.value = provVal;
-      }
-    } else if (coords && !hasAddress) {
-      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
-      if (rev) {
-        if (indEl && rev.indirizzo) indEl.value = rev.indirizzo;
-        if (comEl && rev.comune) comEl.value = rev.comune;
-        if (capEl && rev.cap) capEl.value = rev.cap;
-        if (provEl && rev.provincia) provEl.value = rev.provincia;
-      }
-    } else if (hasAddress && coords) {
-      if (indEl) indEl.value = cleanItalianStreetName(indEl.value);
-      if (comEl) comEl.value = cleanItalianComuneName(comEl.value);
-      if (provEl && provEl.value) provEl.value = normalizzaSiglaProvincia(provEl.value);
-    }
-
-    await geocodeAndRoute();
-  } finally {
-    if (btn) btn.disabled = false;
-  }
 }
 
 
@@ -6394,7 +6338,6 @@ await checkSession();
   });
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
-  document.getElementById('btnGpsSync').addEventListener('click', syncGpsAndAddress);
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

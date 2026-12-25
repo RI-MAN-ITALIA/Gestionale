@@ -2143,7 +2143,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "14.4";
+const APP_RELEASE = "14.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3045,7 +3045,7 @@ function openViaMichelinRoute() {
     return;
   }
   const originText = 'Via Aldo Moro 9, 10040 Druento (TO), Italia';
-  const url = `https://www.viamichelin.it/web/Itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
+  const url = `https://www.viamichelin.it/itinerari?departure=${encodeURIComponent(originText)}&step=${encodeURIComponent(stopText)}&arrival=${encodeURIComponent(originText)}`;
   window.open(url, '_blank', 'noopener,noreferrer');
 }
 
@@ -3067,6 +3067,7 @@ async function syncGpsAndAddress() {
 
   if (btn) btn.disabled = true;
   try {
+    let resolvedCoords = coords;
     if (hasAddress && !coords) {
       const cleanedInd = cleanItalianStreetName(indEl?.value || '');
       const cleanedCom = cleanItalianComuneName(comEl?.value || '');
@@ -3080,6 +3081,7 @@ async function syncGpsAndAddress() {
         if (capEl && geo.cap) capEl.value = geo.cap;
         if (provEl && geo.provincia) provEl.value = geo.provincia;
         if (gpsEl) gpsEl.value = `${geo.lat.toFixed(6)}, ${geo.lon.toFixed(6)}`;
+        resolvedCoords = { lat: geo.lat, lon: geo.lon };
       } else {
         if (indEl && cleanedInd) indEl.value = cleanedInd;
         if (comEl && cleanedCom) comEl.value = cleanedCom;
@@ -3099,7 +3101,13 @@ async function syncGpsAndAddress() {
       if (provEl && provEl.value) provEl.value = normalizzaSiglaProvincia(provEl.value);
     }
 
-    await geocodeAndRoute();
+    if (resolvedCoords) {
+      await geocodeAndRoute();
+      await showInfoNoticeModal('Sincronizzazione GPS e calcolo costi spostamento completati.');
+    } else {
+      calcolaPrezziSuggeriti();
+      await showInfoNoticeModal('Indirizzo ripulito, ma non è stato possibile ricavare le coordinate GPS. Controlla la chiave Google Maps o inserisci le coordinate manualmente.');
+    }
   } finally {
     if (btn) btn.disabled = false;
   }

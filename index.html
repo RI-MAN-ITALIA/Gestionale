@@ -796,6 +796,98 @@
       border-color: #15803d;
     }
 
+
+    .map-legend-card {
+      position: absolute;
+      left: 14px;
+      bottom: 14px;
+      z-index: 640;
+      width: 272px;
+      max-width: calc(100% - 28px);
+      max-height: calc(100% - 96px);
+      overflow-y: auto;
+      background: rgba(255, 255, 255, 0.96);
+      border: 1px solid #cbd5e1;
+      border-radius: 10px;
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+      padding: 10px 12px;
+      font-size: 0.76rem;
+      color: #1e293b;
+      backdrop-filter: blur(4px);
+    }
+    .map-legend-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 0.8rem;
+      color: #0f172a;
+      cursor: pointer;
+      user-select: none;
+    }
+    .map-legend-toggle {
+      height: 22px;
+      padding: 0 7px;
+      font-size: 0.72rem;
+      border-radius: 5px;
+    }
+    .map-legend-body {
+      margin-top: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .map-legend-card.is-collapsed .map-legend-body {
+      display: none;
+    }
+    .map-legend-section {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: #475569;
+      margin-top: 4px;
+      padding-top: 4px;
+      border-top: 1px solid #e2e8f0;
+    }
+    .map-legend-section:first-child {
+      margin-top: 0;
+      padding-top: 0;
+      border-top: 0;
+    }
+    .map-legend-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      line-height: 1.25;
+    }
+    .map-legend-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 999px;
+      flex: 0 0 14px;
+      box-sizing: border-box;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+    }
+    .map-legend-dot.split-ng {
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
+      border: 1.5px solid #ffffff;
+    }
+    .map-legend-dot.combo-cyan {
+      border: 2.5px solid #38bdf8;
+    }
+    .map-legend-dot.unlocked-ring {
+      outline: 2px solid #ef4444;
+      outline-offset: 1px;
+    }
+    .map-legend-logo {
+      width: 16px;
+      height: 16px;
+      object-fit: contain;
+      flex: 0 0 16px;
+    }
+
     #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
 
     .form-grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 12px; align-items: end; }
@@ -2155,6 +2247,32 @@
       <h2 class="section-title">Mappa Interventi</h2>
       <div id="map">
         <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
+        <div id="mapLegendCard" class="map-legend-card" aria-label="Legenda mappa">
+          <div class="map-legend-header" id="mapLegendHeader">
+            <span>Legenda Pallini</span>
+            <button type="button" class="map-legend-toggle" id="btnToggleMapLegend">Nascondi</button>
+          </div>
+          <div class="map-legend-body">
+            <div class="map-legend-section">Servizi e combinazioni (1 stato)</div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#0f172a;border:1.5px solid #fff;"></span><span>Dissuasori</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#facc15;border:1.5px solid #fff;"></span><span>Sopralluoghi</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot split-ng"></span><span>Dissuasori + Sopralluoghi</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#38bdf8;border:1.5px solid #0f172a;"></span><span>Lavaggi (solo servizio)</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot combo-cyan" style="background:#0f172a;"></span><span>Lavaggi + Dissuasori (bordo azzurro)</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot combo-cyan" style="background:#facc15;"></span><span>Lavaggi + Sopralluoghi (bordo azzurro)</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot split-ng combo-cyan"></span><span>Tutti e 3 i servizi (bordo azzurro)</span></div>
+            <div class="map-legend-section">Stati scheda (senza servizi o &gt;1 stato)</div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#22c55e;border:1.5px solid #fff;"></span><span>Eseguiti</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#38bdf8;border:1.5px solid #fff;"></span><span>Confermati anno in corso</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#2563eb;border:1.5px solid #fff;"></span><span>Confermati anno successivo</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#facc15;border:1.5px solid #fff;"></span><span>Preventivi in attesa</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#ef4444;border:1.5px solid #fff;"></span><span>Rifiutati</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot" style="background:#94a3b8;border:1.5px solid #fff;"></span><span>Da contattare</span></div>
+            <div class="map-legend-section">Riferimenti</div>
+            <div class="map-legend-row"><img src="img/Logo_pin.png" alt="Sede RI-MAN" class="map-legend-logo" /><span>Sede RI-MAN (Druento)</span></div>
+            <div class="map-legend-row"><span class="map-legend-dot unlocked-ring" style="background:#38bdf8;border:1.5px solid #fff;"></span><span>PIN sbloccato per spostamento</span></div>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -3012,54 +3130,26 @@ async function geocodeAddressToCoords(addressQuery) {
 async function reverseGeocodeCoordsToAddress(lat, lon) {
   const apiKey = getGoogleMapsApiKey();
   if (!apiKey || !Number.isFinite(lat) || !Number.isFinite(lon)) return null;
-  const extractFromResults = (results) => {
-    if (!Array.isArray(results) || !results.length) return null;
-    let route = '', streetNumber = '', comune = '', admin3 = '', postalTown = '', provincia = '', cap = '', formatted = '';
-    for (const res of results) {
-      const comps = Array.isArray(res?.address_components) ? res.address_components : [];
-      if (!formatted && res?.formatted_address) formatted = res.formatted_address;
-      for (const c of comps) {
-        const types = Array.isArray(c.types) ? c.types : [];
-        if (!route && types.includes('route')) route = c.long_name || c.short_name || '';
-        if (!streetNumber && types.includes('street_number')) streetNumber = c.long_name || c.short_name || '';
-        if (!comune && types.includes('locality')) comune = c.long_name || c.short_name || '';
-        if (!admin3 && types.includes('administrative_area_level_3')) admin3 = c.long_name || c.short_name || '';
-        if (!postalTown && types.includes('postal_town')) postalTown = c.long_name || c.short_name || '';
-        if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
-        if (!cap && types.includes('postal_code')) cap = String(c.long_name || c.short_name || '').replace(/[^\d]/g, '').slice(0, 5);
-      }
-      if (comune && provincia && cap && route) break;
-    }
-    const finalComune = cleanItalianComuneName(comune || admin3 || postalTown || '');
-    let indirizzo = '';
-    if (route) {
-      indirizzo = cleanItalianStreetName(`${route}${streetNumber ? ' ' + streetNumber : ''}`);
-    } else if (formatted) {
-      const firstPart = formatted.split(',')[0].trim();
-      if (firstPart && !/^[+-]?\d+(\.\d+)?$/.test(firstPart)) {
-        indirizzo = cleanItalianStreetName(firstPart);
-      }
-    }
-    if (!finalComune && !indirizzo && !provincia && !cap) return null;
-    return { indirizzo, comune: finalComune, provincia, cap };
-  };
-
   try {
-    const url1 = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(lat + ',' + lon)}&result_type=street_address|route|premise|locality&language=it&region=it&key=${encodeURIComponent(apiKey)}`;
-    const resp1 = await fetch(url1);
-    if (resp1.ok) {
-      const data1 = await resp1.json();
-      if (data1?.status === 'OK') {
-        const parsed1 = extractFromResults(data1.results);
-        if (parsed1 && (parsed1.comune || parsed1.indirizzo)) return parsed1;
-      }
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(lat + ',' + lon)}&result_type=street_address|route|premise|locality&language=it&key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const data = await resp.json();
+    const res = Array.isArray(data?.results) ? data.results[0] : null;
+    if (!res) return null;
+    const comps = Array.isArray(res.address_components) ? res.address_components : [];
+    let route = '', streetNumber = '', comune = '', provincia = '', cap = '';
+    for (const c of comps) {
+      const types = Array.isArray(c.types) ? c.types : [];
+      if (!route && types.includes('route')) route = c.long_name || c.short_name || '';
+      if (!streetNumber && types.includes('street_number')) streetNumber = c.long_name || c.short_name || '';
+      if (!comune && types.includes('locality')) comune = c.long_name || c.short_name || '';
+      if (!provincia && types.includes('administrative_area_level_2')) provincia = normalizzaSiglaProvincia(c.short_name || c.long_name || '');
+      if (!cap && types.includes('postal_code')) cap = String(c.long_name || c.short_name || '').replace(/[^\d]/g, '').slice(0, 5);
     }
-    const url2 = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${encodeURIComponent(lat + ',' + lon)}&language=it&region=it&key=${encodeURIComponent(apiKey)}`;
-    const resp2 = await fetch(url2);
-    if (!resp2.ok) return null;
-    const data2 = await resp2.json();
-    if (data2?.status !== 'OK') return null;
-    return extractFromResults(data2.results);
+    const indirizzo = cleanItalianStreetName(route ? `${route}${streetNumber ? ' ' + streetNumber : ''}` : (res.formatted_address || ''));
+    comune = cleanItalianComuneName(comune);
+    return { indirizzo, comune, provincia, cap };
   } catch (err) {
     console.warn('Reverse geocoding fallito:', err);
     return null;
@@ -3191,43 +3281,48 @@ async function runGpsSync() {
   }
 
   try {
+    const comuneEl = document.getElementById('comune');
+    const capEl = document.getElementById('cap');
+    const provEl = document.getElementById('provincia');
+    const indEl = document.getElementById('indirizzo');
+    const gpsEl = document.getElementById('coordinate_gps');
+
     const cleaned = sanitizeAddressFieldsForSync();
     let { comune, cap, provincia, indirizzo } = cleaned;
-    const gpsEl = document.getElementById('coordinate_gps');
     const coords = parseGpsString(gpsEl?.value || '');
-    const hasAnyAddress = !!(comune || cap || provincia || indirizzo);
 
-    if (!hasAnyAddress && coords) {
+    const hasAddressData = !!(comune || cap || provincia || indirizzo);
+
+    // Caselle indirizzo vuote, ma presenti SOLO le coordinate GPS
+    if (!hasAddressData && coords) {
       const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
-      if (rev) {
-        const comuneEl = document.getElementById('comune');
-        const capEl = document.getElementById('cap');
-        const provEl = document.getElementById('provincia');
-        const indEl = document.getElementById('indirizzo');
-        if (rev.comune && comuneEl) comuneEl.value = cleanItalianComuneName(rev.comune);
-        if (rev.cap && capEl) capEl.value = sanitizeCapInput(rev.cap) || capEl.value;
-        if (rev.provincia && provEl) provEl.value = sanitizeProvinciaInput(rev.provincia) || provEl.value;
-        if (rev.indirizzo && indEl) indEl.value = cleanItalianStreetName(rev.indirizzo);
-        if (gpsEl) gpsEl.value = `${Number(coords.lat).toFixed(6)}, ${Number(coords.lon).toFixed(6)}`;
+      if (rev && (rev.comune || rev.indirizzo || rev.cap || rev.provincia)) {
+        comune = cleanItalianComuneName(rev.comune || '');
+        cap = sanitizeCapInput(rev.cap || '');
+        provincia = sanitizeProvinciaInput(rev.provincia || '') || normalizzaSiglaProvincia(comune);
+        indirizzo = cleanItalianStreetName(rev.indirizzo || '');
+
+        if (comuneEl && comune) comuneEl.value = comune;
+        if (capEl && cap) capEl.value = cap;
+        if (provEl && provincia) provEl.value = provincia;
+        if (indEl && indirizzo) indEl.value = indirizzo;
+        if (gpsEl) gpsEl.value = `${coords.lat.toFixed(6)}, ${coords.lon.toFixed(6)}`;
+
         await geocodeAndRoute();
-        const finalCom = comuneEl?.value || '';
-        const finalCap = capEl?.value || '—';
-        const finalProv = provEl?.value || '—';
-        const finalInd = indEl?.value || '—';
         await showInfoNoticeModal(
-          `GPS Sync completato da coordinate:<br><b>${escapeHtml(finalInd)}</b><br>${escapeHtml(finalCap)} ${escapeHtml(finalCom)} (${escapeHtml(finalProv)})`
-        );
-        return;
-      } else {
-        await showInfoNoticeModal(
-          'Non sono riuscito a ricavare l\'indirizzo dalle coordinate GPS inserite. Controlla i valori e riprova.'
+          `GPS Sync da coordinate completato:<br><b>${escapeHtml(indirizzo || '—')}</b><br>${escapeHtml(cap || '—')} ${escapeHtml(comune || '—')} (${escapeHtml(provincia || '—')})`
         );
         return;
       }
+
+      await showInfoNoticeModal(
+        'Non sono riuscito a ricavare l\'indirizzo dalle coordinate GPS inserite. Controlla i valori e riprova.'
+      );
+      return;
     }
 
     if (!comune && !indirizzo) {
-      await showInfoNoticeModal('Inserisci almeno <b>Comune</b>, <b>Indirizzo</b> o <b>Coordinate GPS</b> prima di usare GPS Sync.');
+      await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> (oppure solo le <b>Coordinate GPS</b>) prima di usare GPS Sync.');
       return;
     }
 
@@ -3286,12 +3381,6 @@ async function runGpsSync() {
         };
       }
     }
-
-    const comuneEl = document.getElementById('comune');
-    const capEl = document.getElementById('cap');
-    const provEl = document.getElementById('provincia');
-    const indEl = document.getElementById('indirizzo');
-    const gpsEl = document.getElementById('coordinate_gps');
 
     if (resolved) {
       if (resolved.comune && comuneEl) comuneEl.value = cleanItalianComuneName(resolved.comune);
@@ -6580,12 +6669,11 @@ await checkSession();
     const com = String(document.getElementById('comune')?.value || '').trim();
     const prov = String(document.getElementById('provincia')?.value || '').trim();
     const parts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
-    const coordsBtn = parseGpsString(document.getElementById('coordinate_gps')?.value || '');
-    if (!ind && !com && !coordsBtn) {
-      await showInfoNoticeModal('Inserisci almeno l\'indirizzo, il comune o le coordinate GPS nella scheda prima di aprire Google Maps.');
+    if (!ind && !com) {
+      await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune nella scheda prima di aprire Google Maps.');
       return;
     }
-    const query = parts.length ? parts.join(', ') : `${coordsBtn.lat}, ${coordsBtn.lon}`;
+    const query = parts.join(', ');
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
@@ -6624,6 +6712,16 @@ await checkSession();
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
   document.getElementById('btnGpsSync')?.addEventListener('click', runGpsSync);
+  const legendCard = document.getElementById('mapLegendCard');
+  const btnToggleLegend = document.getElementById('btnToggleMapLegend');
+  if (legendCard && btnToggleLegend) {
+    btnToggleLegend.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const collapsed = legendCard.classList.toggle('is-collapsed');
+      btnToggleLegend.textContent = collapsed ? 'Mostra' : 'Nascondi';
+    });
+  }
+
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

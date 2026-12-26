@@ -1451,7 +1451,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.11</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.12</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1784,12 +1784,13 @@
   <div class="panel filter-bar" id="mappaFilterBar" style="display:none;">
     <div class="filter-bar-left">
       <div class="filter-row">
-        <span class="filter-label">Categoria Mappa</span>
+        <span class="filter-label">Tipologia Cliente</span>
         <button type="button" class="mappa-tip-btn active-filter" data-tipologia="INDUSTRIALI">INDUSTRIALI</button>
         <button type="button" class="mappa-tip-btn active-filter" data-tipologia="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
         <button type="button" class="mappa-tip-btn active-filter" data-tipologia="PARCHI">PARCHI</button>
         <button type="button" class="mappa-tip-btn active-filter" data-tipologia="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
         <span class="filter-sep" style="margin: 0 10px;"></span>
+        <span class="filter-sub-label">Servizio</span>
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="LAVAGGI">LAVAGGI</button>
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="SOPRALLUOGHI">SOPRALLUOGHI</button>
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="DISSUASORI">DISSUASORI</button>
@@ -1803,13 +1804,13 @@
         </button>
       </div>
       <div class="filter-row">
-        <span class="filter-label">Filtri Mappa</span>
+        <span class="filter-label">Stato Intervento</span>
         <div class="filter-group">
           <button type="button" class="mappa-stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
           <button type="button" class="mappa-stato-btn active-filter" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI<br>ANNO IN CORSO</button>
           <button type="button" class="mappa-stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI<br>ANNO SUCCESSIVO</button>
           <button type="button" class="mappa-stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI<br>IN ATTESA</button>
-
+          <span class="filter-sep" style="margin: 0 6px;"></span>
           <div class="multi-dd" id="ddMappaAnni">
             <button type="button" class="multi-dd-btn" id="btnDdMappaAnni">
               <span id="lblDdMappaAnni">Anno storico: Tutti</span> ▾
@@ -1822,8 +1823,9 @@
               <label class="multi-dd-item"><input type="checkbox" class="chk-mappa-anno" value="2028" /><span>2028</span></label>
             </div>
           </div>
-          <input type="text" id="filtroMappaRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="width: 280px; max-width: 100%;" />
+          <span class="filter-sep" style="margin: 0 6px;"></span>
           <button type="button" id="btnResetMappaFiltri" class="btn-reset-filtri">↺ Reset</button>
+          <input type="text" id="filtroMappaRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="width: 280px; max-width: 100%;" />
         </div>
         <button type="button" id="btnToggleMapLegend" class="quick-filter-btn" aria-pressed="false" style="margin-left:auto;">Legenda</button>
       </div>
@@ -2273,7 +2275,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.11";
+const APP_RELEASE = "15.12";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2448,24 +2450,24 @@ function setActivePage(pageName) {
   }
 }
 
-function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false) {
+function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false, tipOpacity = 1) {
   const hasStateRing = !!stateColor;
-  const thinBlackW = 1.4;
-  const lavRingW = 3.2;
-  const stateRingW = 4.2;
+  const thinBlackW = 1.0;
+  const lavRingW = 2.2;
+  const stateRingW = 2.8;
 
-  const size = hasStateRing ? 44 : (hasLavRing ? 34 : 28);
+  const size = hasStateRing ? 30 : (hasLavRing ? 23 : 19);
   const cx = size / 2;
   const cy = size / 2;
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
 
-  const outerBlackR = hasStateRing ? (cx - thinBlackW / 2 - (isUnlocked ? 1.5 : 0)) : 0;
+  const outerBlackR = hasStateRing ? (cx - thinBlackW / 2 - (isUnlocked ? 1.1 : 0)) : 0;
   const stateRingOuterR = hasStateRing ? (outerBlackR - thinBlackW / 2) : 0;
   const stateRingInnerR = hasStateRing ? (stateRingOuterR - stateRingW) : 0;
 
   const baseOuterR = hasStateRing
     ? stateRingInnerR
-    : (cx - thinBlackW / 2 - (isUnlocked ? 1.5 : 0));
+    : (cx - thinBlackW / 2 - (isUnlocked ? 1.1 : 0));
 
   const lavRingOuterR = hasLavRing ? baseOuterR : 0;
   const lavRingInnerR = hasLavRing ? (lavRingOuterR - lavRingW) : 0;
@@ -2473,8 +2475,8 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, 
   const innerR = hasLavRing ? lavRingInnerR : baseOuterR;
 
   const fillBody = colorLeft === colorRight
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
-    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`;
+    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}" fill-opacity="${tipOpacity}"/>`
+    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}" fill-opacity="${tipOpacity}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}" fill-opacity="${tipOpacity}"/></g>`;
 
   const innerBlackRing = `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, innerR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`;
 
@@ -2488,7 +2490,7 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, 
     : '';
 
   const unlockRing = isUnlocked
-    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="4 2"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.1}" fill="none" stroke="#ef4444" stroke-width="1.6" stroke-dasharray="3 2"/>`
     : '';
 
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerBlackRing}${lavRing}${stateRing}${unlockRing}</svg>`;
@@ -5837,14 +5839,16 @@ function renderMapMarkers() {
           stateRingColor = statoCol;
         }
       }
-      const iconPx = stateRingColor ? 44 : (hasLavComboRing ? 34 : 28);
+      const iconPx = stateRingColor ? 30 : (hasLavComboRing ? 23 : 19);
+      const isTipologiaOnlyPin = hideServiceColorsOnMap || (!hasDis && !hasSop && !hasLav);
+      const tipOpacity = isTipologiaOnlyPin ? 0.55 : 1;
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,
         title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
         draggable: isUnlocked,
         icon: {
-          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing),
+          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing, tipOpacity),
           scaledSize: new google.maps.Size(iconPx, iconPx),
           anchor: new google.maps.Point(iconPx / 2, iconPx / 2)
         }

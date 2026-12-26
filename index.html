@@ -1450,7 +1450,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.8</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.9</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2272,7 +2272,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.8";
+const APP_RELEASE = "15.9";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -5733,9 +5733,16 @@ function renderMapMarkers() {
 
     if (!mappaTipologieAttive.has(tipCat)) return false;
 
-    if (!mappaServiziAttivi.has('LAVAGGI') && hasLav) return false;
-    if (!mappaServiziAttivi.has('SOPRALLUOGHI') && hasSop) return false;
-    if (!mappaServiziAttivi.has('DISSUASORI') && hasDis) return false;
+    const cardServices = [];
+    if (hasLav) cardServices.push('LAVAGGI');
+    if (hasSop) cardServices.push('SOPRALLUOGHI');
+    if (hasDis) cardServices.push('DISSUASORI');
+    if (cardServices.length > 0) {
+      const hasAnyActiveService = cardServices.some(srv => mappaServiziAttivi.has(srv));
+      if (!hasAnyActiveService) return false;
+    } else if (mappaServiziAttivi.size === 0) {
+      return false;
+    }
 
     const searchMappa = (document.getElementById('filtroMappaRicerca')?.value || '').trim().toLowerCase();
     if (searchMappa) {

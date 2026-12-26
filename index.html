@@ -849,9 +849,42 @@
       opacity: 1;
       outline: 2px solid #0f172a;
     }
+    .map-srv-btn {
+      opacity: 0.72;
+      transition: transform 0.12s ease, opacity 0.12s ease;
+    }
+    .map-srv-btn[data-srv="LAVAGGI"] { background: #bae6fd; border-color: #0284c7; color: #0f172a; }
+    .map-srv-btn[data-srv="SOPRALLUOGHI"] { background: #fef08a; border-color: #ca8a04; color: #0f172a; }
+    .map-srv-btn[data-srv="DISSUASORI"] { background: #334155; border-color: #0f172a; color: #f8fafc; }
+    .map-srv-btn.is-active {
+      opacity: 1;
+      outline: 2.5px solid #0f172a;
+      transform: translateY(-1px);
+    }
     .map-srv-btn[data-srv="LAVAGGI"].is-active { background: #38bdf8; color: #0f172a; }
     .map-srv-btn[data-srv="SOPRALLUOGHI"].is-active { background: #facc15; color: #0f172a; }
     .map-srv-btn[data-srv="DISSUASORI"].is-active { background: #0f172a; color: #f8fafc; }
+
+    .mappa-btn {
+      background: #f1f5f9;
+      border-color: #94a3b8;
+      color: #0f172a;
+      opacity: 0.85;
+    }
+    .mappa-btn[data-mappa="TUTTI"] { background: #e2e8f0; border-color: #64748b; color: #0f172a; }
+    .mappa-btn[data-mappa="INDUSTRIALI"] { background: #dbeafe; border-color: #2563eb; color: #1e3a8a; }
+    .mappa-btn[data-mappa="PRIVATI-CONDOMINI"] { background: #dcfce7; border-color: #16a34a; color: #14532d; }
+    .mappa-btn[data-mappa="PARCHI"] { background: #fef9c3; border-color: #ca8a04; color: #713f12; }
+    .mappa-btn[data-mappa="ALTRI INTERVENTI"] { background: #ede9fe; border-color: #7c3aed; color: #4c1d95; }
+    .mappa-btn.active-filter { opacity: 1; outline: 2.5px solid #0f172a; transform: translateY(-1px); }
+
+    .quick-filter-btn[data-qfilter="ORDINE"] { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .quick-filter-btn[data-qfilter="PIN"] { background: #e0f2fe; border-color: #0284c7; color: #0369a1; }
+    .quick-filter-btn[data-qfilter="WAPP"] { background: #dcfce7; border-color: #16a34a; color: #166534; }
+    .quick-filter-btn[data-qfilter="DA_FATTURARE"] { background: #fef9c3; border-color: #ca8a04; color: #854d0e; }
+    .quick-filter-btn[data-qfilter="DA_PAGARE"] { background: #ede9fe; border-color: #7c3aed; color: #5b21b6; }
+    .quick-filter-btn[data-qfilter="PROSSIMO_INTERVENTO"] { background: #fee2e2; border-color: #dc2626; color: #991b1b; }
+    .quick-filter-btn.is-active { outline: 2.5px solid #0f172a; transform: translateY(-1px); }
     .map-legend-card {
       width: 270px;
       max-height: calc(100% - 28px);
@@ -1420,7 +1453,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.7</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2258,7 +2291,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.6";
+const APP_RELEASE = "15.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2431,45 +2464,55 @@ function setActivePage(pageName) {
 }
 
 function makeGooglePinSvgDataUrl(spec, isUnlocked) {
-  const size = 34;
+  const size = 36;
   const cx = size / 2;
   const cy = size / 2;
-  const outerBlackR = 15.2;
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
 
   const isSemi = !!spec.semiTransparent;
-  const fillOpacity = isSemi ? '0.45' : '1';
+  const fillOpacity = isSemi ? '0.42' : '1';
   const hasServiceRing = !!spec.serviceRingColor;
   const hasStateRing = !!spec.stateRingColor;
 
-  let innerR = 13.8;
-  let ringMarkup = '';
-
-  if (hasStateRing) {
-    const stateR = 12.2;
-    const blackSepR = 9.8;
-    innerR = 8.4;
-    ringMarkup += `<circle cx="${cx}" cy="${cy}" r="${stateR}" fill="none" stroke="${spec.stateRingColor}" stroke-width="3.2"/>`;
-    ringMarkup += `<circle cx="${cx}" cy="${cy}" r="${blackSepR}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
-  } else if (hasServiceRing) {
-    const srvR = 11.4;
-    innerR = 8.8;
-    ringMarkup += `<circle cx="${cx}" cy="${cy}" r="${srvR}" fill="none" stroke="${spec.serviceRingColor}" stroke-width="4.4"/>`;
-    ringMarkup += `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
-  }
-
   const cL = spec.colorLeft || '#94a3b8';
   const cR = spec.colorRight || cL;
-  const fillBody = (cL === cR)
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${cL}" fill-opacity="${fillOpacity}"/>`
-    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})" fill-opacity="${fillOpacity}"><rect x="0" y="0" width="${cx}" height="${size}" fill="${cL}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${cR}"/></g>`;
 
-  const outerBlackRing = `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
+  // Base full disk (always fills to the outer black ring with zero gaps/white)
+  const baseFill = (cL === cR)
+    ? `<circle cx="${cx}" cy="${cy}" r="16.2" fill="${cL}" fill-opacity="${fillOpacity}"/>`
+    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="16.2"/></clipPath></defs><g clip-path="url(#${clipId})" fill-opacity="${fillOpacity}"><rect x="0" y="0" width="${cx}" height="${size}" fill="${cL}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${cR}"/></g>`;
+
+  let layers = baseFill;
+
+  if (hasStateRing) {
+    // Multi-stato: anello esterno spesso del servizio (se presente) + anello sottile nero esterno + interno
+    if (hasServiceRing) {
+      layers += `<circle cx="${cx}" cy="${cy}" r="14.2" fill="none" stroke="${spec.serviceRingColor}" stroke-width="3.6"/>`;
+      layers += `<circle cx="${cx}" cy="${cy}" r="12.2" fill="none" stroke="#0f172a" stroke-width="1.1"/>`;
+    }
+    layers += `<circle cx="${cx}" cy="${cy}" r="10.4" fill="none" stroke="${spec.stateRingColor}" stroke-width="2.8"/>`;
+    layers += `<circle cx="${cx}" cy="${cy}" r="8.8" fill="none" stroke="#0f172a" stroke-width="1.0"/>`;
+    const innerFill = (cL === cR)
+      ? `<circle cx="${cx}" cy="${cy}" r="8.3" fill="${cL}" fill-opacity="${fillOpacity}"/>`
+      : `<g clip-path="url(#${clipId})" fill-opacity="${fillOpacity}"><rect x="0" y="0" width="${cx}" height="${size}" fill="${cL}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${cR}"/></g>`;
+    layers += innerFill;
+  } else if (hasServiceRing) {
+    // Lavaggi + altro servizio: anello Lavaggi attaccato all'interno, semicerchi più piccoli mantenendo diametro esterno identico
+    layers += `<circle cx="${cx}" cy="${cy}" r="13.4" fill="none" stroke="${spec.serviceRingColor}" stroke-width="4.2"/>`;
+    layers += `<circle cx="${cx}" cy="${cy}" r="11.1" fill="none" stroke="#0f172a" stroke-width="1.1"/>`;
+    const innerFill = (cL === cR)
+      ? `<circle cx="${cx}" cy="${cy}" r="10.6" fill="${cL}" fill-opacity="${fillOpacity}"/>`
+      : `<defs><clipPath id="${clipId}_in"><circle cx="${cx}" cy="${cy}" r="10.6"/></clipPath></defs><g clip-path="url(#${clipId}_in)" fill-opacity="${fillOpacity}"><rect x="0" y="0" width="${cx}" height="${size}" fill="${cL}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${cR}"/></g>`;
+    layers += innerFill;
+  }
+
+  // Anello sottile nero sempre all'esterno, senza coprire il colore del pallino
+  const outerBlackRing = `<circle cx="${cx}" cy="${cy}" r="16.4" fill="none" stroke="#0f172a" stroke-width="1.5"/>`;
   const unlockRing = isUnlocked
-    ? `<circle cx="${cx}" cy="${cy}" r="${outerBlackR + 0.8}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="4 2"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="17.2" fill="none" stroke="#ef4444" stroke-width="2.0" stroke-dasharray="4 2"/>`
     : '';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${ringMarkup}${outerBlackRing}${unlockRing}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${layers}${outerBlackRing}${unlockRing}</svg>`;
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
 
@@ -5735,13 +5778,17 @@ function renderMapMarkers() {
       const allThreeActive = mappaServiziAttivi.size === 3;
       if (!allThreeActive) {
         if (mappaServiziAttivi.size === 0) return false;
-        const matchesSelected =
-          (mappaServiziAttivi.has('LAVAGGI') && hasLav) ||
-          (mappaServiziAttivi.has('SOPRALLUOGHI') && hasSop) ||
-          (mappaServiziAttivi.has('DISSUASORI') && hasDis);
-        if (!matchesSelected) return false;
-      } else if (!hasAnyService && false) {
-        return false;
+        // Se disabilito uno dei 3 servizi, escludo i clienti che non hanno quel servizio attivo
+        const hasAllDisabledCheck = true;
+        if (hasAllDisabledCheck) {
+          for (const srv of ['LAVAGGI', 'SOPRALLUOGHI', 'DISSUASORI']) {
+            if (!mappaServiziAttivi.has(srv)) {
+              if (srv === 'LAVAGGI' && !hasLav) return false;
+              if (srv === 'SOPRALLUOGHI' && !hasSop) return false;
+              if (srv === 'DISSUASORI' && !hasDis) return false;
+            }
+          }
+        }
       }
     }
 
@@ -5824,6 +5871,7 @@ function renderMapMarkers() {
         } else if (showLav) {
           cLeft = '#38bdf8'; cRight = '#38bdf8';
         } else {
+          cLeft = statoCol; cRight = statoCol;
           semiTransparent = true;
         }
       } else {
@@ -5832,14 +5880,18 @@ function renderMapMarkers() {
           cRight = showSop ? '#facc15' : statoCol;
           if (showLav) serviceRingColor = '#38bdf8';
         } else if (showDis) {
-          cLeft = '#0f172a'; cRight = '#0f172a';
+          cLeft = showDis ? '#0f172a' : statoCol;
+          cRight = cLeft;
           if (showLav) serviceRingColor = '#38bdf8';
         } else if (showSop) {
-          cLeft = '#facc15'; cRight = '#facc15';
+          cLeft = showSop ? '#facc15' : statoCol;
+          cRight = cLeft;
           if (showLav) serviceRingColor = '#38bdf8';
         } else if (showLav) {
-          cLeft = '#38bdf8'; cRight = '#38bdf8';
+          cLeft = showLav ? '#38bdf8' : statoCol;
+          cRight = cLeft;
         } else {
+          cLeft = statoCol; cRight = statoCol;
           semiTransparent = true;
         }
       }

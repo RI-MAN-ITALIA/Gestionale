@@ -2272,14 +2272,14 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#facc15 0 4.8px,#0f172a 4.8px 5.8px,#38bdf8 5.8px 8.2px,#0f172a 8.2px 9px);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#0f172a 0 4.8px,#0f172a 4.8px 5.8px,#38bdf8 5.8px 8.2px,#0f172a 8.2px 9px);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="position:relative;overflow:hidden;"><span style="position:absolute;inset:0;display:flex;"><span style="flex:1;background:#0f172a;"></span><span style="flex:1;background:#facc15;"></span></span><span style="position:absolute;inset:0.8px;border-radius:999px;border:2.6px solid #38bdf8;box-sizing:border-box;"></span><span style="position:absolute;inset:3.4px;border-radius:999px;border:1px solid #0f172a;box-sizing:border-box;"></span></span><span>Lavaggi + Dissuasori / Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Preventivi in attesa</span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#facc15 0 4.8px,#0f172a 4.8px 5.8px,#38bdf8 5.8px 8.2px,#0f172a 8.2px 9px);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#0f172a 0 4.8px,#0f172a 4.8px 5.8px,#38bdf8 5.8px 8.2px,#0f172a 8.2px 9px);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Preventivi in attesa</span></div></div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.15";
+const APP_RELEASE = "15.16";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2463,13 +2463,14 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false) {
-  const hasStateRing = !!stateColor;
+function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false, solidStateNoService = false) {
+  const isSolidState = !!solidStateNoService;
+  const hasStateRing = !!stateColor && !isSolidState;
   const thinBlackW = 1.0;
   const lavRingW = 3.6;
   const stateRingW = 2.8;
 
-  const size = hasStateRing ? 30 : (hasLavRing ? 24 : 19);
+  const size = (hasStateRing || isSolidState) ? 30 : (hasLavRing ? 24 : 19);
   const cx = size / 2;
   const cy = size / 2;
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
@@ -2488,11 +2489,15 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, 
 
   const innerR = hasLavRing ? lavRingInnerR : baseOuterR;
 
-  const fillBody = colorLeft === colorRight
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
-    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`;
+  const fillBody = isSolidState
+    ? `<circle cx="${cx}" cy="${cy}" r="${baseOuterR}" fill="${colorLeft}"/>`
+    : (colorLeft === colorRight
+      ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
+      : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`);
 
-  const innerBlackRing = `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, innerR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`;
+  const innerBlackRing = isSolidState
+    ? `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, baseOuterR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`
+    : `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, innerR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`;
 
   const lavRing = hasLavRing
     ? `<circle cx="${cx}" cy="${cy}" r="${(lavRingInnerR + lavRingOuterR) / 2}" fill="none" stroke="#38bdf8" stroke-width="${lavRingW}"/>` +
@@ -5833,6 +5838,8 @@ function renderMapMarkers() {
     if (activeMapEngine === 'google' && googleMap) {
       const statoCol = STATO_COLORS[item.stato] || '#2563eb';
       let cLeft = statoCol, cRight = statoCol, stateRingColor = '';
+      const hasAnyService = hasLav || hasDis || hasSop;
+      const solidStateNoService = useMultiStateColors && !hasAnyService;
       const hasLavComboRing = !hideServiceColorsOnMap && hasLav && (hasDis || hasSop);
       if (hideServiceColorsOnMap) {
         cLeft = statoCol;
@@ -5850,18 +5857,19 @@ function renderMapMarkers() {
         } else {
           cLeft = statoCol; cRight = statoCol;
         }
-        if (useMultiStateColors) {
+        if (useMultiStateColors && !solidStateNoService) {
           stateRingColor = statoCol;
         }
       }
-      const iconPx = stateRingColor ? 30 : (hasLavComboRing ? 24 : 19);
+      const singleStateUniformSize = !useMultiStateColors;
+      const iconPx = (stateRingColor || solidStateNoService) ? 30 : ((hasLavComboRing || singleStateUniformSize) ? 24 : 19);
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,
         title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
         draggable: isUnlocked,
         icon: {
-          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing),
+          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing, solidStateNoService),
           scaledSize: new google.maps.Size(iconPx, iconPx),
           anchor: new google.maps.Point(iconPx / 2, iconPx / 2)
         }

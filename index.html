@@ -1327,7 +1327,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.3</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2161,7 +2161,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.2";
+const APP_RELEASE = "15.3";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -3163,11 +3163,45 @@ async function runGpsSync() {
   }
 
   try {
+    const comuneEl = document.getElementById('comune');
+    const capEl = document.getElementById('cap');
+    const provEl = document.getElementById('provincia');
+    const indEl = document.getElementById('indirizzo');
+    const gpsEl = document.getElementById('coordinate_gps');
+
     const cleaned = sanitizeAddressFieldsForSync();
-    const { comune, cap, provincia, indirizzo } = cleaned;
+    let { comune, cap, provincia, indirizzo } = cleaned;
+    const coords = parseGpsString(gpsEl?.value || '');
 
     if (!comune && !indirizzo) {
-      await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> prima di usare GPS Sync.');
+      if (!coords) {
+        await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> (oppure solo <b>Coordinate GPS</b> valide) prima di usare GPS Sync.');
+        return;
+      }
+
+      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
+      if (!rev || (!rev.comune && !rev.indirizzo && !rev.cap && !rev.provincia)) {
+        await showInfoNoticeModal(
+          'Non sono riuscito a ricavare l\'indirizzo dalle coordinate GPS inserite. Controlla i valori e riprova.'
+        );
+        return;
+      }
+
+      const finalCom = cleanItalianComuneName(rev.comune || '');
+      const finalCap = sanitizeCapInput(rev.cap || '');
+      const finalProv = sanitizeProvinciaInput(rev.provincia || '') || (finalCom ? normalizzaSiglaProvincia(finalCom) : '');
+      const finalInd = cleanItalianStreetName(rev.indirizzo || '');
+
+      if (comuneEl && finalCom) comuneEl.value = finalCom;
+      if (capEl && finalCap) capEl.value = finalCap;
+      if (provEl && finalProv) provEl.value = finalProv;
+      if (indEl && finalInd) indEl.value = finalInd;
+      if (gpsEl) gpsEl.value = `${Number(coords.lat).toFixed(6)}, ${Number(coords.lon).toFixed(6)}`;
+
+      await geocodeAndRoute();
+      await showInfoNoticeModal(
+        `GPS Sync completato da coordinate:<br><b>${escapeHtml(indEl?.value || '—')}</b><br>${escapeHtml(capEl?.value || '—')} ${escapeHtml(comuneEl?.value || '')} (${escapeHtml(provEl?.value || '—')})`
+      );
       return;
     }
 
@@ -3226,12 +3260,6 @@ async function runGpsSync() {
         };
       }
     }
-
-    const comuneEl = document.getElementById('comune');
-    const capEl = document.getElementById('cap');
-    const provEl = document.getElementById('provincia');
-    const indEl = document.getElementById('indirizzo');
-    const gpsEl = document.getElementById('coordinate_gps');
 
     if (resolved) {
       if (resolved.comune && comuneEl) comuneEl.value = cleanItalianComuneName(resolved.comune);

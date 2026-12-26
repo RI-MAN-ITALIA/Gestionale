@@ -1381,7 +1381,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2208,8 +2208,10 @@
   <div id="pageMappa" style="display:none;">
     <div class="panel">
       <h2 class="section-title">Mappa Interventi</h2>
-      <div id="map">
-        <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
+      <div style="position:relative;">
+        <div id="map">
+          <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
+        </div>
         <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b> — Servizio lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b> — Sopralluogo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b> — Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b> — Bicolore</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span><b>Multi-stato</b> — Bordo colore stato + anello nero</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Confermati anno in corso</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Preventivi in attesa</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b></span></div></div>
       </div>
     </div>
@@ -2217,7 +2219,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.4";
+const APP_RELEASE = "15.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,

@@ -841,12 +841,28 @@
     .map-legend-swatch.split-sd {
       background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
     }
+    .map-legend-swatch.ring-lav-sop {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      border: 1.5px solid #0f172a;
+      box-shadow: inset 0 0 0 3.5px #38bdf8;
+      background: #facc15;
+    }
+    .map-legend-swatch.ring-lav-dis {
+      width: 20px;
+      height: 20px;
+      flex: 0 0 20px;
+      border: 1.5px solid #0f172a;
+      box-shadow: inset 0 0 0 3.5px #38bdf8;
+      background: #0f172a;
+    }
     .map-legend-swatch.ring-state-demo {
-      width: 21px;
-      height: 21px;
-      flex: 0 0 21px;
-      border: 1.2px solid #0f172a;
-      box-shadow: inset 0 0 0 3.5px #22c55e, inset 0 0 0 5px #0f172a;
+      width: 22px;
+      height: 22px;
+      flex: 0 0 22px;
+      border: 1.4px solid #0f172a;
+      box-shadow: inset 0 0 0 1.4px #ffffff, inset 0 0 0 4.6px #2563eb, inset 0 0 0 6px #0f172a;
       background: #38bdf8;
     }
 
@@ -1381,7 +1397,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2212,14 +2228,14 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b> — Servizio lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b> — Sopralluogo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b> — Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b> — Bicolore</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span><b>Multi-stato</b> — Bordo colore stato + anello nero</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Confermati anno in corso</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Preventivi in attesa</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b></span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b></span></div><div class="map-legend-item"><span class="map-legend-swatch ring-lav-sop"></span><span><b>Lavaggio + Sopralluoghi</b></span></div><div class="map-legend-item"><span class="map-legend-swatch ring-lav-dis"></span><span><b>Lavaggio + Dissuasori</b></span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b></span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span><b>Stato multiplo</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Confermati anno in corso</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Preventivi in attesa</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b></span></div></div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.5";
+const APP_RELEASE = "15.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2390,12 +2406,13 @@ function setActivePage(pageName) {
   }
 }
 
-function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked) {
+function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, lavRingColor = '') {
   const hasStateRing = !!stateColor;
-  const size = hasStateRing ? 38 : 28;
+  const hasLavRing = !!lavRingColor;
+  const size = hasStateRing ? 42 : (hasLavRing ? 34 : 28);
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = hasStateRing ? 8.5 : 11.2;
+  const innerR = hasStateRing ? 8.2 : (hasLavRing ? 8.4 : 11.2);
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
 
   const fillBody = colorLeft === colorRight
@@ -2404,11 +2421,23 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked) 
 
   const innerRing = `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
 
+  let lavRing = '';
+  let currentR = innerR;
+  if (hasLavRing) {
+    currentR = innerR + 3.2;
+    lavRing =
+      `<circle cx="${cx}" cy="${cy}" r="${currentR}" fill="none" stroke="${lavRingColor}" stroke-width="4.0"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${currentR + 2.0}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+    currentR = currentR + 2.0;
+  }
+
   let outerRings = '';
   if (hasStateRing) {
-    const stateRingR = innerR + 3.4;
-    const outerBlackR = stateRingR + 3.0;
+    const gapR = currentR + 1.8;
+    const stateRingR = gapR + 2.4;
+    const outerBlackR = stateRingR + 2.6;
     outerRings =
+      `<circle cx="${cx}" cy="${cy}" r="${gapR}" fill="none" stroke="#ffffff" stroke-width="2.0"/>` +
       `<circle cx="${cx}" cy="${cy}" r="${stateRingR}" fill="none" stroke="${stateColor}" stroke-width="4.2"/>` +
       `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
   }
@@ -2417,7 +2446,7 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked) 
     ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="4 2"/>`
     : '';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerRing}${outerRings}${unlockRing}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerRing}${lavRing}${outerRings}${unlockRing}</svg>`;
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
 
@@ -5741,13 +5770,16 @@ function renderMapMarkers() {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
     if (activeMapEngine === 'google' && googleMap) {
-      let cLeft = '#38bdf8', cRight = '#38bdf8', stateRingColor = '';
+      let cLeft = '#38bdf8', cRight = '#38bdf8', stateRingColor = '', lavRingColor = '';
       if (hasDis && hasSop) {
         cLeft = '#0f172a'; cRight = '#facc15';
+        if (hasLav) lavRingColor = '#38bdf8';
       } else if (hasDis) {
         cLeft = '#0f172a'; cRight = '#0f172a';
+        if (hasLav) lavRingColor = '#38bdf8';
       } else if (hasSop) {
         cLeft = '#facc15'; cRight = '#facc15';
+        if (hasLav) lavRingColor = '#38bdf8';
       } else if (hasLav) {
         cLeft = '#38bdf8'; cRight = '#38bdf8';
       } else {
@@ -5757,14 +5789,14 @@ function renderMapMarkers() {
       if (useMultiStateColors) {
         stateRingColor = STATO_COLORS[item.stato] || '#2563eb';
       }
-      const iconPx = stateRingColor ? 38 : 28;
+      const iconPx = stateRingColor ? 42 : (lavRingColor ? 34 : 28);
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,
         title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
         draggable: isUnlocked,
         icon: {
-          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked),
+          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, lavRingColor),
           scaledSize: new google.maps.Size(iconPx, iconPx),
           anchor: new google.maps.Point(iconPx / 2, iconPx / 2)
         }

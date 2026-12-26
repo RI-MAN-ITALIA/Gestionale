@@ -388,6 +388,25 @@
       outline: none;
       transform: none;
     }
+    .mappa-srv-hide-btn {
+      height: 36px;
+      width: 38px;
+      padding: 0;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #1e293b;
+      opacity: 0.45;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .mappa-srv-hide-btn.active-filter {
+      opacity: 1;
+      border: 2px solid #dc2626;
+      color: #0f172a;
+      outline: none;
+      transform: none;
+    }
     select#stato option {
       background: #ffffff;
       color: #0f172a;
@@ -1431,7 +1450,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.6</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.8</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1773,6 +1792,14 @@
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="LAVAGGI">LAVAGGI</button>
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="SOPRALLUOGHI">SOPRALLUOGHI</button>
         <button type="button" class="mappa-srv-btn active-filter" data-servizio="DISSUASORI">DISSUASORI</button>
+        <button type="button" id="btnHideServiceColors" class="mappa-srv-hide-btn" aria-pressed="false" title="Nascondi colori Servizi sui pin (mantieni pin e colori Stato)">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"></path>
+            <path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"></path>
+            <path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"></path>
+            <line x1="1" y1="1" x2="23" y2="23"></line>
+          </svg>
+        </button>
       </div>
       <div class="filter-row">
         <span class="filter-label">Filtri Mappa</span>
@@ -2238,14 +2265,14 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#facc15 50%);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#0f172a 50%);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Preventivi in attesa</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span>Da contattare</span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#facc15 50%);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#0f172a 50%);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #22c55e,inset 0 0 0 5px #0f172a;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #38bdf8,inset 0 0 0 5px #0f172a;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #2563eb,inset 0 0 0 5px #0f172a;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #facc15,inset 0 0 0 5px #0f172a;"></span><span>Preventivi in attesa</span></div></div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.7";
+const APP_RELEASE = "15.8";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2293,6 +2320,7 @@ let googleMap = null, googleMarkers = [], googleSedeMarker = null, googleInfoWin
 let googleMapsLoadPromise = null;
 let activeMapEngine = 'google';
 let unlockedPinId = null;
+let hideServiceColorsOnMap = false;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
 
 function getGoogleMapsApiKey() {
@@ -5762,21 +5790,27 @@ function renderMapMarkers() {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
     if (activeMapEngine === 'google' && googleMap) {
-      let cLeft = '#38bdf8', cRight = '#38bdf8', stateRingColor = '';
-      if (hasDis && hasSop) {
-        cLeft = '#0f172a'; cRight = '#facc15';
-      } else if (hasDis) {
-        cLeft = '#0f172a'; cRight = '#0f172a';
-      } else if (hasSop) {
-        cLeft = '#facc15'; cRight = '#facc15';
-      } else if (hasLav) {
-        cLeft = '#38bdf8'; cRight = '#38bdf8';
+      const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+      let cLeft = statoCol, cRight = statoCol, stateRingColor = '';
+      if (hideServiceColorsOnMap) {
+        cLeft = statoCol;
+        cRight = statoCol;
+        stateRingColor = '';
       } else {
-        const statoCol = STATO_COLORS[item.stato] || '#2563eb';
-        cLeft = statoCol; cRight = statoCol;
-      }
-      if (useMultiStateColors) {
-        stateRingColor = STATO_COLORS[item.stato] || '#2563eb';
+        if (hasDis && hasSop) {
+          cLeft = '#0f172a'; cRight = '#facc15';
+        } else if (hasDis) {
+          cLeft = '#0f172a'; cRight = '#0f172a';
+        } else if (hasSop) {
+          cLeft = '#facc15'; cRight = '#facc15';
+        } else if (hasLav) {
+          cLeft = '#38bdf8'; cRight = '#38bdf8';
+        } else {
+          cLeft = statoCol; cRight = statoCol;
+        }
+        if (useMultiStateColors) {
+          stateRingColor = statoCol;
+        }
       }
       const iconPx = stateRingColor ? 38 : 28;
       const gMarker = new google.maps.Marker({
@@ -7064,6 +7098,13 @@ await checkSession();
     renderMapMarkers();
   });
 
+    document.getElementById('btnHideServiceColors')?.addEventListener('click', (e) => {
+      hideServiceColorsOnMap = !hideServiceColorsOnMap;
+      e.currentTarget.classList.toggle('active-filter', hideServiceColorsOnMap);
+      e.currentTarget.setAttribute('aria-pressed', String(hideServiceColorsOnMap));
+      renderMapMarkers();
+    });
+
     document.getElementById('btnToggleMapLegend')?.addEventListener('click', (e) => {
     const card = document.getElementById('mapLegendCard');
     if (!card) return;
@@ -7096,6 +7137,13 @@ await checkSession();
     document.querySelectorAll('.chk-mappa-anno').forEach(chk => {
       chk.checked = false;
     });
+
+    hideServiceColorsOnMap = false;
+    const btnHideSrv = document.getElementById('btnHideServiceColors');
+    if (btnHideSrv) {
+      btnHideSrv.classList.remove('active-filter');
+      btnHideSrv.setAttribute('aria-pressed', 'false');
+    }
 
     const mapSearchEl = document.getElementById('filtroMappaRicerca');
     if (mapSearchEl) mapSearchEl.value = '';

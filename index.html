@@ -1381,7 +1381,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.5</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1715,15 +1715,15 @@
     <div class="filter-bar-left">
       <div class="filter-row">
         <span class="filter-label">Categoria Mappa</span>
-        <button class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
-        <button class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
-        <button class="mappa-btn" data-mappa="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
-        <button class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
-        <button class="mappa-btn" data-mappa="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
+        <button type="button" class="mappa-btn active-filter" data-mappa="TUTTI">TUTTI</button>
+        <button type="button" class="mappa-btn" data-mappa="INDUSTRIALI">INDUSTRIALI</button>
+        <button type="button" class="mappa-btn" data-mappa="PRIVATI-CONDOMINI">PRIVATI-CONDOMINI</button>
+        <button type="button" class="mappa-btn" data-mappa="PARCHI">PARCHI</button>
+        <button type="button" class="mappa-btn" data-mappa="ALTRI INTERVENTI">ALTRI INTERVENTI</button>
         <span class="filter-sep" style="margin: 0 10px;"></span>
-        <button class="mappa-btn" data-mappa="LAVAGGI">LAVAGGI</button>
-        <button class="mappa-btn" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
-        <button class="mappa-btn" data-mappa="DISSUASORI">DISSUASORI</button>
+        <button type="button" class="mappa-btn active-filter" data-mappa="LAVAGGI">LAVAGGI</button>
+        <button type="button" class="mappa-btn active-filter" data-mappa="SOPRALLUOGHI">SOPRALLUOGHI</button>
+        <button type="button" class="mappa-btn active-filter" data-mappa="DISSUASORI">DISSUASORI</button>
       </div>
       <div class="filter-row">
         <span class="filter-label">Filtri Mappa</span>
@@ -2212,14 +2212,28 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b> — Servizio lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b> — Sopralluogo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b> — Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b> — Bicolore</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span><b>Multi-stato</b> — Bordo colore stato + anello nero</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Confermati anno in corso</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Preventivi in attesa</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b></span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa">
+  <div class="map-legend-title">Legenda Pallini</div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8; box-shadow: inset 0 0 0 3.5px #facc15, inset 0 0 0 4.8px #0f172a;"></span><span>Lavaggio + Sopralluoghi</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8; box-shadow: inset 0 0 0 3.5px #0f172a;"></span><span>Lavaggio + Dissuasori</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(34,197,94,0.45);"></span><span>Eseguiti</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(56,189,248,0.45);"></span><span>Confermati anno in corso</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(37,99,235,0.45);"></span><span>Confermati anno succ.</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(250,204,21,0.45);"></span><span>Preventivi in attesa</span></div>
+  <div class="map-legend-item"><span class="map-legend-swatch" style="background:rgba(148,163,184,0.45);"></span><span>Da contattare</span></div>
+</div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.5";
+const APP_RELEASE = "15.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2256,6 +2270,7 @@ let selectedId = null;
 let activePage = 'clienti';
 let filtroStato = 'TUTTI';
 let filtroMappa = 'TUTTI';
+const mappaServiziAttivi = new Set(['LAVAGGI', 'SOPRALLUOGHI', 'DISSUASORI']);
 const mappaStatiSelezionati = new Set(['CONFERMATI ANNO IN CORSO']);
 const mappaAnniSelezionati = new Set();
 let storicoCorrente = [];
@@ -2390,34 +2405,79 @@ function setActivePage(pageName) {
   }
 }
 
-function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked) {
-  const hasStateRing = !!stateColor;
-  const size = hasStateRing ? 38 : 28;
+function makeGooglePinSvgDataUrl(opts) {
+  const {
+    colorLeft = '#38bdf8',
+    colorRight = '#38bdf8',
+    isSplit = false,
+    hasLavaggi = false,
+    isStateOnly = false,
+    stateColor = '',
+    isUnlocked = false
+  } = (typeof opts === 'object' && opts !== null) ? opts : {};
+
+  const hasMultiStateRing = !!stateColor;
+  const size = hasMultiStateRing ? 42 : 30;
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = hasStateRing ? 8.5 : 11.2;
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
 
-  const fillBody = colorLeft === colorRight
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
-    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`;
+  let bodySvg = '';
+  if (hasMultiStateRing) {
+    const coreR = 7.4;
+    const lavRingR = 10.6;
+    const stateRingR = 14.4;
+    const outerBlackR = 17.6;
 
-  const innerRing = `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
+    const coreFill = isSplit
+      ? `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${coreR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`
+      : `<circle cx="${cx}" cy="${cy}" r="${coreR}" fill="${colorLeft}"/>`;
 
-  let outerRings = '';
-  if (hasStateRing) {
-    const stateRingR = innerR + 3.4;
-    const outerBlackR = stateRingR + 3.0;
-    outerRings =
+    const lavRingSvg = hasLavaggi
+      ? `<circle cx="${cx}" cy="${cy}" r="${lavRingR}" fill="none" stroke="#38bdf8" stroke-width="3.4"/><circle cx="${cx}" cy="${cy}" r="${lavRingR + 1.8}" fill="none" stroke="#0f172a" stroke-width="1.1"/>`
+      : '';
+
+    bodySvg =
+      coreFill +
+      lavRingSvg +
       `<circle cx="${cx}" cy="${cy}" r="${stateRingR}" fill="none" stroke="${stateColor}" stroke-width="4.2"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.4"/>`;
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+  } else if (hasLavaggi && isSplit) {
+    const innerR = 7.6;
+    const lavRingR = 10.8;
+    const outerBlackR = 13.4;
+    bodySvg =
+      `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>` +
+      `<circle cx="${cx}" cy="${cy}" r="${lavRingR}" fill="none" stroke="#38bdf8" stroke-width="3.6"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+  } else if (hasLavaggi && !isSplit) {
+    const coreR = 8.4;
+    const lavRingR = 11.4;
+    const outerBlackR = 13.6;
+    bodySvg =
+      `<circle cx="${cx}" cy="${cy}" r="${coreR}" fill="${colorLeft}"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${lavRingR}" fill="none" stroke="#38bdf8" stroke-width="3.2"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+  } else if (isSplit) {
+    const r = 11.6;
+    const outerBlackR = 13.4;
+    bodySvg =
+      `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>` +
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
+  } else {
+    const r = 11.6;
+    const outerBlackR = 13.4;
+    const fillAttr = isStateOnly ? `fill="${colorLeft}" fill-opacity="0.45"` : `fill="${colorLeft}"`;
+    bodySvg =
+      `<circle cx="${cx}" cy="${cy}" r="${r}" ${fillAttr}/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
   }
 
   const unlockRing = isUnlocked
-    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="4 2"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="4 2"/>`
     : '';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerRing}${outerRings}${unlockRing}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${bodySvg}${unlockRing}</svg>`;
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
 
@@ -5672,20 +5732,25 @@ function renderMapMarkers() {
     const hasSop = !!item.flag_sopralluoghi;
     const hasDis = !!item.flag_dissuasori;
     const hasLav = !!item.flag_lavaggi;
+    const hasAnyService = hasSop || hasDis || hasLav;
     const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
-
-    if (filtroMappa === 'SOPRALLUOGHI') {
-      return hasSop;
-    }
-    if (filtroMappa === 'DISSUASORI') {
-      return hasDis;
-    }
-    if (filtroMappa === 'LAVAGGI') {
-      return hasLav;
-    }
 
     if (filtroMappa !== 'TUTTI') {
       if (tipCat !== filtroMappa) return false;
+    }
+
+    if (!useMultiStateColors) {
+      const allThreeServicesOn =
+        mappaServiziAttivi.has('LAVAGGI') &&
+        mappaServiziAttivi.has('SOPRALLUOGHI') &&
+        mappaServiziAttivi.has('DISSUASORI');
+      if (!allThreeServicesOn) {
+        if (mappaServiziAttivi.size === 0) return false;
+        if (mappaServiziAttivi.has('LAVAGGI') && !hasLav) return false;
+        if (mappaServiziAttivi.has('SOPRALLUOGHI') && !hasSop) return false;
+        if (mappaServiziAttivi.has('DISSUASORI') && !hasDis) return false;
+        if (!hasAnyService) return false;
+      }
     }
 
     const searchMappa = (document.getElementById('filtroMappaRicerca')?.value || '').trim().toLowerCase();
@@ -5741,30 +5806,48 @@ function renderMapMarkers() {
       htmlIcon = htmlIcon.replace('class="srv-pin-circle"', 'class="srv-pin-circle is-unlocked"').replace('class="srv-pin-split"', 'class="srv-pin-split is-unlocked"');
     }
     if (activeMapEngine === 'google' && googleMap) {
-      let cLeft = '#38bdf8', cRight = '#38bdf8', stateRingColor = '';
-      if (hasDis && hasSop) {
-        cLeft = '#0f172a'; cRight = '#facc15';
-      } else if (hasDis) {
+      const showLavInside = useMultiStateColors
+        ? (hasLav && mappaServiziAttivi.has('LAVAGGI'))
+        : hasLav;
+      const showSopInside = useMultiStateColors
+        ? (hasSop && mappaServiziAttivi.has('SOPRALLUOGHI'))
+        : hasSop;
+      const showDisInside = useMultiStateColors
+        ? (hasDis && mappaServiziAttivi.has('DISSUASORI'))
+        : hasDis;
+
+      const statoCol = STATO_COLORS[item.stato] || '#2563eb';
+      let cLeft = statoCol, cRight = statoCol, isSplit = false, isStateOnly = false;
+
+      if (showDisInside && showSopInside) {
+        cLeft = '#0f172a'; cRight = '#facc15'; isSplit = true;
+      } else if (showDisInside) {
         cLeft = '#0f172a'; cRight = '#0f172a';
-      } else if (hasSop) {
+      } else if (showSopInside) {
         cLeft = '#facc15'; cRight = '#facc15';
-      } else if (hasLav) {
+      } else if (showLavInside) {
         cLeft = '#38bdf8'; cRight = '#38bdf8';
       } else {
-        const statoCol = STATO_COLORS[item.stato] || '#2563eb';
-        cLeft = statoCol; cRight = statoCol;
+        cLeft = statoCol; cRight = statoCol; isStateOnly = true;
       }
-      if (useMultiStateColors) {
-        stateRingColor = STATO_COLORS[item.stato] || '#2563eb';
-      }
-      const iconPx = stateRingColor ? 38 : 28;
+
+      const stateRingColor = useMultiStateColors ? statoCol : '';
+      const iconPx = stateRingColor ? 42 : 30;
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,
         title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
         draggable: isUnlocked,
         icon: {
-          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked),
+          url: makeGooglePinSvgDataUrl({
+            colorLeft: cLeft,
+            colorRight: cRight,
+            isSplit,
+            hasLavaggi: showLavInside,
+            isStateOnly,
+            stateColor: stateRingColor,
+            isUnlocked
+          }),
           scaledSize: new google.maps.Size(iconPx, iconPx),
           anchor: new google.maps.Point(iconPx / 2, iconPx / 2)
         }
@@ -7007,9 +7090,26 @@ await checkSession();
 
   document.querySelectorAll('.mappa-btn').forEach(btn => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.mappa-btn').forEach(b => b.classList.remove('active-filter'));
+      const val = btn.dataset.mappa;
+      if (val === 'LAVAGGI' || val === 'SOPRALLUOGHI' || val === 'DISSUASORI') {
+        if (mappaServiziAttivi.has(val)) {
+          mappaServiziAttivi.delete(val);
+          btn.classList.remove('active-filter');
+        } else {
+          mappaServiziAttivi.add(val);
+          btn.classList.add('active-filter');
+        }
+        renderMapMarkers();
+        return;
+      }
+      document.querySelectorAll('.mappa-btn').forEach(b => {
+        const bv = b.dataset.mappa;
+        if (bv !== 'LAVAGGI' && bv !== 'SOPRALLUOGHI' && bv !== 'DISSUASORI') {
+          b.classList.remove('active-filter');
+        }
+      });
       btn.classList.add('active-filter');
-      filtroMappa = btn.dataset.mappa;
+      filtroMappa = val;
       renderMapMarkers();
     });
   });
@@ -7029,8 +7129,14 @@ await checkSession();
 
   document.getElementById('btnResetMappaFiltri')?.addEventListener('click', () => {
     filtroMappa = 'TUTTI';
+    mappaServiziAttivi.clear();
+    mappaServiziAttivi.add('LAVAGGI');
+    mappaServiziAttivi.add('SOPRALLUOGHI');
+    mappaServiziAttivi.add('DISSUASORI');
     document.querySelectorAll('.mappa-btn').forEach(btn => {
-      btn.classList.toggle('active-filter', btn.dataset.mappa === 'TUTTI');
+      const bv = btn.dataset.mappa;
+      const isDefOn = (bv === 'TUTTI' || bv === 'LAVAGGI' || bv === 'SOPRALLUOGHI' || bv === 'DISSUASORI');
+      btn.classList.toggle('active-filter', isDefOn);
     });
 
     mappaStatiSelezionati.clear();

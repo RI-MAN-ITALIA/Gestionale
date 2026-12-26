@@ -796,96 +796,53 @@
       border-color: #15803d;
     }
 
-
+    
     .map-legend-card {
       position: absolute;
-      left: 14px;
       bottom: 14px;
+      left: 14px;
       z-index: 640;
-      width: 272px;
+      width: 280px;
       max-width: calc(100% - 28px);
-      max-height: calc(100% - 96px);
-      overflow-y: auto;
-      background: rgba(255, 255, 255, 0.96);
-      border: 1px solid #cbd5e1;
-      border-radius: 10px;
-      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
-      padding: 10px 12px;
-      font-size: 0.76rem;
-      color: #1e293b;
+      background: rgba(241, 245, 249, 0.90);
       backdrop-filter: blur(4px);
-    }
-    .map-legend-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      font-weight: 700;
-      font-size: 0.8rem;
+      border: 1px solid rgba(148, 163, 184, 0.8);
+      border-radius: 9px;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.18);
+      padding: 10px 12px;
+      font-size: 0.77rem;
       color: #0f172a;
-      cursor: pointer;
-      user-select: none;
-    }
-    .map-legend-toggle {
-      height: 22px;
-      padding: 0 7px;
-      font-size: 0.72rem;
-      border-radius: 5px;
-    }
-    .map-legend-body {
-      margin-top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-    }
-    .map-legend-card.is-collapsed .map-legend-body {
       display: none;
     }
-    .map-legend-section {
-      font-size: 0.68rem;
-      font-weight: 700;
+    .map-legend-title {
+      font-size: 0.76rem;
+      font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.04em;
-      color: #475569;
-      margin-top: 4px;
-      padding-top: 4px;
-      border-top: 1px solid #e2e8f0;
+      color: #334155;
+      margin: 0 0 6px;
     }
-    .map-legend-section:first-child {
-      margin-top: 0;
-      padding-top: 0;
-      border-top: 0;
-    }
-    .map-legend-row {
+    .map-legend-item {
       display: flex;
       align-items: center;
       gap: 8px;
+      margin: 4px 0;
       line-height: 1.25;
     }
-    .map-legend-dot {
+    .map-legend-swatch {
       width: 14px;
       height: 14px;
       border-radius: 999px;
       flex: 0 0 14px;
-      box-sizing: border-box;
-      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
-    }
-    .map-legend-dot.split-ng {
-      background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
       border: 1.5px solid #ffffff;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.25);
     }
-    .map-legend-dot.combo-cyan {
+    .map-legend-swatch.split-sd {
+      background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
+    }
+    .map-legend-swatch.ring-lav {
       border: 2.5px solid #38bdf8;
-    }
-    .map-legend-dot.unlocked-ring {
-      outline: 2px solid #ef4444;
-      outline-offset: 1px;
-    }
-    .map-legend-logo {
-      width: 16px;
-      height: 16px;
-      object-fit: contain;
-      flex: 0 0 16px;
+      box-shadow: 0 0 0 1px rgba(15, 23, 42, 0.35);
     }
 
     #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
@@ -1807,6 +1764,7 @@
             </div>
           </div>
           <input type="text" id="filtroMappaRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="width: 280px; max-width: 100%;" />
+          <button type="button" id="btnToggleMapLegend" class="quick-filter-btn" aria-pressed="false">Legenda</button>
           <button type="button" id="btnResetMappaFiltri" class="btn-reset-filtri">↺ Reset</button>
         </div>
       </div>
@@ -2247,32 +2205,7 @@
       <h2 class="section-title">Mappa Interventi</h2>
       <div id="map">
         <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
-        <div id="mapLegendCard" class="map-legend-card" aria-label="Legenda mappa">
-          <div class="map-legend-header" id="mapLegendHeader">
-            <span>Legenda Pallini</span>
-            <button type="button" class="map-legend-toggle" id="btnToggleMapLegend">Nascondi</button>
-          </div>
-          <div class="map-legend-body">
-            <div class="map-legend-section">Servizi e combinazioni (1 stato)</div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#0f172a;border:1.5px solid #fff;"></span><span>Dissuasori</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#facc15;border:1.5px solid #fff;"></span><span>Sopralluoghi</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot split-ng"></span><span>Dissuasori + Sopralluoghi</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#38bdf8;border:1.5px solid #0f172a;"></span><span>Lavaggi (solo servizio)</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot combo-cyan" style="background:#0f172a;"></span><span>Lavaggi + Dissuasori (bordo azzurro)</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot combo-cyan" style="background:#facc15;"></span><span>Lavaggi + Sopralluoghi (bordo azzurro)</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot split-ng combo-cyan"></span><span>Tutti e 3 i servizi (bordo azzurro)</span></div>
-            <div class="map-legend-section">Stati scheda (senza servizi o &gt;1 stato)</div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#22c55e;border:1.5px solid #fff;"></span><span>Eseguiti</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#38bdf8;border:1.5px solid #fff;"></span><span>Confermati anno in corso</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#2563eb;border:1.5px solid #fff;"></span><span>Confermati anno successivo</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#facc15;border:1.5px solid #fff;"></span><span>Preventivi in attesa</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#ef4444;border:1.5px solid #fff;"></span><span>Rifiutati</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot" style="background:#94a3b8;border:1.5px solid #fff;"></span><span>Da contattare</span></div>
-            <div class="map-legend-section">Riferimenti</div>
-            <div class="map-legend-row"><img src="img/Logo_pin.png" alt="Sede RI-MAN" class="map-legend-logo" /><span>Sede RI-MAN (Druento)</span></div>
-            <div class="map-legend-row"><span class="map-legend-dot unlocked-ring" style="background:#38bdf8;border:1.5px solid #fff;"></span><span>PIN sbloccato per spostamento</span></div>
-          </div>
-        </div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b> — Solo servizio lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b> — Solo sopralluogo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b> — Solo dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b> — Combinazione bicolore</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-lav" style="background:#0f172a;"></span><span><b>Lavaggi + altri</b> — Bordo azzurro su base servizio</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b> (vista multi-stato)</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b> (vista multi-stato)</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b> (vista multi-stato)</span></div></div>
       </div>
     </div>
   </div>
@@ -3281,48 +3214,11 @@ async function runGpsSync() {
   }
 
   try {
-    const comuneEl = document.getElementById('comune');
-    const capEl = document.getElementById('cap');
-    const provEl = document.getElementById('provincia');
-    const indEl = document.getElementById('indirizzo');
-    const gpsEl = document.getElementById('coordinate_gps');
-
     const cleaned = sanitizeAddressFieldsForSync();
-    let { comune, cap, provincia, indirizzo } = cleaned;
-    const coords = parseGpsString(gpsEl?.value || '');
-
-    const hasAddressData = !!(comune || cap || provincia || indirizzo);
-
-    // Caselle indirizzo vuote, ma presenti SOLO le coordinate GPS
-    if (!hasAddressData && coords) {
-      const rev = await reverseGeocodeCoordsToAddress(coords.lat, coords.lon);
-      if (rev && (rev.comune || rev.indirizzo || rev.cap || rev.provincia)) {
-        comune = cleanItalianComuneName(rev.comune || '');
-        cap = sanitizeCapInput(rev.cap || '');
-        provincia = sanitizeProvinciaInput(rev.provincia || '') || normalizzaSiglaProvincia(comune);
-        indirizzo = cleanItalianStreetName(rev.indirizzo || '');
-
-        if (comuneEl && comune) comuneEl.value = comune;
-        if (capEl && cap) capEl.value = cap;
-        if (provEl && provincia) provEl.value = provincia;
-        if (indEl && indirizzo) indEl.value = indirizzo;
-        if (gpsEl) gpsEl.value = `${coords.lat.toFixed(6)}, ${coords.lon.toFixed(6)}`;
-
-        await geocodeAndRoute();
-        await showInfoNoticeModal(
-          `GPS Sync da coordinate completato:<br><b>${escapeHtml(indirizzo || '—')}</b><br>${escapeHtml(cap || '—')} ${escapeHtml(comune || '—')} (${escapeHtml(provincia || '—')})`
-        );
-        return;
-      }
-
-      await showInfoNoticeModal(
-        'Non sono riuscito a ricavare l\'indirizzo dalle coordinate GPS inserite. Controlla i valori e riprova.'
-      );
-      return;
-    }
+    const { comune, cap, provincia, indirizzo } = cleaned;
 
     if (!comune && !indirizzo) {
-      await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> (oppure solo le <b>Coordinate GPS</b>) prima di usare GPS Sync.');
+      await showInfoNoticeModal('Inserisci almeno <b>Comune</b> o <b>Indirizzo</b> prima di usare GPS Sync.');
       return;
     }
 
@@ -3381,6 +3277,12 @@ async function runGpsSync() {
         };
       }
     }
+
+    const comuneEl = document.getElementById('comune');
+    const capEl = document.getElementById('cap');
+    const provEl = document.getElementById('provincia');
+    const indEl = document.getElementById('indirizzo');
+    const gpsEl = document.getElementById('coordinate_gps');
 
     if (resolved) {
       if (resolved.comune && comuneEl) comuneEl.value = cleanItalianComuneName(resolved.comune);
@@ -4434,8 +4336,12 @@ function finalizeCalculatedRecordFields(record) {
   const distSedeKm = coords
     ? haversineKm(SEDE_DRUENTO.lat, SEDE_DRUENTO.lon, coords.lat, coords.lon)
     : 0;
-  const calcKmAr = coords ? Number((distSedeKm * 2).toFixed(1)) : 0;
-  const calcTempoOre = coords ? Number((calcKmAr / 60).toFixed(4)) : 0;
+  const calcKmAr = (Number(record.km_tragitto) > 0)
+    ? Number(record.km_tragitto)
+    : (coords ? Number((distSedeKm * 2).toFixed(1)) : 0);
+  const calcTempoOre = (Number(record.tempo_tragitto_ore) > 0)
+    ? Number(record.tempo_tragitto_ore)
+    : (coords ? Number((calcKmAr / 60).toFixed(4)) : 0);
 
   const carbLitro = Math.max(0, Number(record.prezzo_carburante_litro ?? DEFAULT_PREZZO_CARBURANTE) || DEFAULT_PREZZO_CARBURANTE);
   const pedaggi = Math.max(0, Number(record.pedaggi) || 0);
@@ -4599,11 +4505,11 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Nominativo': calc.nome || '',
     'Telefono': calc.telefono || '',
     'Email': calc.email || '',
-    ...(calc.comune ? { 'Comune': calc.comune } : {}),
-    ...(normalizzaSiglaProvincia(calc.provincia || '') ? { 'Provincia': normalizzaSiglaProvincia(calc.provincia || '') } : {}),
-    ...(calc.cap ? { 'CAP': calc.cap } : {}),
-    ...(calc.indirizzo ? { 'Indirizzo': calc.indirizzo } : {}),
-    ...(calc.coordinate_gps ? { 'Coordinate GPS': calc.coordinate_gps } : {}),
+    'Comune': calc.comune || '',
+    'Provincia': normalizzaSiglaProvincia(calc.provincia || '') || '',
+    'CAP': calc.cap || '',
+    'Indirizzo': calc.indirizzo || '',
+    'Coordinate GPS': calc.coordinate_gps || '',
     'N. Moduli': Number(calc.n_moduli) || 0,
     'kW Totali': Number(calc.kw_totali) || 0,
     'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
@@ -5214,6 +5120,119 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
 }
 
 
+
+async function syncImportedRecordWithGps(record) {
+  if (!record) return record;
+  let comune = cleanItalianComuneName(record.comune || '');
+  const provMatch = String(record.comune || '').match(/\(([A-Za-z]{2})\)\s*$/);
+  let provincia = sanitizeProvinciaInput(record.provincia || '');
+  if (!provincia && provMatch) provincia = normalizzaSiglaProvincia(provMatch[1]);
+  if (!provincia && comune) provincia = normalizzaSiglaProvincia(comune);
+
+  let cap = sanitizeCapInput(record.cap || '');
+  let indirizzo = cleanItalianStreetName(record.indirizzo || '');
+  if (indirizzo && comune && indirizzo.toLowerCase().includes(comune.toLowerCase())) {
+    indirizzo = indirizzo.split(',')[0].trim();
+  }
+
+  if (comune || indirizzo) {
+    const candidates = [];
+    if (indirizzo && comune) {
+      candidates.push([indirizzo, cap, comune, provincia, 'Italia'].filter(Boolean).join(', '));
+      candidates.push([indirizzo, comune, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+    if (indirizzo && !comune) {
+      candidates.push([indirizzo, cap, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+    if (comune) {
+      candidates.push([comune, provincia, 'Italia'].filter(Boolean).join(', '));
+    }
+
+    let resolved = null;
+    if (indirizzo) {
+      resolved = await resolvePlaceViaAutocompleteAndDetails(
+        indirizzo,
+        ['street_address', 'route', 'premise'],
+        [comune, provincia].filter(Boolean).join(' ')
+      );
+    }
+    if (!resolved || (!resolved.cap && !resolved.provincia && resolved.lat === null)) {
+      for (const q of candidates) {
+        const geo = await geocodeAddressToCoords(q);
+        if (geo && (geo.cap || geo.provincia || (Number.isFinite(geo.lat) && Number.isFinite(geo.lon)))) {
+          resolved = {
+            indirizzo: geo.indirizzo || indirizzo,
+            comune: geo.comune || comune,
+            provincia: geo.provincia || provincia,
+            cap: geo.cap || cap,
+            lat: geo.lat,
+            lon: geo.lon
+          };
+          if (geo.cap && geo.provincia && geo.comune) break;
+        }
+      }
+    }
+    if (!resolved && comune) {
+      const comPlace = await resolvePlaceViaAutocompleteAndDetails(
+        comune,
+        ['locality', 'administrative_area_level_3'],
+        provincia
+      );
+      if (comPlace) {
+        resolved = {
+          indirizzo,
+          comune: comPlace.comune || comune,
+          provincia: comPlace.provincia || provincia,
+          cap: comPlace.cap || cap,
+          lat: comPlace.lat,
+          lon: comPlace.lon
+        };
+      }
+    }
+
+    if (resolved) {
+      if (resolved.comune) comune = cleanItalianComuneName(resolved.comune);
+      if (resolved.cap) cap = sanitizeCapInput(resolved.cap) || cap;
+      if (resolved.provincia) provincia = sanitizeProvinciaInput(resolved.provincia) || provincia;
+      if (resolved.indirizzo && indirizzo) indirizzo = cleanItalianStreetName(resolved.indirizzo);
+      if (resolved.lat !== null && resolved.lon !== null) {
+        record.latitudine = Number(resolved.lat);
+        record.longitudine = Number(resolved.lon);
+        record.coordinate_gps = `${record.latitudine.toFixed(6)}, ${record.longitudine.toFixed(6)}`;
+      }
+    }
+  }
+
+  record.comune = comune;
+  record.cap = cap;
+  record.provincia = provincia;
+  record.indirizzo = indirizzo;
+
+  const coords = getItemCoords(record);
+  if (coords) {
+    record.latitudine = coords.lat;
+    record.longitudine = coords.lon;
+    record.coordinate_gps = `${coords.lat.toFixed(6)}, ${coords.lon.toFixed(6)}`;
+    const route = await computeRoadRouteFromSede(coords.lat, coords.lon);
+    record.km_tragitto = route.kmAr;
+    record.tempo_tragitto_ore = route.tempoOre;
+  } else {
+    record.km_tragitto = 0;
+    record.tempo_tragitto_ore = 0;
+  }
+
+  // Escludi/azzera i costi calcolati automaticamente dal gestionale prima del ricalcolo
+  record.costo_tempo_tragitto = 0;
+  record.costo_km_usura = 0;
+  record.costo_carburante = 0;
+  record.totale_costi_spostamento = 0;
+  record.totale_costi_spostamento_giorni = 0;
+  record.prezzo_stimato = 0;
+  record.prezzo_medio = 0;
+
+  return finalizeCalculatedRecordFields(record);
+}
+
 async function importaExcelFile(file) {
   if (!supabaseClient || !currentUser) {
     alert('Effettua prima il login su Supabase.');
@@ -5319,13 +5338,11 @@ async function importaExcelFile(file) {
     }
 
     for (const upd of toUpdate) {
-      await ensureAutoGeoForRecord(upd, true);
-      finalizeCalculatedRecordFields(upd);
+      await syncImportedRecordWithGps(upd);
       delete upd._excelProvided;
     }
     for (const ins of toInsert) {
-      await ensureAutoGeoForRecord(ins, true);
-      finalizeCalculatedRecordFields(ins);
+      await syncImportedRecordWithGps(ins);
       delete ins._excelProvided;
     }
 
@@ -5480,6 +5497,11 @@ function showMapDetailCard(item) {
     <div class="map-detail-sec">
       <div class="map-detail-sec-title">Dati Tecnici Impianto</div>
       <div class="map-detail-line"><b>Tipologia:</b> ${tipLabel}</div>
+      <div class="map-detail-line"><b>Servizi:</b> ${escapeHtml([
+        item.flag_lavaggi ? 'Lavaggi' : '',
+        item.flag_dissuasori ? 'Dissuasori' : '',
+        item.flag_sopralluoghi ? 'Sopralluoghi' : ''
+      ].filter(Boolean).join(', ') || 'Nessuno')}</div>
       <div class="map-detail-line"><b>N. Moduli:</b> ${moduliLabel} &nbsp;|&nbsp; <b>kW totali:</b> ${kwLabel}</div>
       <div class="map-detail-line"><b>Modalità di accesso:</b> ${accessoLabel}</div>
       <div class="map-detail-line"><b>Criticità:</b> ${criticitaLabel}</div>
@@ -5491,11 +5513,7 @@ function showMapDetailCard(item) {
       <div class="map-detail-line"><b>Prossimo intervento confermato:</b> ${progData}</div>
     </div>
 
-    <div class="map-pin-status" id="mapPinStatus">
-      ${unlockedPinId === item.id
-        ? '<b style="color:#b91c1c;">PIN sbloccato:</b> trascina il PIN sulla mappa e conferma la nuova posizione.'
-        : 'PIN bloccato per evitare spostamenti involontari.'}
-    </div>
+
     <div class="map-detail-actions">
       <button type="button" id="btnTogglePinMove">${unlockedPinId === item.id ? 'Blocca PIN' : 'Sposta PIN'}</button>
       <button type="button" class="primary" id="btnMapOpenScheda">Apri scheda completa</button>
@@ -6712,16 +6730,6 @@ await checkSession();
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
   document.getElementById('btnGpsSync')?.addEventListener('click', runGpsSync);
-  const legendCard = document.getElementById('mapLegendCard');
-  const btnToggleLegend = document.getElementById('btnToggleMapLegend');
-  if (legendCard && btnToggleLegend) {
-    btnToggleLegend.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const collapsed = legendCard.classList.toggle('is-collapsed');
-      btnToggleLegend.textContent = collapsed ? 'Mostra' : 'Nascondi';
-    });
-  }
-
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();
@@ -6983,6 +6991,15 @@ await checkSession();
 
   document.getElementById('filtroMappaRicerca')?.addEventListener('input', () => {
     renderMapMarkers();
+  });
+
+    document.getElementById('btnToggleMapLegend')?.addEventListener('click', (e) => {
+    const card = document.getElementById('mapLegendCard');
+    if (!card) return;
+    const isVisible = card.style.display === 'block';
+    card.style.display = isVisible ? 'none' : 'block';
+    e.currentTarget.classList.toggle('is-active', !isVisible);
+    e.currentTarget.setAttribute('aria-pressed', String(!isVisible));
   });
 
   document.getElementById('btnResetMappaFiltri')?.addEventListener('click', () => {

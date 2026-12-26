@@ -356,6 +356,38 @@
     .mappa-stato-btn[data-stato="CONFERMATI ANNO IN CORSO"] { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
     .mappa-stato-btn[data-stato="CONFERMATI ANNO SUCCESSIVO"] { background: #2563eb; border-color: #1d4ed8; color: #ffffff; }
     .mappa-stato-btn[data-stato="PREVENTIVI IN ATTESA"] { background: #facc15; border-color: #ca8a04; color: #1e293b; }
+    .mappa-srv-btn {
+      height: 36px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      opacity: 0.42;
+      transition: opacity 0.15s ease;
+    }
+    .mappa-srv-btn.active-filter {
+      opacity: 1;
+    }
+    .mappa-srv-btn[data-servizio="LAVAGGI"] { background: #38bdf8; border-color: #0284c7; color: #0f172a; }
+    .mappa-srv-btn[data-servizio="SOPRALLUOGHI"] { background: #facc15; border-color: #ca8a04; color: #1e293b; }
+    .mappa-srv-btn[data-servizio="DISSUASORI"] { background: #0f172a; border-color: #020617; color: #ffffff; }
+    .mappa-tip-btn {
+      height: 36px;
+      padding: 0 10px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      background: #ffffff;
+      border: 1.5px solid #cbd5e1;
+      color: #1e293b;
+      opacity: 0.45;
+      transition: opacity 0.15s ease, border-color 0.15s ease;
+    }
+    .mappa-tip-btn.active-filter {
+      opacity: 1;
+      border: 2px solid #dc2626;
+      color: #0f172a;
+      outline: none;
+      transform: none;
+    }
     select#stato option {
       background: #ffffff;
       color: #0f172a;
@@ -1745,8 +1777,8 @@
       <div class="filter-row">
         <span class="filter-label">Filtri Mappa</span>
         <div class="filter-group">
-          <button type="button" class="mappa-stato-btn active-filter" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI<br>ANNO IN CORSO</button>
           <button type="button" class="mappa-stato-btn" data-stato="ESEGUITI">ESEGUITI</button>
+          <button type="button" class="mappa-stato-btn active-filter" data-stato="CONFERMATI ANNO IN CORSO">CONFERMATI<br>ANNO IN CORSO</button>
           <button type="button" class="mappa-stato-btn" data-stato="CONFERMATI ANNO SUCCESSIVO">CONFERMATI<br>ANNO SUCCESSIVO</button>
           <button type="button" class="mappa-stato-btn" data-stato="PREVENTIVI IN ATTESA">PREVENTIVI<br>IN ATTESA</button>
 
@@ -2206,14 +2238,14 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Lavaggi</b> — Servizio lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Sopralluoghi</b> — Sopralluogo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span><b>Dissuasori</b> — Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span><b>Sopralluoghi + Dissuasori</b> — Bicolore</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span><b>Multi-stato</b> — Bordo colore stato + anello nero</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span><b>Eseguiti</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span><b>Confermati anno in corso</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span><b>Confermati anno succ.</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span><b>Preventivi in attesa</b></span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span><b>Da contattare</b></span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#facc15 50%);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#0f172a 50%);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#22c55e;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#2563eb;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Preventivi in attesa</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#94a3b8;"></span><span>Da contattare</span></div></div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.6";
+const APP_RELEASE = "15.7";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2464,8 +2496,8 @@ async function initMap() {
       title: SEDE_DRUENTO.label,
       icon: {
         url: 'img/Logo_pin.png',
-        scaledSize: new google.maps.Size(38, 38),
-        anchor: new google.maps.Point(19, 38)
+        scaledSize: new google.maps.Size(25, 25),
+        anchor: new google.maps.Point(13, 25)
       }
     });
     googleSedeMarker.addListener('click', () => {

@@ -900,23 +900,24 @@
       line-height: 1.25;
     }
     .map-legend-swatch {
-      width: 15px;
-      height: 15px;
+      width: 18px;
+      height: 18px;
       border-radius: 999px;
-      flex: 0 0 15px;
-      border: 1.5px solid #0f172a;
+      flex: 0 0 18px;
+      border: 1.3px solid #0f172a;
+      box-sizing: border-box;
       box-shadow: none;
     }
     .map-legend-swatch.split-sd {
       background: linear-gradient(90deg, #0f172a 0%, #0f172a 50%, #facc15 50%, #facc15 100%);
     }
     .map-legend-swatch.ring-state-demo {
-      width: 21px;
-      height: 21px;
-      flex: 0 0 21px;
-      border: 1.2px solid #0f172a;
-      box-shadow: inset 0 0 0 3.5px #22c55e, inset 0 0 0 5px #0f172a;
-      background: #38bdf8;
+      width: 24px;
+      height: 24px;
+      flex: 0 0 24px;
+      border: 1.3px solid #0f172a;
+      background:
+        radial-gradient(circle, #38bdf8 0 6.5px, #0f172a 6.5px 7.8px, #22c55e 7.8px 10.7px, #0f172a 10.7px 12px);
     }
 
     #map { height: 620px; position: relative; width: 100%; border-radius: 8px; border: 1px solid var(--border); }
@@ -1450,7 +1451,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.10</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.11</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2265,14 +2266,14 @@
         <div id="map">
           <div id="mapDetailCard" class="map-detail-card" role="dialog" aria-label="Dettagli intervento"></div>
         </div>
-        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#facc15 50%);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#0f172a 50%);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#0f172a 50%,#facc15 50%);box-shadow:0 0 0 2.5px #38bdf8;"></span><span>Lavaggi + Dissuasori / Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #22c55e,inset 0 0 0 5px #0f172a;"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #38bdf8,inset 0 0 0 5px #0f172a;"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #2563eb,inset 0 0 0 5px #0f172a;"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#ffffff;box-shadow:inset 0 0 0 3.5px #facc15,inset 0 0 0 5px #0f172a;"></span><span>Preventivi in attesa</span></div></div>
+        <div id="mapLegendCard" class="map-legend-card" role="region" aria-label="Legenda pallini mappa"><div class="map-legend-title">Legenda Pallini</div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#38bdf8;"></span><span>Lavaggi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#facc15;"></span><span>Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:#0f172a;"></span><span>Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#facc15 50%);"></span><span>Lavaggio + Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:linear-gradient(90deg,#38bdf8 50%,#0f172a 50%);"></span><span>Lavaggio + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch split-sd"></span><span>Sopralluoghi + Dissuasori</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#0f172a 0 4.5px,#38bdf8 4.5px 7.6px,#0f172a 7.6px 9px);background-image:none;position:relative;overflow:hidden;"><span style="position:absolute;inset:0;display:flex;"><span style="flex:1;background:#0f172a;"></span><span style="flex:1;background:#facc15;"></span></span><span style="position:absolute;inset:2px;border-radius:999px;border:2.6px solid #38bdf8;box-sizing:border-box;"></span></span><span>Lavaggi + Dissuasori / Sopralluoghi</span></div><div class="map-legend-item"><span class="map-legend-swatch ring-state-demo"></span><span>Stato multiplo</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#ffffff 0 4.5px,#22c55e 4.5px 9px);"></span><span>Eseguiti</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#ffffff 0 4.5px,#38bdf8 4.5px 9px);"></span><span>Confermati anno in corso</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#ffffff 0 4.5px,#2563eb 4.5px 9px);"></span><span>Confermati anno succ.</span></div><div class="map-legend-item"><span class="map-legend-swatch" style="background:radial-gradient(circle,#ffffff 0 4.5px,#facc15 4.5px 9px);"></span><span>Preventivi in attesa</span></div></div>
       </div>
     </div>
   </div>
 </div>
 
 <script>
-const APP_RELEASE = "15.10";
+const APP_RELEASE = "15.11";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2449,38 +2450,48 @@ function setActivePage(pageName) {
 
 function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false) {
   const hasStateRing = !!stateColor;
-  const size = hasStateRing ? 42 : (hasLavRing ? 34 : 28);
+  const thinBlackW = 1.4;
+  const lavRingW = 3.2;
+  const stateRingW = 4.2;
+
+  const size = hasStateRing ? 44 : (hasLavRing ? 34 : 28);
   const cx = size / 2;
   const cy = size / 2;
-  const innerR = hasStateRing ? (hasLavRing ? 7.4 : 8.5) : (hasLavRing ? 9.2 : 11.2);
   const clipId = 'c_' + Math.random().toString(36).slice(2, 8);
+
+  const outerBlackR = hasStateRing ? (cx - thinBlackW / 2 - (isUnlocked ? 1.5 : 0)) : 0;
+  const stateRingOuterR = hasStateRing ? (outerBlackR - thinBlackW / 2) : 0;
+  const stateRingInnerR = hasStateRing ? (stateRingOuterR - stateRingW) : 0;
+
+  const baseOuterR = hasStateRing
+    ? stateRingInnerR
+    : (cx - thinBlackW / 2 - (isUnlocked ? 1.5 : 0));
+
+  const lavRingOuterR = hasLavRing ? baseOuterR : 0;
+  const lavRingInnerR = hasLavRing ? (lavRingOuterR - lavRingW) : 0;
+
+  const innerR = hasLavRing ? lavRingInnerR : baseOuterR;
 
   const fillBody = colorLeft === colorRight
     ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
     : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`;
 
-  const innerRing = `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="none" stroke="#0f172a" stroke-width="1.6"/>`;
+  const innerBlackRing = `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, innerR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`;
 
   const lavRing = hasLavRing
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR + 2.5}" fill="none" stroke="#38bdf8" stroke-width="3.2"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${innerR + 4.3}" fill="none" stroke="#0f172a" stroke-width="1.1"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="${(lavRingInnerR + lavRingOuterR) / 2}" fill="none" stroke="#38bdf8" stroke-width="${lavRingW}"/>`
     : '';
 
-  let outerRings = '';
-  if (hasStateRing) {
-    const baseR = hasLavRing ? (innerR + 4.6) : innerR;
-    const stateRingR = baseR + 3.4;
-    const outerBlackR = Math.min(cx - 1.5, stateRingR + 2.8);
-    outerRings =
-      `<circle cx="${cx}" cy="${cy}" r="${stateRingR}" fill="none" stroke="${stateColor}" stroke-width="4.0"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="1.3"/>`;
-  }
+  const stateRing = hasStateRing
+    ? `<circle cx="${cx}" cy="${cy}" r="${(stateRingInnerR + stateRingOuterR) / 2}" fill="none" stroke="${stateColor}" stroke-width="${stateRingW}"/>` +
+      `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`
+    : '';
 
   const unlockRing = isUnlocked
-    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.4" stroke-dasharray="4 2"/>`
+    ? `<circle cx="${cx}" cy="${cy}" r="${cx - 1.5}" fill="none" stroke="#ef4444" stroke-width="2.2" stroke-dasharray="4 2"/>`
     : '';
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerRing}${lavRing}${outerRings}${unlockRing}</svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">${fillBody}${innerBlackRing}${lavRing}${stateRing}${unlockRing}</svg>`;
   return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
 }
 
@@ -5826,7 +5837,7 @@ function renderMapMarkers() {
           stateRingColor = statoCol;
         }
       }
-      const iconPx = stateRingColor ? 42 : (hasLavComboRing ? 34 : 28);
+      const iconPx = stateRingColor ? 44 : (hasLavComboRing ? 34 : 28);
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,

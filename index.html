@@ -1828,8 +1828,8 @@
             </div>
           </div>
           <span class="filter-sep" style="margin: 0 10px;"></span>
-          <button type="button" id="btnResetMappaFiltri" class="btn-reset-filtri">↺ Reset</button>
           <input type="text" id="filtroMappaRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="width: 260px; max-width: 100%;" />
+          <button type="button" id="btnResetMappaFiltri" class="btn-reset-filtri">↺ Reset</button>
         </div>
         <button type="button" id="btnToggleMapLegend" class="quick-filter-btn" aria-pressed="false" style="margin-left:auto;">Legenda</button>
       </div>
@@ -2279,7 +2279,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.12";
+const APP_RELEASE = "15.13";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2463,7 +2463,7 @@ function hexToRgba(hex, alpha) {
   return `rgba(${r},${g},${b},${alpha})`;
 }
 
-function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false, isTipologiaMode = false) {
+function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, hasLavRing = false, isStateRingSemiTransparent = false) {
   const hasStateRing = !!stateColor;
   const thinBlackW = 1.0;
   const lavRingW = 2.2;
@@ -2487,12 +2487,9 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, 
 
   const innerR = hasLavRing ? lavRingInnerR : baseOuterR;
 
-  const leftFill = isTipologiaMode ? hexToRgba(colorLeft, 0.40) : colorLeft;
-  const rightFill = isTipologiaMode ? hexToRgba(colorRight, 0.40) : colorRight;
-
   const fillBody = colorLeft === colorRight
-    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${leftFill}"/>`
-    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${leftFill}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${rightFill}"/></g>`;
+    ? `<circle cx="${cx}" cy="${cy}" r="${innerR}" fill="${colorLeft}"/>`
+    : `<defs><clipPath id="${clipId}"><circle cx="${cx}" cy="${cy}" r="${innerR}"/></clipPath></defs><g clip-path="url(#${clipId})"><rect x="0" y="0" width="${cx}" height="${size}" fill="${colorLeft}"/><rect x="${cx}" y="0" width="${cx}" height="${size}" fill="${colorRight}"/></g>`;
 
   const innerBlackRing = `<circle cx="${cx}" cy="${cy}" r="${Math.max(0.5, innerR - thinBlackW / 2)}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`;
 
@@ -2500,7 +2497,7 @@ function makeGooglePinSvgDataUrl(colorLeft, colorRight, stateColor, isUnlocked, 
     ? `<circle cx="${cx}" cy="${cy}" r="${(lavRingInnerR + lavRingOuterR) / 2}" fill="none" stroke="#38bdf8" stroke-width="${lavRingW}"/>`
     : '';
 
-  const stateStroke = stateColor ? (isTipologiaMode ? hexToRgba(stateColor, 0.40) : stateColor) : '';
+  const stateStroke = stateColor ? (isStateRingSemiTransparent ? hexToRgba(stateColor, 0.30) : stateColor) : '';
   const stateRing = hasStateRing
     ? `<circle cx="${cx}" cy="${cy}" r="${(stateRingInnerR + stateRingOuterR) / 2}" fill="none" stroke="${stateStroke}" stroke-width="${stateRingW}"/>` +
       `<circle cx="${cx}" cy="${cy}" r="${outerBlackR}" fill="none" stroke="#0f172a" stroke-width="${thinBlackW}"/>`
@@ -5857,14 +5854,14 @@ function renderMapMarkers() {
         }
       }
       const iconPx = stateRingColor ? 30 : (hasLavComboRing ? 23 : 19);
-      const isTipologiaMode = hideServiceColorsOnMap || (cLeft === statoCol && cRight === statoCol && !hasLavComboRing);
+      const isStateRingSemiTransparent = !hideServiceColorsOnMap && useMultiStateColors;
       const gMarker = new google.maps.Marker({
         position: { lat: coords.lat, lng: coords.lon },
         map: googleMap,
         title: `${item.nome || '—'} (${tags.join(' + ') || 'INTERVENTO'})`,
         draggable: isUnlocked,
         icon: {
-          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing, isTipologiaMode),
+          url: makeGooglePinSvgDataUrl(cLeft, cRight, stateRingColor, isUnlocked, hasLavComboRing, isStateRingSemiTransparent),
           scaledSize: new google.maps.Size(iconPx, iconPx),
           anchor: new google.maps.Point(iconPx / 2, iconPx / 2)
         }

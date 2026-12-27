@@ -1451,7 +1451,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.15</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 15.17</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1958,11 +1958,12 @@
       <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
       <div style="margin-bottom: 12px;">
         <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 6px; flex-wrap: nowrap;">
-          <div class="field" style="flex: 1 1 165px; min-width: 130px; margin-bottom: 0;">
+          <div class="field" style="flex: 0 1 138px; min-width: 108px; margin-bottom: 0;">
             <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
             <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
           </div>
           <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+          <button type="button" id="btnApriMappaInterna" title="Apri sulla mappa" aria-label="Apri sulla mappa" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
           <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
           <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
           <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
@@ -2279,7 +2280,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.16";
+const APP_RELEASE = "15.17";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -6809,6 +6810,93 @@ await checkSession();
     if (!e.target.closest('#indirizzo') && !e.target.closest('#indirizzoSuggestions')) {
       if (indSugBox) indSugBox.style.display = 'none';
     }
+  });
+
+  async function openClientOnInternalMap(item) {
+    if (!item) return;
+    const coords = getItemCoords(item);
+    if (!coords) {
+      await showInfoNoticeModal('Questa scheda non ha ancora coordinate GPS valide. Usa <b>GPS Sync</b> o inserisci le coordinate prima di aprire il pin sulla mappa.');
+      return;
+    }
+
+    const statoNorm = String(item.stato || '').trim().toUpperCase();
+    if (statoNorm && !mappaStatiSelezionati.has(statoNorm)) {
+      mappaStatiSelezionati.add(statoNorm);
+      document.querySelectorAll('.mappa-stato-btn').forEach(btn => {
+        if (btn.dataset.stato === statoNorm) btn.classList.add('active-filter');
+      });
+    }
+
+    const tipCat = String(item.tipologia_intervento || item.categoria_mappa || '').trim();
+    if (tipCat && !mappaTipologieAttive.has(tipCat)) {
+      mappaTipologieAttive.add(tipCat);
+      document.querySelectorAll('.mappa-tip-btn').forEach(btn => {
+        if (btn.dataset.tipologia === tipCat) btn.classList.add('active-filter');
+      });
+    }
+
+    const cardServices = [];
+    if (item.flag_lavaggi) cardServices.push('LAVAGGI');
+    if (item.flag_sopralluoghi) cardServices.push('SOPRALLUOGHI');
+    if (item.flag_dissuasori) cardServices.push('DISSUASORI');
+    if (cardServices.length > 0 && !cardServices.some(srv => mappaServiziAttivi.has(srv))) {
+      const srvToEnable = cardServices[0];
+      mappaServiziAttivi.add(srvToEnable);
+      document.querySelectorAll('.mappa-srv-btn').forEach(btn => {
+        if (btn.dataset.servizio === srvToEnable) btn.classList.add('active-filter');
+      });
+    }
+
+    const mapSearchEl = document.getElementById('filtroMappaRicerca');
+    if (mapSearchEl && mapSearchEl.value.trim()) {
+      const hay = `${item.codice_cliente || ''} ${item.nome || ''} ${item.comune || ''} ${item.indirizzo || ''} ${item.provenienza || ''} ${item.stato || ''} ${tipCat}`.toLowerCase();
+      if (!hay.includes(mapSearchEl.value.trim().toLowerCase())) {
+        mapSearchEl.value = '';
+      }
+    }
+
+    activePage = 'mappa';
+    document.querySelectorAll('.nav-tab').forEach(tab => {
+      tab.classList.toggle('active-tab', tab.dataset.page === 'mappa');
+    });
+    document.getElementById('pageClienti').style.display = 'none';
+    document.getElementById('clientiFilterBar').style.display = 'none';
+    document.getElementById('pageMappa').style.display = 'block';
+    document.getElementById('mappaFilterBar').style.display = 'flex';
+
+    await initMap();
+    renderMapMarkers();
+
+    selectedId = item.id || null;
+    if (googleMap && window.google?.maps) {
+      const latLng = new google.maps.LatLng(coords.lat, coords.lon);
+      googleMap.panTo(latLng);
+      if ((googleMap.getZoom() || 0) < 15) {
+        googleMap.setZoom(16);
+      }
+    }
+    showMapDetailCard(item);
+  }
+
+  document.getElementById('btnApriMappaInterna')?.addEventListener('click', async () => {
+    const currentRecord = selectedId
+      ? (interventi.find(x => x.id === selectedId) || getFormData())
+      : getFormData();
+    const formSnapshot = getFormData();
+    const mergedItem = {
+      ...(currentRecord || {}),
+      ...formSnapshot,
+      id: selectedId || currentRecord?.id || formSnapshot.id
+    };
+    const coords = getItemCoords(mergedItem);
+    if (!coords) {
+      await showInfoNoticeModal('Questa scheda non ha ancora coordinate GPS valide. Usa <b>GPS Sync</b> o inserisci le coordinate prima di aprire il pin sulla mappa.');
+      return;
+    }
+    mergedItem.latitudine = coords.lat;
+    mergedItem.longitudine = coords.lon;
+    await openClientOnInternalMap(mergedItem);
   });
 
   document.getElementById('btnApriGoogleMaps').addEventListener('click', async () => {

@@ -1451,7 +1451,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 15.17</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.0</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1955,18 +1955,20 @@
           <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
         </div>
       </div>
-      <!-- Riga GPS: Coordinate GPS, Google Maps e Calcola GPS & Percorso sulla stessa riga; note sotto la casella -->
+      <!-- Riga GPS: Coordinate GPS allungata fino ai pulsanti allineati al bordo destro -->
       <div style="margin-bottom: 12px;">
-        <div class="inline-btn-row" style="justify-content: flex-start; align-items: flex-end; gap: 6px; flex-wrap: nowrap;">
-          <div class="field" style="flex: 0 1 138px; min-width: 108px; margin-bottom: 0;">
-            <label for="coordinate_gps">Coordinate GPS (lat, lon)</label>
+        <div class="inline-btn-row" style="justify-content: space-between; align-items: flex-end; gap: 6px; flex-wrap: nowrap; width: 100%;">
+          <div class="field" style="flex: 1 1 auto; min-width: 110px; margin-bottom: 0; overflow: visible;">
+            <label for="coordinate_gps" style="white-space: nowrap; overflow: visible; position: relative; z-index: 2;">Coordinate GPS (lat, lon)</label>
             <input type="text" id="coordinate_gps" placeholder="45.1402, 7.5774" />
           </div>
-          <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
-          <button type="button" id="btnApriMappaInterna" title="Apri sulla mappa" aria-label="Apri sulla mappa" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
-          <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
-          <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
-          <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
+          <div class="inline-btn-row" style="margin-top: 0; gap: 6px; flex: 0 0 auto; flex-wrap: nowrap;">
+            <button type="button" id="btnApriGoogleMaps" title="Apri Google Maps" aria-label="Apri Google Maps" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg></button>
+            <button type="button" id="btnApriMappaInterna" title="Mostra su mappa" aria-label="Mostra su mappa" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
+            <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
+            <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
+            <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
+          </div>
         </div>
       </div>
 
@@ -2280,7 +2282,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "15.17";
+const APP_RELEASE = "16.0";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,

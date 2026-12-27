@@ -183,6 +183,49 @@
       font-size: 0.85rem;
       color: var(--muted);
     }
+    .config-lock-wrap {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      width: 100%;
+    }
+    .config-lock-wrap input {
+      flex: 1 1 auto;
+      min-width: 0;
+    }
+    .config-lock-wrap input.is-locked,
+    .config-lock-wrap input[readonly].is-locked {
+      opacity: 0.45;
+      background: #f1f5f9;
+      color: #475569;
+      cursor: not-allowed;
+    }
+    .config-lock-btn {
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      flex: 0 0 36px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #ffffff;
+      color: #334155;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0.72;
+      transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+    }
+    .config-lock-btn:hover {
+      opacity: 1;
+      background: #f8fafc;
+      filter: none;
+    }
+    .config-lock-btn.is-unlocked {
+      opacity: 1;
+      border-color: #16a34a;
+      color: #15803d;
+      background: #f0fdf4;
+    }
 
     /* Schermata Login */
     .auth-wrapper {
@@ -1451,7 +1494,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.0</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.1</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1494,15 +1537,24 @@
     <p class="modal-sub">Configura o modifica l'indirizzo e la chiave pubblica del database.</p>
     <div class="field">
       <label for="sbUrl">Supabase Project URL</label>
-      <input type="text" id="sbUrl" placeholder="https://xxxx.supabase.co" />
+      <div class="config-lock-wrap">
+        <input type="text" id="sbUrl" class="is-locked" readonly placeholder="https://xxxx.supabase.co" />
+        <button type="button" class="config-lock-btn" data-lock-target="sbUrl" title="Sblocca modifica (PIN richiesto)" aria-label="Sblocca modifica Supabase Project URL"></button>
+      </div>
     </div>
     <div class="field">
       <label for="sbKey">Supabase Anon Key</label>
-      <input type="text" id="sbKey" placeholder="sb_publishable_..." />
+      <div class="config-lock-wrap">
+        <input type="text" id="sbKey" class="is-locked" readonly placeholder="sb_publishable_..." />
+        <button type="button" class="config-lock-btn" data-lock-target="sbKey" title="Sblocca modifica (PIN richiesto)" aria-label="Sblocca modifica Supabase Anon Key"></button>
+      </div>
     </div>
     <div class="field">
       <label for="gmKey">Google Maps API Key (opzionale)</label>
-      <input type="text" id="gmKey" placeholder="AIzaSy... (usa chiave Google integrata se vuoto)" />
+      <div class="config-lock-wrap">
+        <input type="text" id="gmKey" class="is-locked" readonly placeholder="AIzaSy... (usa chiave Google integrata se vuoto)" />
+        <button type="button" class="config-lock-btn" data-lock-target="gmKey" title="Sblocca modifica (PIN richiesto)" aria-label="Sblocca modifica Google Maps API Key"></button>
+      </div>
     </div>
     <div class="inline-btn-row" style="margin-top: 14px; justify-content: flex-end;">
       <button type="button" id="btnChiudiConfig">Chiudi</button>
@@ -2282,7 +2334,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.0";
+const APP_RELEASE = "16.1";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2295,6 +2347,8 @@ const DEFAULT_LOGO_SVG = "img/Logo_intero_sfondobianco.png";
 const DEFAULT_SUPABASE_URL = "https://ylncygeswndtpczchfoz.supabase.co";
 const DEFAULT_SUPABASE_KEY = "sb_publishable_6lHmB5AStwlsNK10ZBMOWw_QCLshOf1";
 const DEFAULT_GOOGLE_MAPS_KEY = "AIzaSyB2vg9QUmUUVcioCAvbhp56z6dyT2MWPIs";
+const GOOGLE_MAPS_MAP_ID = "34beebb6905cdb61444bdd3c";
+const CONFIG_LOCK_PIN = "8324";
 const PREFIX_MAP = {
   'INDUSTRIALI': 'IND',
   'PRIVATI-CONDOMINI': 'PRV',
@@ -2549,6 +2603,7 @@ async function initMap() {
     googleMap = new google.maps.Map(gContainer, {
       center: { lat: SEDE_DRUENTO.lat, lng: SEDE_DRUENTO.lon },
       zoom: 9,
+      mapId: GOOGLE_MAPS_MAP_ID,
       mapTypeId: 'roadmap',
       mapTypeControl: true,
       mapTypeControlOptions: {
@@ -2597,6 +2652,25 @@ function initSupabaseFromStorage() {
   }
 }
 
+const LOCK_ICON_CLOSED = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>';
+const LOCK_ICON_OPEN = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 9.9-1"></path></svg>';
+
+function setConfigFieldLocked(fieldId, locked) {
+  const input = document.getElementById(fieldId);
+  const btn = document.querySelector(`.config-lock-btn[data-lock-target="${fieldId}"]`);
+  if (!input || !btn) return;
+  input.readOnly = !!locked;
+  input.classList.toggle('is-locked', !!locked);
+  btn.classList.toggle('is-unlocked', !locked);
+  btn.innerHTML = locked ? LOCK_ICON_CLOSED : LOCK_ICON_OPEN;
+  btn.title = locked ? 'Sblocca modifica (PIN richiesto)' : 'Blocca modifica';
+  btn.setAttribute('aria-pressed', String(!locked));
+}
+
+function resetConfigLocks() {
+  ['sbUrl', 'sbKey', 'gmKey'].forEach(id => setConfigFieldLocked(id, true));
+}
+
 function openConfigModal() {
   const url = (localStorage.getItem('sb_url') || DEFAULT_SUPABASE_URL).trim();
   const key = (localStorage.getItem('sb_key') || DEFAULT_SUPABASE_KEY).trim();
@@ -2605,6 +2679,7 @@ function openConfigModal() {
   document.getElementById('sbKey').value = key;
   const gmEl = document.getElementById('gmKey');
   if (gmEl) gmEl.value = gmKey;
+  resetConfigLocks();
   document.getElementById('configModal').classList.add('is-open');
 }
 
@@ -6085,6 +6160,26 @@ await checkSession();
   document.getElementById('btnEmptyTrash').addEventListener('click', svuotaCestino);
   document.getElementById('trashModal').addEventListener('click', (e) => {
     if (e.target.id === 'trashModal') closeTrashModal();
+  });
+  resetConfigLocks();
+  document.querySelectorAll('.config-lock-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.dataset.lockTarget;
+      const input = document.getElementById(targetId);
+      if (!input) return;
+      if (input.readOnly) {
+        const entered = window.prompt('Inserisci il PIN per sbloccare la modifica:');
+        if (entered === null) return;
+        if (String(entered).trim() === CONFIG_LOCK_PIN) {
+          setConfigFieldLocked(targetId, false);
+          input.focus();
+        } else {
+          alert('PIN errato. Il campo resta bloccato.');
+        }
+      } else {
+        setConfigFieldLocked(targetId, true);
+      }
+    });
   });
   document.getElementById('btnConfigDb').addEventListener('click', openConfigModal);
   document.getElementById('btnChiudiConfig').addEventListener('click', closeConfigModal);

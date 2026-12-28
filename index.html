@@ -13,7 +13,7 @@
       --text: #1e293b;
       --muted: #64748b;
       --border: #cbd5e1;
-      --primary: #0f172a;
+      --primary: #1e4e86;
       --accent: #2563eb;
       --danger: #dc2626;
       --ok: #16a34a;
@@ -30,11 +30,24 @@
       background: var(--primary);
       color: #fff;
       padding: 8px 20px 8px 10px;
+      min-height: 68px;
       display: flex;
       flex-wrap: wrap;
       gap: 12px;
       align-items: center;
       justify-content: space-between;
+    }
+    body.is-logged-out header > * {
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      user-select: none !important;
+      -webkit-user-select: none !important;
+    }
+    body.is-logged-out header,
+    body.is-logged-out header * {
+      user-select: none !important;
+      -webkit-user-select: none !important;
     }
     .header-left {
       display: flex;
@@ -1482,7 +1495,7 @@
     }
   </style>
 </head>
-<body>
+<body class="is-logged-out">
 <header>
   <div class="header-left">
     <div class="brand-box">
@@ -1497,7 +1510,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2356,7 +2369,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.1";
+const APP_RELEASE = "16.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2857,6 +2870,9 @@ function showLoginMfaStep(factorId) {
 
 function updateAuthUI() {
   const loggedIn = !!currentUser;
+  document.body.classList.toggle('is-logged-out', !loggedIn);
+  const hdr = document.querySelector('header');
+  if (hdr) hdr.setAttribute('aria-hidden', loggedIn ? 'false' : 'true');
   document.getElementById('loginView').style.display = loggedIn ? 'none' : 'block';
   document.getElementById('appView').style.display = loggedIn ? 'block' : 'none';
   document.getElementById('navTabs').style.display = loggedIn ? 'flex' : 'none';
@@ -6199,6 +6215,9 @@ function renderAll() {
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
+  document.body.classList.add('is-logged-out');
+  const hdrInit = document.querySelector('header');
+  if (hdrInit) hdrInit.setAttribute('aria-hidden', 'true');
   const revEl = document.getElementById('appRevBadge');
   if (revEl) revEl.textContent = `Rev. ${APP_RELEASE}`;
   initBrandLogo();

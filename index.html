@@ -1515,6 +1515,90 @@
       color: #854d0e;
       border: 1px solid #fde047;
     }
+
+    .gps-action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      flex-wrap: wrap;
+    }
+    .gps-manual-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 6px;
+      border: 1.5px solid #38bdf8;
+      background: #e0f2fe;
+      color: #0369a1;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .gps-manual-btn.is-locked {
+      background: #fee2e2;
+      border-color: #f87171;
+      color: #b91c1c;
+    }
+    .verified-addr-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: #334155;
+    }
+    .verified-thumb-btn {
+      height: 26px;
+      padding: 0 8px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 0.76rem;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      opacity: 0.55;
+    }
+    .verified-thumb-btn.is-up.is-active {
+      opacity: 1;
+      background: #dcfce7;
+      border-color: #16a34a;
+      color: #166534;
+    }
+    .verified-thumb-btn.is-down.is-active {
+      opacity: 1;
+      background: #fee2e2;
+      border-color: #dc2626;
+      color: #b91c1c;
+    }
+    .gps-sync-choice-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 12px;
+      margin: 12px 0 16px;
+      text-align: left;
+      font-size: 0.86rem;
+      line-height: 1.45;
+    }
+    .gps-sync-choice-actions {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
   </style>
 </head>
 <body class="is-logged-out">
@@ -1532,7 +1616,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.3</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.4</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1749,6 +1833,21 @@
       <input type="checkbox" id="chkDupApplyAll" style="width: auto; margin: 0; cursor: pointer;" />
       <span>Applica questa scelta a tutti i duplicati rimanenti</span>
     </label>
+  </div>
+</div>
+
+
+<!-- Finestra Modale Scelta GPS Sync -->
+<div class="modal-backdrop" id="gpsSyncChoiceModal" role="dialog" aria-modal="true" aria-labelledby="gpsSyncChoiceTitle">
+  <div class="modal-card" style="max-width: 520px; text-align: center;">
+    <h2 id="gpsSyncChoiceTitle">Conferma dati GPS Sync</h2>
+    <p class="modal-sub" style="margin-bottom: 8px;">Scegli quale fonte conservare prima di sincronizzare costi e indirizzi.</p>
+    <div class="gps-sync-choice-box" id="gpsSyncChoiceSummary"></div>
+    <div class="gps-sync-choice-actions">
+      <button type="button" class="primary" id="btnGpsUseCoords">Usa Coordinate</button>
+      <button type="button" class="success" id="btnGpsUseAddress">Usa Indirizzo</button>
+      <button type="button" id="btnGpsCancel">Annulla</button>
+    </div>
   </div>
 </div>
 
@@ -2075,8 +2174,18 @@
             <button type="button" id="btnApriMappaInterna" title="Mostra su mappa" aria-label="Mostra su mappa" style="width: 36px; height: 36px; padding: 0; flex: 0 0 36px;"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg></button>
             <button type="button" id="btnCopiaCoordinate" class="gps-copy-btn" title="Copia coordinate GPS negli appunti">Copia<br>Coordinate</button>
             <button type="button" id="btnCopiaIndirizzo" class="gps-copy-btn" title="Copia indirizzo negli appunti">Copia<br>Indirizzo</button>
-            <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 36px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
           </div>
+        </div>
+        <div class="gps-action-bar">
+          <button type="button" id="btnGpsManuale" class="gps-manual-btn" aria-pressed="false" title="Blocca o sblocca le coordinate GPS da modifiche involontarie">
+            <span id="gpsManualeIcon">🔓</span> GPS Manuale
+          </button>
+          <div class="verified-addr-wrap" title="Indirizzo Verificato (SI/NO)">
+            <span>Indirizzo Verificato</span>
+            <button type="button" id="btnAddrThumbUp" class="verified-thumb-btn is-up" aria-pressed="false" title="Indirizzo Verificato: SI">👍 SI</button>
+            <button type="button" id="btnAddrThumbDown" class="verified-thumb-btn is-down" aria-pressed="false" title="Indirizzo Verificato: NO">👎 NO</button>
+          </div>
+          <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 34px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
         </div>
       </div>
 
@@ -2390,7 +2499,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.3";
+const APP_RELEASE = "16.4";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2493,6 +2602,69 @@ let activeMapEngine = 'google';
 let unlockedPinId = null;
 let hideServiceColorsOnMap = false;
 let lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
+
+let currentGpsManuale = false;
+let currentIndirizzoVerificato = false;
+
+function applyGpsManualeUI(locked) {
+  currentGpsManuale = !!locked;
+  const btn = document.getElementById('btnGpsManuale');
+  const icon = document.getElementById('gpsManualeIcon');
+  if (btn) {
+    btn.classList.toggle('is-locked', currentGpsManuale);
+    btn.setAttribute('aria-pressed', String(currentGpsManuale));
+  }
+  if (icon) {
+    icon.textContent = currentGpsManuale ? '🔒' : '🔓';
+  }
+}
+
+function applyIndirizzoVerificatoUI(verified) {
+  currentIndirizzoVerificato = !!verified;
+  const up = document.getElementById('btnAddrThumbUp');
+  const down = document.getElementById('btnAddrThumbDown');
+  if (up) {
+    up.classList.toggle('is-active', currentIndirizzoVerificato);
+    up.setAttribute('aria-pressed', String(currentIndirizzoVerificato));
+  }
+  if (down) {
+    down.classList.toggle('is-active', !currentIndirizzoVerificato);
+    down.setAttribute('aria-pressed', String(!currentIndirizzoVerificato));
+  }
+}
+
+function showGpsSyncChoiceModal(coordsStr, fullAddrStr) {
+  return new Promise((resolve) => {
+    const modal = document.getElementById('gpsSyncChoiceModal');
+    const summary = document.getElementById('gpsSyncChoiceSummary');
+    const btnCoords = document.getElementById('btnGpsUseCoords');
+    const btnAddr = document.getElementById('btnGpsUseAddress');
+    const btnCancel = document.getElementById('btnGpsCancel');
+    if (!modal || !summary || !btnCoords || !btnAddr || !btnCancel) {
+      resolve('address');
+      return;
+    }
+    summary.innerHTML = `
+      <div><b>Coordinate GPS:</b> ${escapeHtml(coordsStr || 'Non presenti')}</div>
+      <div style="margin-top:6px;"><b>Indirizzo completo:</b> ${escapeHtml(fullAddrStr || 'Non presente')}</div>
+    `;
+    modal.classList.add('is-open');
+    const cleanup = (choice) => {
+      modal.classList.remove('is-open');
+      btnCoords.removeEventListener('click', onCoords);
+      btnAddr.removeEventListener('click', onAddr);
+      btnCancel.removeEventListener('click', onCancel);
+      resolve(choice);
+    };
+    const onCoords = () => cleanup('coords');
+    const onAddr = () => cleanup('address');
+    const onCancel = () => cleanup('cancel');
+    btnCoords.addEventListener('click', onCoords);
+    btnAddr.addEventListener('click', onAddr);
+    btnCancel.addEventListener('click', onCancel);
+  });
+}
+
 
 function getGoogleMapsApiKey() {
   return (localStorage.getItem('gm_key') || DEFAULT_GOOGLE_MAPS_KEY || '').trim();
@@ -3503,12 +3675,47 @@ async function resolvePlaceViaAutocompleteAndDetails(queryText, preferredTypes =
 async function runGpsSync() {
   const btn = document.getElementById('btnGpsSync');
   const prevHtml = btn ? btn.innerHTML : '';
+  const comuneElPre = document.getElementById('comune');
+  const capElPre = document.getElementById('cap');
+  const provElPre = document.getElementById('provincia');
+  const indElPre = document.getElementById('indirizzo');
+  const gpsElPre = document.getElementById('coordinate_gps');
+  const coordsSnapshot = String(gpsElPre?.value || '').trim();
+  const fullAddrSnapshot = [
+    String(indElPre?.value || '').trim(),
+    [String(capElPre?.value || '').trim(), String(comuneElPre?.value || '').trim()].filter(Boolean).join(' '),
+    normalizzaSiglaProvincia(provElPre?.value || '') ? `(${normalizzaSiglaProvincia(provElPre?.value || '')})` : ''
+  ].filter(Boolean).join(', ');
+
+  const choice = await showGpsSyncChoiceModal(coordsSnapshot, fullAddrSnapshot);
+  if (choice === 'cancel') return;
+
   if (btn) {
     btn.disabled = true;
     btn.textContent = 'Sync...';
   }
 
   try {
+    if (choice === 'coords') {
+      const parsed = parseGpsString(coordsSnapshot);
+      if (!parsed) {
+        await showInfoNoticeModal('Coordinate GPS non valide o mancanti.');
+        return;
+      }
+      const rev = await reverseGeocodeCoordsToAddress(parsed.lat, parsed.lon);
+      if (rev) {
+        if (rev.comune && comuneElPre) comuneElPre.value = rev.comune;
+        if (rev.cap && capElPre) capElPre.value = rev.cap;
+        if (rev.provincia && provElPre) provElPre.value = rev.provincia;
+        if (rev.indirizzo && indElPre) indElPre.value = rev.indirizzo;
+      }
+      await geocodeAndRoute();
+      await showInfoNoticeModal(
+        `GPS Sync (da Coordinate) completato:<br><b>${escapeHtml(coordsSnapshot)}</b>`
+      );
+      return;
+    }
+
     const cleaned = sanitizeAddressFieldsForSync();
     const { comune, cap, provincia, indirizzo } = cleaned;
 
@@ -3903,6 +4110,8 @@ function getFormData() {
     cap: document.getElementById('cap').value.trim(),
     indirizzo: document.getElementById('indirizzo').value.trim(),
     coordinate_gps: gpsRaw,
+    gps_manuale: !!currentGpsManuale,
+    indirizzo_verificato: !!currentIndirizzoVerificato,
     latitudine: lat,
     longitudine: lon,
     n_moduli: parseInt(document.getElementById('n_moduli').value, 10) || 0,
@@ -3973,6 +4182,8 @@ function fillForm(item) {
   if (document.getElementById('provincia')) document.getElementById('provincia').value = normalizzaSiglaProvincia(item?.provincia || item?.comune || '');
   document.getElementById('indirizzo').value = item?.indirizzo || '';
   document.getElementById('coordinate_gps').value = item?.coordinate_gps || '';
+  applyGpsManualeUI(!!item?.gps_manuale);
+  applyIndirizzoVerificatoUI(!!item?.indirizzo_verificato);
   aggiornaConfermaIndirizzoGps(item?.indirizzo_google_confermato || '');
   aggiornaStileGpsApprox(false);
 
@@ -4732,6 +4943,8 @@ const EXCEL_BASE_HEADERS = [
   'CAP',
   'Indirizzo',
   'Coordinate GPS',
+  'GPS Manuale',
+  'Indirizzo Verificato',
   'N. Moduli',
   'kW Totali',
   'kW/Modulo',
@@ -4805,6 +5018,8 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'CAP': calc.cap || '',
     'Indirizzo': calc.indirizzo || '',
     'Coordinate GPS': calc.coordinate_gps || '',
+    'GPS Manuale': calc.gps_manuale ? 'SI' : 'NO',
+    'Indirizzo Verificato': calc.indirizzo_verificato ? 'SI' : 'NO',
     'N. Moduli': Number(calc.n_moduli) || 0,
     'kW Totali': Number(calc.kw_totali) || 0,
     'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
@@ -5212,6 +5427,8 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     cap: capPick.present ? String(capPick.value).trim() : '',
     indirizzo: String(pick('indirizzo') || '').trim(),
     coordinate_gps: gpsRaw,
+    gps_manuale: parseExcelBool(pick('gps manuale', 'gps_manuale')),
+    indirizzo_verificato: parseExcelBool(pick('indirizzo verificato', 'indirizzo_verificato')),
     latitudine: lat,
     longitudine: lon,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
@@ -5418,6 +5635,9 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
 
 async function syncImportedRecordWithGps(record) {
   if (!record) return record;
+  if (record.gps_manuale) {
+    return finalizeCalculatedRecordFields(record);
+  }
   let comune = cleanItalianComuneName(record.comune || '');
   const provMatch = String(record.comune || '').match(/\(([A-Za-z]{2})\)\s*$/);
   let provincia = sanitizeProvinciaInput(record.provincia || '');
@@ -5829,6 +6049,8 @@ function showMapDetailCard(item) {
       unlockedPinId = null;
     } else {
       unlockedPinId = item.id;
+      item.gps_manuale = false;
+      if (selectedId === item.id) applyGpsManualeUI(false);
     }
     renderMapMarkers();
     showMapDetailCard(item);
@@ -6058,10 +6280,12 @@ function renderMapMarkers() {
         item.latitudine = newLat;
         item.longitudine = newLon;
         item.coordinate_gps = newGps;
+        item.gps_manuale = true;
         unlockedPinId = null;
         if (selectedId === item.id) {
           const gpsEl = document.getElementById('coordinate_gps');
           if (gpsEl) gpsEl.value = newGps;
+          applyGpsManualeUI(true);
           aggiornaStileGpsApprox(false);
         }
         if (supabaseClient && currentUser && item.id) {
@@ -6071,6 +6295,7 @@ function renderMapMarkers() {
               latitudine: newLat,
               longitudine: newLon,
               coordinate_gps: newGps,
+              gps_manuale: true,
               updated_at: new Date().toISOString()
             })
             .eq('id', item.id);
@@ -7114,16 +7339,13 @@ await checkSession();
   });
 
   document.getElementById('btnApriGoogleMaps').addEventListener('click', async () => {
-    const ind = String(document.getElementById('indirizzo')?.value || '').trim();
-    const cap = String(document.getElementById('cap')?.value || '').trim();
-    const com = String(document.getElementById('comune')?.value || '').trim();
-    const prov = String(document.getElementById('provincia')?.value || '').trim();
-    const parts = [ind, [cap, com].filter(Boolean).join(' '), prov ? `(${prov})` : '', 'Italia'].filter(Boolean);
-    if (!ind && !com) {
-      await showInfoNoticeModal('Inserisci almeno l\'indirizzo o il comune nella scheda prima di aprire Google Maps.');
+    const coordsRaw = String(document.getElementById('coordinate_gps')?.value || '').trim();
+    const parsed = parseGpsString(coordsRaw);
+    if (!parsed) {
+      await showInfoNoticeModal('Coordinate GPS non presenti o non valide nella scheda.');
       return;
     }
-    const query = parts.join(', ');
+    const query = `${parsed.lat},${parsed.lon}`;
     const mapsUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
     window.open(mapsUrl, '_blank', 'noopener,noreferrer');
   });
@@ -7162,6 +7384,15 @@ await checkSession();
 
   document.getElementById('btnPedaggiViaMichelin').addEventListener('click', openViaMichelinRoute);
   document.getElementById('btnGpsSync')?.addEventListener('click', runGpsSync);
+  document.getElementById('btnGpsManuale')?.addEventListener('click', () => {
+    applyGpsManualeUI(!currentGpsManuale);
+  });
+  document.getElementById('btnAddrThumbUp')?.addEventListener('click', () => {
+    applyIndirizzoVerificatoUI(true);
+  });
+  document.getElementById('btnAddrThumbDown')?.addEventListener('click', () => {
+    applyIndirizzoVerificatoUI(false);
+  });
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

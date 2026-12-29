@@ -1527,9 +1527,9 @@
       height: 34px;
       padding: 0 11px;
       border-radius: 6px;
-      border: 1.5px solid #38bdf8;
-      background: #e0f2fe;
-      color: #0369a1;
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
       font-size: 0.78rem;
       font-weight: 700;
       display: inline-flex;
@@ -1538,17 +1538,20 @@
       cursor: pointer;
       transition: all 0.15s ease;
     }
+    .gps-manual-btn:hover {
+      filter: brightness(0.97);
+    }
     .gps-manual-btn.is-locked {
       background: #fee2e2;
-      border-color: #f87171;
-      color: #b91c1c;
+      border-color: #dc2626;
+      color: #dc2626;
     }
     .verified-addr-wrap {
       display: inline-flex;
       align-items: center;
-      gap: 6px;
+      gap: 8px;
       height: 34px;
-      padding: 0 8px;
+      padding: 0 8px 0 10px;
       border-radius: 6px;
       border: 1px solid var(--border);
       background: #f8fafc;
@@ -1556,31 +1559,61 @@
       font-weight: 700;
       color: #334155;
     }
-    .verified-thumb-btn {
-      height: 26px;
-      padding: 0 8px;
-      border-radius: 5px;
-      border: 1px solid var(--border);
-      background: #fff;
-      font-size: 0.76rem;
-      font-weight: 700;
-      display: inline-flex;
+    .verified-swipe-toggle {
+      position: relative;
+      display: inline-grid;
+      grid-template-columns: 1fr 1fr;
       align-items: center;
-      gap: 4px;
+      width: 74px;
+      height: 26px;
+      padding: 2px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #e2e8f0;
       cursor: pointer;
-      opacity: 0.55;
+      user-select: none;
+      touch-action: pan-y;
+      overflow: hidden;
     }
-    .verified-thumb-btn.is-up.is-active {
-      opacity: 1;
+    .verified-swipe-thumb {
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: calc(50% - 2px);
+      height: calc(100% - 4px);
+      border-radius: 999px;
+      background: #ffffff;
+      border: 1px solid #cbd5e1;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.22);
+      transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease, border-color 0.2s ease;
+      pointer-events: none;
+      z-index: 1;
+    }
+    .verified-swipe-toggle.is-yes .verified-swipe-thumb {
+      transform: translateX(0%);
       background: #dcfce7;
       border-color: #16a34a;
-      color: #166534;
     }
-    .verified-thumb-btn.is-down.is-active {
-      opacity: 1;
+    .verified-swipe-toggle.is-no .verified-swipe-thumb {
+      transform: translateX(100%);
       background: #fee2e2;
       border-color: #dc2626;
-      color: #b91c1c;
+    }
+    .verified-swipe-opt {
+      position: relative;
+      z-index: 2;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      color: #64748b;
+      transition: color 0.15s ease;
+    }
+    .verified-swipe-toggle.is-yes .verified-swipe-opt.is-up {
+      color: #15803d;
+    }
+    .verified-swipe-toggle.is-no .verified-swipe-opt.is-down {
+      color: #dc2626;
     }
     .gps-sync-choice-box {
       background: #f8fafc;
@@ -1616,7 +1649,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.4</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.5</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2178,12 +2211,19 @@
         </div>
         <div class="gps-action-bar">
           <button type="button" id="btnGpsManuale" class="gps-manual-btn" aria-pressed="false" title="Blocca o sblocca le coordinate GPS da modifiche involontarie">
-            <span id="gpsManualeIcon">🔓</span> GPS Manuale
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="7"></circle><circle cx="12" cy="12" r="2.2"></circle><line x1="12" y1="2" x2="12" y2="5"></line><line x1="12" y1="19" x2="12" y2="22"></line><line x1="2" y1="12" x2="5" y2="12"></line><line x1="19" y1="12" x2="22" y2="12"></line></svg> GPS Manuale
           </button>
-          <div class="verified-addr-wrap" title="Indirizzo Verificato (SI/NO)">
+          <div class="verified-addr-wrap" title="Indirizzo Verificato: scorri a sinistra per Sì, a destra per No">
             <span>Indirizzo Verificato</span>
-            <button type="button" id="btnAddrThumbUp" class="verified-thumb-btn is-up" aria-pressed="false" title="Indirizzo Verificato: SI">👍 SI</button>
-            <button type="button" id="btnAddrThumbDown" class="verified-thumb-btn is-down" aria-pressed="false" title="Indirizzo Verificato: NO">👎 NO</button>
+            <div id="verifiedSwipeToggle" class="verified-swipe-toggle is-no" role="switch" tabindex="0" aria-checked="false" aria-label="Indirizzo Verificato">
+              <span class="verified-swipe-thumb" aria-hidden="true"></span>
+              <span class="verified-swipe-opt is-up" title="Verificato">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 9V5a3 3 0 0 0-3-3l-4 9v11h11.28a2 2 0 0 0 2-1.7l1.38-9a2 2 0 0 0-2-2.3zM7 22H4a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h3"></path></svg>
+              </span>
+              <span class="verified-swipe-opt is-down" title="Non verificato">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"></path></svg>
+              </span>
+            </div>
           </div>
           <button type="button" id="btnGpsSync" title="GPS Sync" style="height: 34px; flex: 0 0 auto; white-space: nowrap; gap: 5px;"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg> GPS Sync</button>
         </div>
@@ -2499,7 +2539,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.4";
+const APP_RELEASE = "16.5";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2609,27 +2649,19 @@ let currentIndirizzoVerificato = false;
 function applyGpsManualeUI(locked) {
   currentGpsManuale = !!locked;
   const btn = document.getElementById('btnGpsManuale');
-  const icon = document.getElementById('gpsManualeIcon');
   if (btn) {
     btn.classList.toggle('is-locked', currentGpsManuale);
     btn.setAttribute('aria-pressed', String(currentGpsManuale));
-  }
-  if (icon) {
-    icon.textContent = currentGpsManuale ? '🔒' : '🔓';
   }
 }
 
 function applyIndirizzoVerificatoUI(verified) {
   currentIndirizzoVerificato = !!verified;
-  const up = document.getElementById('btnAddrThumbUp');
-  const down = document.getElementById('btnAddrThumbDown');
-  if (up) {
-    up.classList.toggle('is-active', currentIndirizzoVerificato);
-    up.setAttribute('aria-pressed', String(currentIndirizzoVerificato));
-  }
-  if (down) {
-    down.classList.toggle('is-active', !currentIndirizzoVerificato);
-    down.setAttribute('aria-pressed', String(!currentIndirizzoVerificato));
+  const toggle = document.getElementById('verifiedSwipeToggle');
+  if (toggle) {
+    toggle.classList.toggle('is-yes', currentIndirizzoVerificato);
+    toggle.classList.toggle('is-no', !currentIndirizzoVerificato);
+    toggle.setAttribute('aria-checked', String(currentIndirizzoVerificato));
   }
 }
 
@@ -7387,12 +7419,52 @@ await checkSession();
   document.getElementById('btnGpsManuale')?.addEventListener('click', () => {
     applyGpsManualeUI(!currentGpsManuale);
   });
-  document.getElementById('btnAddrThumbUp')?.addEventListener('click', () => {
-    applyIndirizzoVerificatoUI(true);
-  });
-  document.getElementById('btnAddrThumbDown')?.addEventListener('click', () => {
-    applyIndirizzoVerificatoUI(false);
-  });
+  const verifiedSwipeToggle = document.getElementById('verifiedSwipeToggle');
+  if (verifiedSwipeToggle) {
+    let swipeStartX = null;
+    let swipeMoved = false;
+    verifiedSwipeToggle.addEventListener('pointerdown', (e) => {
+      swipeStartX = e.clientX;
+      swipeMoved = false;
+      try { verifiedSwipeToggle.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+    verifiedSwipeToggle.addEventListener('pointermove', (e) => {
+      if (swipeStartX === null) return;
+      const dx = e.clientX - swipeStartX;
+      if (Math.abs(dx) > 10) {
+        swipeMoved = true;
+        applyIndirizzoVerificatoUI(dx < 0);
+      }
+    });
+    const finishSwipe = (e) => {
+      if (swipeStartX === null) return;
+      const dx = (typeof e.clientX === 'number') ? (e.clientX - swipeStartX) : 0;
+      swipeStartX = null;
+      try { verifiedSwipeToggle.releasePointerCapture(e.pointerId); } catch (_) {}
+      if (swipeMoved) {
+        if (Math.abs(dx) > 10) applyIndirizzoVerificatoUI(dx < 0);
+        setTimeout(() => { swipeMoved = false; }, 0);
+      }
+    };
+    verifiedSwipeToggle.addEventListener('pointerup', finishSwipe);
+    verifiedSwipeToggle.addEventListener('pointercancel', finishSwipe);
+    verifiedSwipeToggle.addEventListener('click', () => {
+      if (swipeMoved) return;
+      applyIndirizzoVerificatoUI(!currentIndirizzoVerificato);
+    });
+    verifiedSwipeToggle.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        applyIndirizzoVerificatoUI(true);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        applyIndirizzoVerificatoUI(false);
+      } else if (e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        applyIndirizzoVerificatoUI(!currentIndirizzoVerificato);
+      }
+    });
+  }
   let gpsManualTimer = null;
   document.getElementById('coordinate_gps')?.addEventListener('input', (e) => {
     const raw = String(e.target.value || '').trim();

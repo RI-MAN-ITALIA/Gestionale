@@ -306,6 +306,35 @@
       color: #334155;
       margin: 0 0 12px;
     }
+    .scheda-column {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .scheda-sticky-actions {
+      position: sticky;
+      top: 14px;
+      z-index: 30;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
+    }
+    .scheda-sticky-actions button {
+      flex: 1 1 auto;
+      min-width: 110px;
+      white-space: nowrap;
+    }
+    @media (max-width: 1220px) {
+      .scheda-sticky-actions { top: 8px; }
+    }
     .scheda-header-row {
       display: flex;
       align-items: center;
@@ -1591,13 +1620,15 @@
     }
     .verified-swipe-toggle.is-yes .verified-swipe-thumb {
       transform: translateX(0%);
-      background: #dcfce7;
-      border-color: #16a34a;
+      background: #16a34a;
+      border-color: #15803d;
+      box-shadow: 0 1px 4px rgba(22, 163, 74, 0.45);
     }
     .verified-swipe-toggle.is-no .verified-swipe-thumb {
       transform: translateX(100%);
-      background: #fee2e2;
-      border-color: #dc2626;
+      background: #dc2626;
+      border-color: #b91c1c;
+      box-shadow: 0 1px 4px rgba(220, 38, 38, 0.45);
     }
     .verified-swipe-opt {
       position: relative;
@@ -1610,10 +1641,10 @@
       transition: color 0.15s ease;
     }
     .verified-swipe-toggle.is-yes .verified-swipe-opt.is-up {
-      color: #15803d;
+      color: #ffffff;
     }
     .verified-swipe-toggle.is-no .verified-swipe-opt.is-down {
-      color: #dc2626;
+      color: #ffffff;
     }
     .gps-sync-choice-box {
       background: #f8fafc;
@@ -1649,7 +1680,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.7</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.8</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2125,10 +2156,16 @@
       </div>
     </div>
 
-    <div class="panel" id="schedaPanel">
+    <div class="scheda-column">
+      <div class="scheda-sticky-actions" aria-label="Azioni scheda">
+        <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA</button>
+        <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
+        <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
+        <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
+      </div>
+      <div class="panel" id="schedaPanel">
       <div class="scheda-header-row">
         <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
-        <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA SCHEDA</button>
       </div>
 
       <!-- Riga 1: Stato - Tipologia / Mappa -->
@@ -2189,25 +2226,25 @@
         </div>
       </div>
 
-      <!-- Riga 4: Comune - CAP - Provincia - Indirizzo -->
-      <div class="form-grid-4" style="margin-bottom: 6px; grid-template-columns: 1.2fr 0.65fr 0.65fr 1.5fr;">
+      <!-- Riga 4: Indirizzo - CAP - Comune - Prov. -->
+      <div class="form-grid-4" style="margin-bottom: 6px; grid-template-columns: 1.5fr 0.65fr 1.2fr 0.65fr;">
         <div class="field">
-          <label for="comune">Comune</label>
-          <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
-          <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
+          <label for="indirizzo">Indirizzo</label>
+          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
+          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
         </div>
         <div class="field">
           <label for="cap">CAP</label>
           <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
         </div>
         <div class="field">
-          <label for="provincia">Provincia</label>
-          <input type="text" id="provincia" maxlength="2" placeholder="Es. TO" style="text-transform: uppercase;" />
+          <label for="comune">Comune</label>
+          <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
+          <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
         </div>
         <div class="field">
-          <label for="indirizzo">Indirizzo</label>
-          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
-          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
+          <label for="provincia">Prov.</label>
+          <input type="text" id="provincia" maxlength="2" placeholder="Es. TO" style="text-transform: uppercase;" />
         </div>
       </div>
       <!-- Riga GPS: Coordinate GPS allungata fino ai pulsanti allineati al bordo destro -->
@@ -2531,10 +2568,6 @@
         </table>
       </div>
 
-      <div class="card-footer-bar">
-        <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
-        <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
-        <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
       </div>
     </div>
   </div>
@@ -2554,7 +2587,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.7";
+const APP_RELEASE = "16.8";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,

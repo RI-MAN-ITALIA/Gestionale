@@ -306,59 +306,6 @@
       color: #334155;
       margin: 0 0 12px;
     }
-    .scheda-column {
-      display: flex;
-      flex-direction: column;
-      min-width: 0;
-      position: sticky;
-      top: 14px;
-    }
-    #schedaPanel {
-      display: flex;
-      flex-direction: column;
-      padding: 0;
-      overflow: hidden;
-      max-height: calc(100vh - 28px);
-    }
-    .scheda-sticky-header {
-      flex: 0 0 auto;
-      z-index: 30;
-      background: var(--card);
-      margin: 0;
-      padding: 14px 16px 12px 16px;
-      border-bottom: 1px solid #e2e8f0;
-      border-radius: 10px 10px 0 0;
-      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
-    }
-    .scheda-scroll-body {
-      flex: 1 1 auto;
-      overflow-y: auto;
-      overflow-x: hidden;
-      padding: 16px;
-    }
-    @media (max-width: 1220px) {
-      .scheda-column { position: static; }
-      #schedaPanel { max-height: none; }
-      .scheda-scroll-body { overflow-y: visible; }
-    }
-    .scheda-sticky-actions {
-      display: grid;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
-      gap: 8px;
-      width: 100%;
-      margin-top: 10px;
-    }
-    .scheda-sticky-actions button {
-      width: 100%;
-      min-width: 0;
-      white-space: nowrap;
-      padding: 0 8px;
-    }
-    @media (max-width: 560px) {
-      .scheda-sticky-actions {
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-      }
-    }
     .scheda-header-row {
       display: flex;
       align-items: center;
@@ -609,7 +556,7 @@
     .list-column {
       position: sticky;
       top: 14px;
-      overflow: hidden;
+      overflow-x: auto;
     }
     @media (max-width: 1220px) {
       .list-column { position: static; }
@@ -1377,11 +1324,8 @@
     .prossimo-sq.sq-anno-prossimo { background: #38bdf8; }
     .prossimo-sq.sq-data-confermare { background: #ef4444; }
     .prossimo-date-unconfirmed { color: #dc2626; font-weight: 700; }
-    .prossimo-inline-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
-    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; white-space: nowrap; }
-    .prossimo-date-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
-    .prossimo-btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
-    .prossimo-btn-pair button { width: 100%; min-width: 0; padding: 0 8px; }
+    .prossimo-inline-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
+    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
     .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
     .storico-tempi-row .field { margin-bottom: 0; }
@@ -1647,15 +1591,13 @@
     }
     .verified-swipe-toggle.is-yes .verified-swipe-thumb {
       transform: translateX(0%);
-      background: #16a34a;
-      border-color: #15803d;
-      box-shadow: 0 1px 4px rgba(22, 163, 74, 0.45);
+      background: #dcfce7;
+      border-color: #16a34a;
     }
     .verified-swipe-toggle.is-no .verified-swipe-thumb {
       transform: translateX(100%);
-      background: #dc2626;
-      border-color: #b91c1c;
-      box-shadow: 0 1px 4px rgba(220, 38, 38, 0.45);
+      background: #fee2e2;
+      border-color: #dc2626;
     }
     .verified-swipe-opt {
       position: relative;
@@ -1668,10 +1610,10 @@
       transition: color 0.15s ease;
     }
     .verified-swipe-toggle.is-yes .verified-swipe-opt.is-up {
-      color: #ffffff;
+      color: #15803d;
     }
     .verified-swipe-toggle.is-no .verified-swipe-opt.is-down {
-      color: #ffffff;
+      color: #dc2626;
     }
     .gps-sync-choice-box {
       background: #f8fafc;
@@ -1707,7 +1649,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 17.0</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.6</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1902,21 +1844,6 @@
     <p id="infoNoticeMsg" style="font-weight: 700; font-size: 1.05rem; color: var(--primary); margin: 6px 0 20px; line-height: 1.45;"></p>
     <div style="display: flex; justify-content: center;">
       <button type="button" class="success" id="btnInfoNoticeOk" style="min-width: 120px;">OK</button>
-    </div>
-  </div>
-</div>
-
-
-<!-- Finestra Modale Avviso Modifiche Non Salvate -->
-<div class="modal-backdrop" id="unsavedChangesModal" role="dialog" aria-modal="true" aria-labelledby="unsavedChangesMsg">
-  <div class="modal-card" style="text-align: center; max-width: 460px;">
-    <h2 style="margin-bottom: 8px;">Modifiche non salvate</h2>
-    <p id="unsavedChangesMsg" style="font-weight: 600; font-size: 0.96rem; color: var(--text); margin: 6px 0 20px; line-height: 1.45;">
-      Hai effettuato modifiche alla scheda corrente senza salvarle. Cosa vuoi fare prima di uscire?
-    </p>
-    <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-      <button type="button" class="success" id="btnUnsavedSave" style="min-width: 155px;">Salvare modifiche</button>
-      <button type="button" class="danger" id="btnUnsavedDiscard" style="min-width: 155px;">Annullare modifiche</button>
     </div>
   </div>
 </div>
@@ -2183,22 +2110,11 @@
       </div>
     </div>
 
-    <div class="scheda-column">
-      <div class="panel" id="schedaPanel">
-      <div class="scheda-sticky-header">
-        <div class="scheda-header-row" style="margin-bottom:0;">
-          <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
-        </div>
-        <div class="scheda-sticky-actions" aria-label="Azioni scheda">
-          <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA</button>
-          <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
-          <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
-          <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
-        </div>
+    <div class="panel" id="schedaPanel">
+      <div class="scheda-header-row">
+        <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
+        <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA SCHEDA</button>
       </div>
-
-      <div class="scheda-scroll-body">
-      <h2 class="section-title">ANAGRAFICA / INDIRIZZO</h2>
 
       <!-- Riga 1: Stato - Tipologia / Mappa -->
       <div class="form-grid-2">
@@ -2258,25 +2174,25 @@
         </div>
       </div>
 
-      <!-- Riga 4: Indirizzo - CAP - Comune - Prov. -->
-      <div class="form-grid-4" style="margin-bottom: 6px; grid-template-columns: 1.5fr 0.65fr 1.2fr 0.65fr;">
-        <div class="field">
-          <label for="indirizzo">Indirizzo</label>
-          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
-          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
-        </div>
-        <div class="field">
-          <label for="cap">CAP</label>
-          <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
-        </div>
+      <!-- Riga 4: Comune - CAP - Provincia - Indirizzo -->
+      <div class="form-grid-4" style="margin-bottom: 6px; grid-template-columns: 1.2fr 0.65fr 0.65fr 1.5fr;">
         <div class="field">
           <label for="comune">Comune</label>
           <input type="text" id="comune" autocomplete="off" placeholder="Digita il comune..." />
           <div class="autocomplete-list" id="comuneSuggestions" style="display:none;"></div>
         </div>
         <div class="field">
-          <label for="provincia">Prov.</label>
+          <label for="cap">CAP</label>
+          <input type="text" id="cap" maxlength="5" placeholder="Es. 10040" />
+        </div>
+        <div class="field">
+          <label for="provincia">Provincia</label>
           <input type="text" id="provincia" maxlength="2" placeholder="Es. TO" style="text-transform: uppercase;" />
+        </div>
+        <div class="field">
+          <label for="indirizzo">Indirizzo</label>
+          <input type="text" id="indirizzo" autocomplete="off" placeholder="Via / Corso / Numero civico" />
+          <div class="autocomplete-list" id="indirizzoSuggestions" style="display:none;"></div>
         </div>
       </div>
       <!-- Riga GPS: Coordinate GPS allungata fino ai pulsanti allineati al bordo destro -->
@@ -2422,8 +2338,8 @@
           </div>
         </div>
         <div class="field">
-          <label for="btnPedaggiViaMichelin">Calcola Pedaggi</label>
-          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)">ViaMichelin <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
+          <label aria-hidden="true" style="visibility:hidden;">Pedaggi</label>
+          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
         </div>
       </div>
 
@@ -2557,13 +2473,7 @@
 
         <div class="prossimo-inline-row">
           <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
-          <div class="prossimo-date-actions-grid">
-            <input type="date" id="prossimo_intervento_richiesto" />
-            <div class="prossimo-btn-pair">
-              <button type="button" id="btnSvuotaProssimo" title="Svuota la data del prossimo intervento">Svuota</button>
-              <button type="button" class="success" id="btnConfermaProssimo" title="Sposta la data in Data Intervento dello storico e svuota la casella">Conferma</button>
-            </div>
-          </div>
+          <input type="date" id="prossimo_intervento_richiesto" />
         </div>
 
         <div class="storico-dp-grid">
@@ -2605,8 +2515,11 @@
           <tbody id="storicoBody"></tbody>
         </table>
       </div>
-      </div>
 
+      <div class="card-footer-bar">
+        <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
+        <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
+        <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
       </div>
     </div>
   </div>
@@ -2626,7 +2539,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "17.0";
+const APP_RELEASE = "16.6";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -2739,19 +2652,6 @@ function applyGpsManualeUI(locked) {
   if (btn) {
     btn.classList.toggle('is-locked', currentGpsManuale);
     btn.setAttribute('aria-pressed', String(currentGpsManuale));
-  }
-  const fieldsToLock = ['comune', 'cap', 'provincia', 'indirizzo', 'coordinate_gps'];
-  fieldsToLock.forEach(id => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.readOnly = currentGpsManuale;
-    el.classList.toggle('config-input-locked', currentGpsManuale);
-  });
-  if (currentGpsManuale) {
-    const sugCom = document.getElementById('comuneSuggestions');
-    if (sugCom) sugCom.style.display = 'none';
-    const sugInd = document.getElementById('indirizzoSuggestions');
-    if (sugInd) sugInd.style.display = 'none';
   }
 }
 
@@ -4401,60 +4301,6 @@ function fillForm(item) {
     lastGeoStatus = { checked: false, ok: false, approx: false, reason: '' };
   }
   updateGeoButtonAlertState(null);
-  captureSchedaSnapshot();
-}
-
-
-let savedSchedaSnapshot = null;
-
-function getSchedaSnapshotString() {
-  const data = getFormData();
-  delete data.id;
-  delete data.updated_at;
-  return JSON.stringify(data);
-}
-
-function captureSchedaSnapshot() {
-  savedSchedaSnapshot = getSchedaSnapshotString();
-}
-
-function hasUnsavedSchedaChanges() {
-  if (savedSchedaSnapshot === null) return false;
-  return getSchedaSnapshotString() !== savedSchedaSnapshot;
-}
-
-function showUnsavedChangesModal() {
-  return new Promise((resolve) => {
-    const modal = document.getElementById('unsavedChangesModal');
-    const btnSave = document.getElementById('btnUnsavedSave');
-    const btnDiscard = document.getElementById('btnUnsavedDiscard');
-    if (!modal || !btnSave || !btnDiscard) {
-      resolve('discard');
-      return;
-    }
-    modal.classList.add('is-open');
-    const cleanup = (choice) => {
-      modal.classList.remove('is-open');
-      btnSave.removeEventListener('click', onSave);
-      btnDiscard.removeEventListener('click', onDiscard);
-      resolve(choice);
-    };
-    const onSave = () => cleanup('save');
-    const onDiscard = () => cleanup('discard');
-    btnSave.addEventListener('click', onSave);
-    btnDiscard.addEventListener('click', onDiscard);
-  });
-}
-
-async function confirmExitSchedaIfDirty() {
-  if (!currentUser || !hasUnsavedSchedaChanges()) return true;
-  const choice = await showUnsavedChangesModal();
-  if (choice === 'save') {
-    await salvaScheda();
-    return !hasUnsavedSchedaChanges();
-  }
-  savedSchedaSnapshot = getSchedaSnapshotString();
-  return true;
 }
 
 let isSavingScheda = false;
@@ -5205,7 +5051,7 @@ function itemToExcelRow(item, maxStoricoCount = 1) {
     'Indirizzo': calc.indirizzo || '',
     'Coordinate GPS': calc.coordinate_gps || '',
     'GPS Manuale': calc.gps_manuale ? 'SI' : 'NO',
-    'Indirizzo Verificato': calc.indirizzo_verificato ? 'X' : '',
+    'Indirizzo Verificato': calc.indirizzo_verificato ? 'SI' : 'NO',
     'N. Moduli': Number(calc.n_moduli) || 0,
     'kW Totali': Number(calc.kw_totali) || 0,
     'kW/Modulo': Number(calc.kw_modulo || 0).toFixed(3),
@@ -5614,7 +5460,7 @@ function mapExcelRowToPayload(rawRow, extraRecords = []) {
     indirizzo: String(pick('indirizzo') || '').trim(),
     coordinate_gps: gpsRaw,
     gps_manuale: parseExcelBool(pick('gps manuale', 'gps_manuale')),
-    indirizzo_verificato: String(pick('indirizzo verificato', 'indirizzo_verificato') || '').trim().toUpperCase() === 'X',
+    indirizzo_verificato: parseExcelBool(pick('indirizzo verificato', 'indirizzo_verificato')),
     latitudine: lat,
     longitudine: lon,
     n_moduli: Math.max(0, Math.round(parseExcelNumber(pick('n. moduli', 'n_moduli', 'moduli'), 0))),
@@ -5821,7 +5667,7 @@ function showDuplicateImportModal(incoming, existing, currentIndex, totalCount, 
 
 async function syncImportedRecordWithGps(record) {
   if (!record) return record;
-  if (record.indirizzo_verificato) {
+  if (record.gps_manuale) {
     return finalizeCalculatedRecordFields(record);
   }
   let comune = cleanItalianComuneName(record.comune || '');
@@ -6633,10 +6479,7 @@ function renderAll() {
       }
     }
 
-    tr.addEventListener('click', async () => {
-      if (selectedId === item.id && activePage === 'clienti') return;
-      const canExit = await confirmExitSchedaIfDirty();
-      if (!canExit) return;
+    tr.addEventListener('click', () => {
       fillForm(item);
       renderAll();
       if (activePage !== 'clienti') setActivePage('clienti');
@@ -6660,14 +6503,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 await checkSession();
 
   document.querySelectorAll('.nav-tab').forEach(tab => {
-    tab.addEventListener('click', async () => {
-      if (tab.dataset.page === activePage) return;
-      if (activePage === 'clienti') {
-        const canExit = await confirmExitSchedaIfDirty();
-        if (!canExit) return;
-      }
-      setActivePage(tab.dataset.page);
-    });
+    tab.addEventListener('click', () => setActivePage(tab.dataset.page));
   });
 
   document.getElementById('btnBackupDb').addEventListener('click', esportaBackupCompletoDatabase);
@@ -7025,8 +6861,6 @@ await checkSession();
   });
 
   document.getElementById('btnLogout').addEventListener('click', async () => {
-    const canExit = await confirmExitSchedaIfDirty();
-    if (!canExit) return;
     if (supabaseClient) await supabaseClient.auth.signOut();
     currentUser = null;
     interventi = [];
@@ -7055,9 +6889,7 @@ await checkSession();
     }
   });
   aggiornaStileCampiNoteCriticita();
-  document.getElementById('btnNuovaScheda').addEventListener('click', async () => {
-    const canExit = await confirmExitSchedaIfDirty();
-    if (!canExit) return;
+  document.getElementById('btnNuovaScheda').addEventListener('click', () => {
     setActivePage('clienti');
     fillForm(null);
     renderAll();
@@ -7201,7 +7033,7 @@ await checkSession();
     isManualComuneTyping = true;
   });
   comuneInput.addEventListener('input', () => {
-    if (currentGpsManuale || !isManualComuneTyping) {
+    if (!isManualComuneTyping) {
       sugBox.style.display = 'none';
       return;
     }
@@ -7398,7 +7230,7 @@ await checkSession();
       isManualIndirizzoTyping = true;
     });
     indirizzoInput.addEventListener('input', () => {
-      if (currentGpsManuale || !isManualIndirizzoTyping) {
+      if (!isManualIndirizzoTyping) {
         indSugBox.style.display = 'none';
         return;
       }
@@ -7830,20 +7662,6 @@ await checkSession();
   });
 
   document.getElementById('flag_data_da_confermare')?.addEventListener('change', aggiornaStileDataDaConfermare);
-  document.getElementById('btnSvuotaProssimo')?.addEventListener('click', () => {
-    const inp = document.getElementById('prossimo_intervento_richiesto');
-    if (inp) inp.value = '';
-  });
-  document.getElementById('btnConfermaProssimo')?.addEventListener('click', () => {
-    const proxInp = document.getElementById('prossimo_intervento_richiesto');
-    const storicoDataInp = document.getElementById('storicoData');
-    if (!proxInp) return;
-    const val = proxInp.value;
-    if (val && storicoDataInp) {
-      storicoDataInp.value = val;
-    }
-    proxInp.value = '';
-  });
   document.querySelectorAll('.chk-qfilter-dd').forEach(chk => {
     chk.addEventListener('change', () => {
       const key = chk.value;

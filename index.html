@@ -311,39 +311,45 @@
       flex-direction: column;
       min-width: 0;
     }
-    .scheda-header-row {
+    .scheda-sticky-header {
       position: sticky;
-      top: 14px;
+      top: 0;
       z-index: 30;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
       background: var(--card);
-      padding: 12px 16px;
       margin: -16px -16px 14px -16px;
+      padding: 14px 16px 12px 16px;
       border-bottom: 1px solid #e2e8f0;
       border-radius: 10px 10px 0 0;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .scheda-sticky-actions {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+      width: 100%;
+      margin-top: 10px;
+    }
+    .scheda-sticky-actions button {
+      width: 100%;
+      min-width: 0;
+      white-space: nowrap;
+      padding: 0 8px;
+    }
+    @media (max-width: 560px) {
+      .scheda-sticky-actions {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+    .scheda-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
     }
     .scheda-header-row .section-title {
       margin: 0;
-    }
-    .scheda-toolbar-right {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: flex-end;
-      gap: 6px;
-      flex: 1 1 auto;
-    }
-    .scheda-toolbar-right button {
-      white-space: nowrap;
-      padding: 0 10px;
-      font-size: 0.82rem;
-    }
-    @media (max-width: 1220px) {
-      .scheda-header-row { top: 8px; }
     }
 
     /* Barra Filtri a 2 colonne: sinistra filtri, destra 3 pulsanti Excel ridistribuiti uniformemente */
@@ -1352,11 +1358,11 @@
     .prossimo-sq.sq-anno-prossimo { background: #38bdf8; }
     .prossimo-sq.sq-data-confermare { background: #ef4444; }
     .prossimo-date-unconfirmed { color: #dc2626; font-weight: 700; }
-    .prossimo-inline-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .prossimo-inline-row { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
     .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; white-space: nowrap; }
-    .prossimo-controls-row { display: flex; align-items: center; gap: 8px; }
-    .prossimo-controls-row input[type="date"] { flex: 1 1 auto; min-width: 0; }
-    .prossimo-controls-row button { flex: 0 0 auto; white-space: nowrap; }
+    .prossimo-date-actions-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: center; }
+    .prossimo-btn-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; width: 100%; }
+    .prossimo-btn-pair button { width: 100%; min-width: 0; padding: 0 8px; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
     .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
     .storico-tempi-row .field { margin-bottom: 0; }
@@ -2160,9 +2166,11 @@
 
     <div class="scheda-column">
       <div class="panel" id="schedaPanel">
-      <div class="scheda-header-row">
-        <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
-        <div class="scheda-toolbar-right" aria-label="Azioni scheda">
+      <div class="scheda-sticky-header">
+        <div class="scheda-header-row" style="margin-bottom:0;">
+          <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
+        </div>
+        <div class="scheda-sticky-actions" aria-label="Azioni scheda">
           <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA</button>
           <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
           <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
@@ -2529,10 +2537,12 @@
 
         <div class="prossimo-inline-row">
           <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
-          <div class="prossimo-controls-row">
+          <div class="prossimo-date-actions-grid">
             <input type="date" id="prossimo_intervento_richiesto" />
-            <button type="button" id="btnSvuotaProssimo" title="Svuota la data del prossimo intervento">Svuota</button>
-            <button type="button" class="success" id="btnConfermaProssimo" title="Sposta la data nella casella Data Intervento dello storico e svuota questa casella">Conferma</button>
+            <div class="prossimo-btn-pair">
+              <button type="button" id="btnSvuotaProssimo" title="Svuota la data del prossimo intervento">Svuota</button>
+              <button type="button" class="success" id="btnConfermaProssimo" title="Sposta la data in Data Intervento dello storico e svuota la casella">Conferma</button>
+            </div>
           </div>
         </div>
 
@@ -7804,14 +7814,14 @@ await checkSession();
     if (inp) inp.value = '';
   });
   document.getElementById('btnConfermaProssimo')?.addEventListener('click', () => {
-    const inpProssimo = document.getElementById('prossimo_intervento_richiesto');
-    const inpStoricoData = document.getElementById('storicoData');
-    if (!inpProssimo) return;
-    const dataVal = inpProssimo.value;
-    if (dataVal && inpStoricoData) {
-      inpStoricoData.value = dataVal;
+    const proxInp = document.getElementById('prossimo_intervento_richiesto');
+    const storicoDataInp = document.getElementById('storicoData');
+    if (!proxInp) return;
+    const val = proxInp.value;
+    if (val && storicoDataInp) {
+      storicoDataInp.value = val;
     }
-    inpProssimo.value = '';
+    proxInp.value = '';
   });
   document.querySelectorAll('.chk-qfilter-dd').forEach(chk => {
     chk.addEventListener('change', () => {

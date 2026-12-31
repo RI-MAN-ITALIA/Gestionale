@@ -311,7 +311,7 @@
       flex-direction: column;
       min-width: 0;
     }
-    .scheda-sticky-actions {
+    .scheda-header-row {
       position: sticky;
       top: 14px;
       z-index: 30;
@@ -319,32 +319,31 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
+      gap: 10px;
       background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 10px 14px;
-      margin-bottom: 10px;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08);
-    }
-    .scheda-sticky-actions button {
-      flex: 1 1 auto;
-      min-width: 110px;
-      white-space: nowrap;
-    }
-    @media (max-width: 1220px) {
-      .scheda-sticky-actions { top: 8px; }
-    }
-    .scheda-header-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 12px;
-      flex-wrap: wrap;
+      padding: 12px 16px;
+      margin: -16px -16px 14px -16px;
+      border-bottom: 1px solid #e2e8f0;
+      border-radius: 10px 10px 0 0;
     }
     .scheda-header-row .section-title {
       margin: 0;
+    }
+    .scheda-toolbar-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 6px;
+      flex: 1 1 auto;
+    }
+    .scheda-toolbar-right button {
+      white-space: nowrap;
+      padding: 0 10px;
+      font-size: 0.82rem;
+    }
+    @media (max-width: 1220px) {
+      .scheda-header-row { top: 8px; }
     }
 
     /* Barra Filtri a 2 colonne: sinistra filtri, destra 3 pulsanti Excel ridistribuiti uniformemente */
@@ -1353,8 +1352,11 @@
     .prossimo-sq.sq-anno-prossimo { background: #38bdf8; }
     .prossimo-sq.sq-data-confermare { background: #ef4444; }
     .prossimo-date-unconfirmed { color: #dc2626; font-weight: 700; }
-    .prossimo-inline-row { display: grid; grid-template-columns: 1.45fr 1fr; gap: 10px; align-items: center; margin-bottom: 10px; }
-    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; }
+    .prossimo-inline-row { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+    .prossimo-inline-label { font-size: 0.78rem; font-weight: 700; color: #475569; line-height: 1.25; white-space: nowrap; }
+    .prossimo-controls-row { display: flex; align-items: center; gap: 8px; }
+    .prossimo-controls-row input[type="date"] { flex: 1 1 auto; min-width: 0; }
+    .prossimo-controls-row button { flex: 0 0 auto; white-space: nowrap; }
     .storico-dp-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; align-items: end; margin-bottom: 10px; }
     .storico-tempi-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 8px; align-items: end; margin-bottom: 12px; }
     .storico-tempi-row .field { margin-bottom: 0; }
@@ -1680,7 +1682,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.8</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 16.9</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2157,16 +2159,18 @@
     </div>
 
     <div class="scheda-column">
-      <div class="scheda-sticky-actions" aria-label="Azioni scheda">
-        <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA</button>
-        <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
-        <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
-        <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
-      </div>
       <div class="panel" id="schedaPanel">
       <div class="scheda-header-row">
         <h2 class="section-title" id="titoloScheda">SCHEDA CLIENTE / INTERVENTO</h2>
+        <div class="scheda-toolbar-right" aria-label="Azioni scheda">
+          <button type="button" class="primary" id="btnNuovaScheda">+ NUOVA</button>
+          <button type="button" class="success" id="btnSalvaScheda">Salva Scheda</button>
+          <button type="button" id="btnDuplicaScheda">Duplica Scheda</button>
+          <button type="button" class="danger" id="btnEliminaScheda">Elimina Scheda</button>
+        </div>
       </div>
+
+      <h2 class="section-title">ANAGRAFICA / INDIRIZZO</h2>
 
       <!-- Riga 1: Stato - Tipologia / Mappa -->
       <div class="form-grid-2">
@@ -2390,8 +2394,8 @@
           </div>
         </div>
         <div class="field">
-          <label aria-hidden="true" style="visibility:hidden;">Pedaggi</label>
-          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)">Pedaggi <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
+          <label for="btnPedaggiViaMichelin">Calcola Pedaggi</label>
+          <button type="button" id="btnPedaggiViaMichelin" title="Calcola pedaggi su ViaMichelin (A/R da Druento)">ViaMichelin <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg></button>
         </div>
       </div>
 
@@ -2525,7 +2529,11 @@
 
         <div class="prossimo-inline-row">
           <label for="prossimo_intervento_richiesto" class="prossimo-inline-label">Prossimo Intervento programmato o da concordare</label>
-          <input type="date" id="prossimo_intervento_richiesto" />
+          <div class="prossimo-controls-row">
+            <input type="date" id="prossimo_intervento_richiesto" />
+            <button type="button" id="btnSvuotaProssimo" title="Svuota la data del prossimo intervento">Svuota</button>
+            <button type="button" class="success" id="btnConfermaProssimo" title="Sposta la data nella casella Data Intervento dello storico e svuota questa casella">Conferma</button>
+          </div>
         </div>
 
         <div class="storico-dp-grid">
@@ -2587,7 +2595,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.8";
+const APP_RELEASE = "16.9";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -7791,6 +7799,20 @@ await checkSession();
   });
 
   document.getElementById('flag_data_da_confermare')?.addEventListener('change', aggiornaStileDataDaConfermare);
+  document.getElementById('btnSvuotaProssimo')?.addEventListener('click', () => {
+    const inp = document.getElementById('prossimo_intervento_richiesto');
+    if (inp) inp.value = '';
+  });
+  document.getElementById('btnConfermaProssimo')?.addEventListener('click', () => {
+    const inpProssimo = document.getElementById('prossimo_intervento_richiesto');
+    const inpStoricoData = document.getElementById('storicoData');
+    if (!inpProssimo) return;
+    const dataVal = inpProssimo.value;
+    if (dataVal && inpStoricoData) {
+      inpStoricoData.value = dataVal;
+    }
+    inpProssimo.value = '';
+  });
   document.querySelectorAll('.chk-qfilter-dd').forEach(chk => {
     chk.addEventListener('change', () => {
       const key = chk.value;

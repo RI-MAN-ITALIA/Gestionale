@@ -310,17 +310,36 @@
       display: flex;
       flex-direction: column;
       min-width: 0;
+      position: sticky;
+      top: 14px;
+    }
+    #schedaPanel {
+      display: flex;
+      flex-direction: column;
+      padding: 0;
+      overflow: hidden;
+      max-height: calc(100vh - 28px);
     }
     .scheda-sticky-header {
-      position: sticky;
-      top: 0;
+      flex: 0 0 auto;
       z-index: 30;
       background: var(--card);
-      margin: -16px -16px 14px -16px;
+      margin: 0;
       padding: 14px 16px 12px 16px;
       border-bottom: 1px solid #e2e8f0;
       border-radius: 10px 10px 0 0;
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .scheda-scroll-body {
+      flex: 1 1 auto;
+      overflow-y: auto;
+      overflow-x: hidden;
+      padding: 16px;
+    }
+    @media (max-width: 1220px) {
+      .scheda-column { position: static; }
+      #schedaPanel { max-height: none; }
+      .scheda-scroll-body { overflow-y: visible; }
     }
     .scheda-sticky-actions {
       display: grid;
@@ -590,7 +609,7 @@
     .list-column {
       position: sticky;
       top: 14px;
-      overflow-x: auto;
+      overflow: hidden;
     }
     @media (max-width: 1220px) {
       .list-column { position: static; }
@@ -1688,7 +1707,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 16.9</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 17.0</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2178,6 +2197,7 @@
         </div>
       </div>
 
+      <div class="scheda-scroll-body">
       <h2 class="section-title">ANAGRAFICA / INDIRIZZO</h2>
 
       <!-- Riga 1: Stato - Tipologia / Mappa -->
@@ -2585,6 +2605,7 @@
           <tbody id="storicoBody"></tbody>
         </table>
       </div>
+      </div>
 
       </div>
     </div>
@@ -2605,7 +2626,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "16.9";
+const APP_RELEASE = "17.0";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,

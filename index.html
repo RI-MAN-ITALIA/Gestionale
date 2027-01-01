@@ -690,6 +690,46 @@
       gap: 8px;
       flex: 1 1 auto;
     }
+
+    .btn-simili-eye {
+      width: 24px;
+      height: 24px;
+      padding: 0;
+      flex: 0 0 24px;
+      border-radius: 5px;
+      border: 1px solid #cbd5e1;
+      background: #ffffff;
+      color: #475569;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .btn-simili-eye:hover {
+      background: #f1f5f9;
+      color: #0f172a;
+    }
+    .btn-simili-eye.is-active {
+      background: #dbeafe;
+      border-color: #2563eb;
+      color: #1d4ed8;
+    }
+    .btn-simili-eye:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    .dettaglio-medio-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-width: 0;
+    }
+    .col-toggle-menu {
+      right: 0 !important;
+      left: auto !important;
+      min-width: 210px !important;
+    }
+
     .btn-select-toggle.is-active {
       background: #0f172a;
       color: #ffffff;
@@ -1719,7 +1759,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 17.1</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 17.2</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -2167,9 +2207,24 @@
       <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px;">
         <h2 class="section-title" style="margin:0;">Elenco Clienti (<span id="conteggioSchede">0</span>)</h2>
         <div class="list-toolbar-right">
+          <button type="button" id="btnEsportaSelezionati" class="excel-action-btn" style="display:none; width:auto; height:36px; padding:0 11px;">Esporta selez. (<span id="countSelExport">0</span>)</button>
+          <button type="button" id="btnEliminaSelezionati" class="danger" style="display:none; height:36px; padding:0 11px;">Elimina selez. (<span id="countSelDelete">0</span>)</button>
           <button type="button" id="btnToggleSelectMode" class="btn-select-toggle">Seleziona</button>
-          <button type="button" id="btnEsportaSelezionati" class="excel-action-btn" style="display:none; width:auto; height:36px; padding:0 11px;">Esporta selezionati (<span id="countSelExport">0</span>)</button>
-          <button type="button" id="btnEliminaSelezionati" class="danger" style="display:none; height:36px; padding:0 11px;">Elimina selezionati (<span id="countSelDelete">0</span>)</button>
+          <div class="multi-dd" id="ddColonneElenco">
+            <button type="button" class="multi-dd-btn" id="btnDdColonneElenco" title="Mostra o nascondi temporaneamente le colonne">Colonne ▾</button>
+            <div class="multi-dd-menu col-toggle-menu" id="menuDdColonneElenco">
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="nome" checked /><span>Nominativo</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="provenienza" checked /><span>Provenienza</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="servizio" checked /><span>Servizio</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="comune" checked /><span>Comune</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="n_moduli" checked /><span>N Moduli</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="kw_totali" checked /><span>kW Totali</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="ultimo_data" checked /><span>Ultimo Interv.</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="prossimo_data" checked /><span>Prossimo Interv.</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="admin" checked /><span>Amministrativo</span></label>
+              <label class="multi-dd-item"><input type="checkbox" class="chk-col-toggle" value="ultimo_prezzo" checked /><span>Ultimo Prezzo</span></label>
+            </div>
+          </div>
           <input type="text" id="filtroRicerca" placeholder="Cerca nominativo, codice, comune, indirizzo..." style="max-width: 280px; flex: 1 1 190px;" />
         </div>
       </div>
@@ -2180,14 +2235,16 @@
               <th id="thSelectAll" class="col-select-chk" style="display:none;" title="Seleziona / Deseleziona tutti i visibili">
                 <input type="checkbox" id="chkSelectAllVisible" aria-label="Seleziona tutti i clienti visibili" />
               </th>
-              <th class="th-sort" data-sort="nome">Nominativo <span class="sort-arrow" id="arrow-nome"></span></th>
-              <th class="th-sort" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
-              <th class="th-sort" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
-              <th class="th-sort col-comune" data-sort="comune">Comune <span class="sort-arrow" id="arrow-comune"></span></th>
-              <th class="th-sort col-data-interv" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
-              <th class="th-sort col-data-interv" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
-              <th class="col-admin">Amministrativo</th>
-              <th>Ultimo Prezzo</th>
+              <th class="th-sort" data-col="nome" data-sort="nome">Nominativo <span class="sort-arrow" id="arrow-nome"></span></th>
+              <th class="th-sort" data-col="provenienza" data-sort="provenienza">Provenienza <span class="sort-arrow" id="arrow-provenienza"></span></th>
+              <th class="th-sort" data-col="servizio" data-sort="servizio">Servizio <span class="sort-arrow" id="arrow-servizio"></span></th>
+              <th class="th-sort col-comune" data-col="comune" data-sort="comune">Comune <span class="sort-arrow" id="arrow-comune"></span></th>
+              <th class="th-sort" data-col="n_moduli" data-sort="n_moduli">N Moduli <span class="sort-arrow" id="arrow-n_moduli"></span></th>
+              <th class="th-sort" data-col="kw_totali" data-sort="kw_totali">kW Totali <span class="sort-arrow" id="arrow-kw_totali"></span></th>
+              <th class="th-sort col-data-interv" data-col="ultimo_data" data-sort="ultimo_data">Ultimo Interv. <span class="sort-arrow" id="arrow-ultimo_data"></span></th>
+              <th class="th-sort col-data-interv" data-col="prossimo_data" data-sort="prossimo_data">Prossimo Interv. <span class="sort-arrow" id="arrow-prossimo_data"></span></th>
+              <th class="col-admin" data-col="admin">Amministrativo</th>
+              <th data-col="ultimo_prezzo">Ultimo Prezzo</th>
             </tr>
           </thead>
           <tbody id="tabellaBody"></tbody>
@@ -2484,7 +2541,15 @@
           <button type="button" id="btnApplicaMedio">APPLICA MEDIO</button>
         </div>
         <span class="small-note" id="dettaglioStimato"></span>
-        <span class="small-note" id="dettaglioMedio"></span>
+        <div class="dettaglio-medio-wrap">
+          <button type="button" id="btnMostraSimili" class="btn-simili-eye" title="Mostra nell'elenco clienti gli ESEGUITI simili utilizzati per la media" aria-label="Mostra simili nell'elenco clienti" disabled>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
+              <circle cx="12" cy="12" r="3"></circle>
+            </svg>
+          </button>
+          <span class="small-note" id="dettaglioMedio"></span>
+        </div>
       </div>
 
       <div class="preventivo-finale-grid" style="margin-bottom: 12px;">
@@ -2638,7 +2703,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "17.1";
+const APP_RELEASE = "17.2";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4038,6 +4103,10 @@ function aggiornaVisibilitaPrezziSuggeriti() {
   const box = document.getElementById('prezziSuggeritiBox');
   if (box) box.style.display = isAltri ? 'none' : 'grid';
   if (isAltri) {
+    ultimiSimiliIds = [];
+    filtroSoloSimiliAttivo = false;
+    const btnSim = document.getElementById('btnMostraSimili');
+    if (btnSim) { btnSim.disabled = true; btnSim.classList.remove('is-active'); }
     const stimEl = document.getElementById('prezzo_stimato');
     const medEl = document.getElementById('prezzo_medio');
     const detS = document.getElementById('dettaglioStimato');
@@ -4114,6 +4183,16 @@ function calcolaPrezziSuggeriti() {
   });
 
   const tolLabel = `±${tol.moduli} mod, ±${tol.kw} kW, ±${tol.km} km sede`;
+
+  ultimiSimiliIds = eseguitiSimili.map(s => s.id).filter(Boolean);
+  const btnSimili = document.getElementById('btnMostraSimili');
+  if (btnSimili) {
+    btnSimili.disabled = eseguitiSimili.length === 0;
+    if (eseguitiSimili.length === 0 && filtroSoloSimiliAttivo) {
+      filtroSoloSimiliAttivo = false;
+      btnSimili.classList.remove('is-active');
+    }
+  }
 
   if (eseguitiSimili.length === 0) {
     document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(stimato);
@@ -4815,6 +4894,13 @@ let sortDir = 'asc';
 const activeQuickFilters = new Set();
 let isMultiSelectMode = false;
 const selectedMultiIds = new Set();
+let ultimiSimiliIds = [];
+let filtroSoloSimiliAttivo = false;
+const visibleColumns = new Set([
+  'nome', 'provenienza', 'servizio', 'comune',
+  'n_moduli', 'kw_totali', 'ultimo_data', 'prossimo_data',
+  'admin', 'ultimo_prezzo'
+]);
 
 function formatDateSlash(val) {
   const raw = String(val || '').trim();
@@ -4861,6 +4947,9 @@ function getSortedAndFilteredClienti() {
   const search = document.getElementById('filtroRicerca').value.trim().toLowerCase();
 
   const filtered = getActiveInterventi().filter(item => {
+    if (filtroSoloSimiliAttivo) {
+      return ultimiSimiliIds.includes(item.id);
+    }
     if (tipFilter !== 'TUTTI' && (item.tipologia_intervento || item.categoria_mappa) !== tipFilter) return false;
     if (filtroStato !== 'TUTTI' && item.stato !== filtroStato) return false;
 
@@ -6566,7 +6655,7 @@ function updateMultiSelectUI(visibleList = null) {
 
   if (btnToggle) {
     btnToggle.classList.toggle('is-active', isMultiSelectMode);
-    btnToggle.textContent = isMultiSelectMode ? 'Annulla selez.' : 'Seleziona';
+    btnToggle.textContent = isMultiSelectMode ? 'Annulla' : 'Seleziona';
   }
   if (btnExpSel) btnExpSel.style.display = isMultiSelectMode ? 'inline-flex' : 'none';
   if (btnDelSel) btnDelSel.style.display = isMultiSelectMode ? 'inline-flex' : 'none';
@@ -6610,16 +6699,20 @@ function renderAll() {
       ? `<td class="col-select-chk"><input type="checkbox" class="row-multi-chk" ${isChecked ? 'checked' : ''} aria-label="Seleziona ${escapeHtml(item.nome || 'cliente')}" /></td>`
       : '';
 
+    const modVal = (item.n_moduli !== undefined && item.n_moduli !== null && item.n_moduli !== '') ? Number(item.n_moduli) : '—';
+    const kwVal = (item.kw_totali !== undefined && item.kw_totali !== null && item.kw_totali !== '') ? Number(item.kw_totali) : '—';
     tr.innerHTML = `
       ${chkCellHtml}
-      <td><span class="cliente-name-pill"${statoAttr}>${escapeHtml(item.nome || '—')}</span><br><span class="small-note">${escapeHtml(item.codice_cliente || '')}</span></td>
-      <td>${escapeHtml(item.provenienza || '—')}</td>
-      <td>${dotsHtml}</td>
-      <td class="col-comune">${formatComuneDueRighe(item.comune)}</td>
-      <td class="col-data-interv">${escapeHtml(ultimoInfo.dataLabel)}</td>
-      <td class="col-data-interv"><span class="prossimo-cell-wrap"><span class="${item.flag_data_da_confermare ? 'prossimo-date-unconfirmed' : ''}">${escapeHtml(prossimoData)}</span>${(item.flag_anno_prossimo || item.flag_data_da_confermare) ? `<span class="prossimo-sq-badges">${item.flag_anno_prossimo ? '<span class="prossimo-sq sq-anno-prossimo" title="Anno Prossimo confermato"></span>' : ''}${item.flag_data_da_confermare ? '<span class="prossimo-sq sq-data-confermare" title="Data da confermare"></span>' : ''}</span>` : ''}</span></td>
-      <td class="col-admin">${renderAdminBadges(item)}</td>
-      <td><b>${escapeHtml(ultimoInfo.prezzoLabel)}</b></td>
+      <td data-col="nome"><span class="cliente-name-pill"${statoAttr}>${escapeHtml(item.nome || '—')}</span><br><span class="small-note">${escapeHtml(item.codice_cliente || '')}</span></td>
+      <td data-col="provenienza">${escapeHtml(item.provenienza || '—')}</td>
+      <td data-col="servizio">${dotsHtml}</td>
+      <td class="col-comune" data-col="comune">${formatComuneDueRighe(item.comune)}</td>
+      <td data-col="n_moduli">${escapeHtml(modVal)}</td>
+      <td data-col="kw_totali">${escapeHtml(kwVal)}</td>
+      <td class="col-data-interv" data-col="ultimo_data">${escapeHtml(ultimoInfo.dataLabel)}</td>
+      <td class="col-data-interv" data-col="prossimo_data"><span class="prossimo-cell-wrap"><span class="${item.flag_data_da_confermare ? 'prossimo-date-unconfirmed' : ''}">${escapeHtml(prossimoData)}</span>${(item.flag_anno_prossimo || item.flag_data_da_confermare) ? `<span class="prossimo-sq-badges">${item.flag_anno_prossimo ? '<span class="prossimo-sq sq-anno-prossimo" title="Anno Prossimo confermato"></span>' : ''}${item.flag_data_da_confermare ? '<span class="prossimo-sq sq-data-confermare" title="Data da confermare"></span>' : ''}</span>` : ''}</span></td>
+      <td class="col-admin" data-col="admin">${renderAdminBadges(item)}</td>
+      <td data-col="ultimo_prezzo"><b>${escapeHtml(ultimoInfo.prezzoLabel)}</b></td>
     `;
 
     if (isMultiSelectMode) {
@@ -6655,6 +6748,11 @@ function renderAll() {
     });
     tbody.appendChild(tr);
   }
+
+  document.querySelectorAll('#pageClienti table [data-col]').forEach(el => {
+    const col = el.getAttribute('data-col');
+    el.style.display = visibleColumns.has(col) ? '' : 'none';
+  });
 
   if (activePage === 'mappa') {
     renderMapMarkers();
@@ -7698,6 +7796,22 @@ await checkSession();
     aggiornaPrezzoDefinitivoDaSconto();
   });
 
+  document.getElementById('btnMostraSimili')?.addEventListener('click', () => {
+    if (!ultimiSimiliIds.length) return;
+    filtroSoloSimiliAttivo = !filtroSoloSimiliAttivo;
+    document.getElementById('btnMostraSimili')?.classList.toggle('is-active', filtroSoloSimiliAttivo);
+    renderAll();
+  });
+
+  document.querySelectorAll('.chk-col-toggle').forEach(chk => {
+    chk.addEventListener('change', () => {
+      const col = chk.value;
+      if (chk.checked) visibleColumns.add(col);
+      else visibleColumns.delete(col);
+      renderAll();
+    });
+  });
+
   document.getElementById('btnApplicaMedio').addEventListener('click', () => {
     const val = roundToWholeNumber(parseFloat(document.getElementById('prezzo_medio').value) || 0);
     document.getElementById('prezzo_medio').value = roundToWholeWithDecimals(val);
@@ -7809,6 +7923,8 @@ await checkSession();
   });
 
   document.getElementById('btnResetFiltriRiga').addEventListener('click', () => {
+    filtroSoloSimiliAttivo = false;
+    document.getElementById('btnMostraSimili')?.classList.remove('is-active');
     if (isMultiSelectMode) {
       isMultiSelectMode = false;
     }
@@ -7867,7 +7983,7 @@ await checkSession();
   });
 
   // Gestione apertura/chiusura tendine multi-select (Schede e Mappa)
-  ['ddSchedeServiziProssimo', 'ddMappaAnni'].forEach(ddId => {
+  ['ddSchedeServiziProssimo', 'ddMappaAnni', 'ddColonneElenco'].forEach(ddId => {
     const dd = document.getElementById(ddId);
     const btn = dd?.querySelector('.multi-dd-btn');
     if (dd && btn) {

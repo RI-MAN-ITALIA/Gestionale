@@ -1759,7 +1759,7 @@
     </div>
   </div>
   <div class="header-actions">
-    <span class="header-rev-badge" id="appRevBadge">Rev. 17.2</span>
+    <span class="header-rev-badge" id="appRevBadge">Rev. 17.3</span>
     <span class="header-rev-sep" aria-hidden="true"></span>
     <span class="status-banner" id="dbStatus">Accesso richiesto</span>
     <button class="danger" id="btnLogout" style="display:none;">Esci</button>
@@ -1967,8 +1967,9 @@
       Hai effettuato modifiche alla scheda corrente senza salvarle. Cosa vuoi fare prima di uscire?
     </p>
     <div style="display: flex; gap: 12px; justify-content: center; flex-wrap: wrap;">
-      <button type="button" class="success" id="btnUnsavedSave" style="min-width: 155px;">Salvare modifiche</button>
-      <button type="button" class="danger" id="btnUnsavedDiscard" style="min-width: 155px;">Annullare modifiche</button>
+      <button type="button" class="success" id="btnUnsavedSave" style="min-width: 140px;">Salvare modifiche</button>
+      <button type="button" class="danger" id="btnUnsavedDiscard" style="min-width: 140px;">Annullare modifiche</button>
+      <button type="button" id="btnUnsavedBack" style="min-width: 120px; background: #facc15; border-color: #ca8a04; color: #1e293b;">Indietro</button>
     </div>
   </div>
 </div>
@@ -2703,7 +2704,7 @@
 </div>
 
 <script>
-const APP_RELEASE = "17.2";
+const APP_RELEASE = "17.3";
 const SEDE_DRUENTO = {
   lat: 45.127245,
   lon: 7.578949,
@@ -4469,6 +4470,11 @@ function fillForm(item) {
 
   storicoCorrente = Array.isArray(item?.storico_eseguiti) ? [...item.storico_eseguiti] : [];
   renderStorico();
+  document.getElementById('storicoData').value = '';
+  document.getElementById('storicoPrezzo').value = '';
+  document.getElementById('storicoAllestimento').value = '0:00';
+  document.getElementById('storicoLavaggio').value = '0:00';
+  document.getElementById('storicoTotaleTempo').value = '0:00';
   document.getElementById('prossimo_intervento_richiesto').value = item?.prossimo_intervento_richiesto || '';
   aggiornaStileDataDaConfermare();
   document.getElementById('note').value = item?.note || '';
@@ -4519,6 +4525,7 @@ function showUnsavedChangesModal() {
     const modal = document.getElementById('unsavedChangesModal');
     const btnSave = document.getElementById('btnUnsavedSave');
     const btnDiscard = document.getElementById('btnUnsavedDiscard');
+    const btnBack = document.getElementById('btnUnsavedBack');
     if (!modal || !btnSave || !btnDiscard) {
       resolve('discard');
       return;
@@ -4528,18 +4535,24 @@ function showUnsavedChangesModal() {
       modal.classList.remove('is-open');
       btnSave.removeEventListener('click', onSave);
       btnDiscard.removeEventListener('click', onDiscard);
+      if (btnBack) btnBack.removeEventListener('click', onBack);
       resolve(choice);
     };
     const onSave = () => cleanup('save');
     const onDiscard = () => cleanup('discard');
+    const onBack = () => cleanup('back');
     btnSave.addEventListener('click', onSave);
     btnDiscard.addEventListener('click', onDiscard);
+    if (btnBack) btnBack.addEventListener('click', onBack);
   });
 }
 
 async function confirmExitSchedaIfDirty() {
   if (!currentUser || !hasUnsavedSchedaChanges()) return true;
   const choice = await showUnsavedChangesModal();
+  if (choice === 'back') {
+    return false;
+  }
   if (choice === 'save') {
     await salvaScheda();
     return !hasUnsavedSchedaChanges();
@@ -6518,11 +6531,15 @@ function renderMapMarkers() {
       const statoCol = STATO_COLORS[item.stato] || '#2563eb';
       let cLeft = statoCol, cRight = statoCol, stateRingColor = '';
       const hasAnyService = hasLav || hasDis || hasSop;
+      const isAttenuatedConfermatoNoService = !hasAnyService && (
+        statoNorm === 'CONFERMATI ANNO IN CORSO' || statoNorm === 'CONFERMATI ANNO SUCCESSIVO'
+      );
+      const effectiveStatoCol = isAttenuatedConfermatoNoService ? hexToRgba(statoCol, 0.7) : statoCol;
       const solidStateNoService = useMultiStateColors && !hasAnyService;
       const hasLavComboRing = !hideServiceColorsOnMap && hasLav && (hasDis || hasSop);
       if (hideServiceColorsOnMap) {
-        cLeft = statoCol;
-        cRight = statoCol;
+        cLeft = effectiveStatoCol;
+        cRight = effectiveStatoCol;
         stateRingColor = '';
       } else {
         if (hasDis && hasSop) {
@@ -6534,7 +6551,7 @@ function renderMapMarkers() {
         } else if (hasLav) {
           cLeft = '#38bdf8'; cRight = '#38bdf8';
         } else {
-          cLeft = statoCol; cRight = statoCol;
+          cLeft = effectiveStatoCol; cRight = effectiveStatoCol;
         }
         if (useMultiStateColors && !solidStateNoService) {
           stateRingColor = statoCol;
@@ -7954,6 +7971,13 @@ await checkSession();
       chk.checked = false;
     });
     updateSchedeDdLabel();
+    const defaultHiddenCols = new Set(['n_moduli', 'kw_totali', 'ultimo_data']);
+    visibleColumns.clear();
+    document.querySelectorAll('.chk-col-toggle').forEach(chk => {
+      const keep = !defaultHiddenCols.has(chk.value);
+      chk.checked = keep;
+      if (keep) visibleColumns.add(chk.value);
+    });
     renderAll();
   });
 
